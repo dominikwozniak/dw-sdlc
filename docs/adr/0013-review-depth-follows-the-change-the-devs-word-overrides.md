@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR 0031
 ---
 
 # A Review's depth follows the change, and the dev's word overrides it

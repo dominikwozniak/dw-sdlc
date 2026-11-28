@@ -13,7 +13,7 @@ extends those skills and replaces none. `README.md` is the front page, `docs/ove
   module under `src/commands/`; one module per Check under `src/checks/`; `src/pr/` the Ship script,
   `src/worker/` the herdr calls; `config/` the JSON Schemas of `.ai/*.json`; `templates/` the Router
   the setup writes; `test/` the bin spawned on a throwaway repo and the packed tarball
-- `plugins/sdlc/` — guards, session hooks, the Sync, seven skills and the `sdlc-reviewer` agent, as
+- `plugins/sdlc/` — guards, session hooks, the Sync and seven skills, as
   `docs/contributing/plugin-internals.md#layout` lists; `dw-sdlc` links the package its hooks and skills run;
   `test/` mirrors `hooks/`
 - `plugins/sdlc-sessions/` — the session skills, depending on `sdlc`: `skills/`, `templates/brief.md`
@@ -98,7 +98,7 @@ Match this table **before** researching or coding — read every row that matche
 | how others built a skill, hook, plugin or workflow, before designing one | `references/AGENTS.md`, then the clones whose `when` matches the task        |
 | reading, adding or updating a reference repository                       | `references/AGENTS.md`, then `plugins/sdlc/README.md`                        |
 | editing a guard, `lib.sh`, the schema or the config resolver             | `dw-sdlc primitives --paths` on the files, then the ADRs and docs it names   |
-| editing a skill, its description or the reviewer agent                   | `.agents/skills/writing-for-agents/SKILL.md`, then the skill's plugin README |
+| editing a skill or its description                                       | `.agents/skills/writing-for-agents/SKILL.md`, then the skill's plugin README |
 | reviewing a change, or how code is written here                          | `CODING_STANDARDS.md`                                                        |
 | why a part is built this way, or changing a choice a record names        | `docs/adr/`                                                                  |
 | working on this repository: setup, a change landing, the guard parser    | `docs/contributing/`                                                         |

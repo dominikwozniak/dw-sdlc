@@ -42,14 +42,14 @@ skill makes, the Gate proves the change, and dw-sdlc carries the delivery from a
 | keep an agent from harm              | the guards, the session hooks, `commit-msg`   | a hook, on every call or commit it judges | dw-sdlc    |
 | prove a change                       | the Gate, `pnpm check`                        | the dev, a Brief's Proof, CI              | dw-sdlc    |
 | open the pull request                | `/sdlc-pr-open`                               | the agent, once a pull request is wanted  | dw-sdlc    |
-| review, fix CI, merge                | `/sdlc-pr-ship` and the Ship script           | the dev, or a Brief                       | dw-sdlc    |
+| review the changes                   | `code-review`                                 | the dev                                   | mattpocock |
+| fix CI, merge                        | `/sdlc-pr-ship` and the Ship script           | the dev, or a Brief                       | dw-sdlc    |
 | say where a session stands           | `/sdlc-recap`                                 | the dev, or a Brief                       | dw-sdlc    |
 | pass context to the next agent       | `handoff`                                     | the dev                                   | mattpocock |
 | remove what landed                   | `/sdlc-sweep`                                 | the dev                                   | dw-sdlc    |
 
-Without the engineering skills every part of dw-sdlc still runs but three: a Brief's start line names
-`/implement`, a `full` Review runs `/code-review` unless `pr.reviewCommand` names another command, and
-`/sdlc-delegate` reads the sub-issues a `/to-tickets` cut leaves.
+Without the engineering skills every part of dw-sdlc still runs but two: a Brief's start line names
+`/implement`, and `/sdlc-delegate` reads the sub-issues a `/to-tickets` cut leaves.
 
 ### The ways to implement
 
@@ -128,11 +128,11 @@ The rules live in the repository, not in the plugin. Three layers set them, the 
   set, a commit subject goes unchecked.
 - The local layer tightens `guardrails` and ranked `pr` keys, never loosens. With no
   committed file it sets the `pr` ones freely.
-- `pr.reviewCommand`, `worker` and [`footprint`](../README.md#footprint-local) have no strictness
+- `worker` and [`footprint`](../README.md#footprint-local) have no strictness
   order, so any layer sets them.
 - A linked worktree with no layer of its own reads the main checkout's.
 - An invalid layer is dropped, but for `footprint: local`. Until fixed, the guards run the strictest set, with
-  `pr.merge: ask` and `pr.review: full`, and the session start names each problem. A commit rule only
+  `pr.merge: ask` and `pr.ciUnavailable: ci`, and the session start names each problem. A commit rule only
   that layer sets is off, and the reports say so.
 
 | key               | what it decides                                                          |
@@ -142,7 +142,7 @@ The rules live in the repository, not in the plugin. Three layers set them, the 
 | `packageManagers` | the Node package manager the guards allow                                |
 | `baseBranch`      | the branch a Landed branch's work must be on                             |
 | `gate.*`          | the Steps and Checks of the Gate                                         |
-| `pr.*`            | who merges, how deep a Review reads, which command reviews               |
+| `pr.*`            | who merges, and what stands in for CI unavailable                        |
 | `worker.*`        | how a Worker's Claude Code session starts                                |
 | `worktree.setup`  | the commands a new worktree's session is told to run                     |
 | `footprint`       | `github`, or `local`: nothing outside `.git/` and the local layer        |
@@ -282,11 +282,9 @@ recorded as it stands.
 
 A Primitive is one named part of a repository, a guard, a skill or a config key, with the code it owns
 and the docs that explain it. `.ai/primitives.json` lists them. No agent reads it whole: it costs 8 to
-10 thousand tokens. `dw-sdlc primitives` prints the slice a reader needs, and three readers take it:
+10 thousand tokens. `dw-sdlc primitives` prints the slice a reader needs, and two readers take it:
 
 - `/sdlc-pr-open` puts the Primitives a change removes, adds and extends in the pull request body.
-- The `light` Review hands `sdlc-reviewer` each touched Primitive's summary and the docs the change
-  leaves untouched, so a doc the change makes false is a Finding.
 - `dw-sdlc recap --json` names the Primitives of the session's branch, and `/sdlc-recap` writes them
   as one line.
 
@@ -295,9 +293,10 @@ and the docs that explain it. `.ai/primitives.json` lists them. No agent reads i
 ## How the Ship script merges a pull request
 
 The Ship script, `dw-sdlc pr ship [<n>]`, drives one pull request to merged. Each call reads the pull
-request through `gh` and answers the one Action it needs next. The script holds no state between
-calls and never sleeps: a `wait` carries `recheckAfter`, the seconds until the next call. The exit
-code says whose turn it is:
+request through `gh` and answers the one Action it needs next, with `next`: the Next steps in order,
+each the agent's or the dev's. The script holds no state between calls. A `wait` carries
+`recheckAfter`, the seconds until the next call, and under `--wait` the script polls itself and prints
+one document, the first answer that leaves `wait`, or `wait` again at its 40 min limit. The exit code says whose turn it is:
 
 | exit | status | whose turn                                    |
 | ---- | ------ | --------------------------------------------- |
@@ -307,88 +306,47 @@ code says whose turn it is:
 | 30   | park   | the dev's                                     |
 | 2    | —      | it cannot run                                 |
 
-| owner      | Actions                                                                                                             |
-| ---------- | ------------------------------------------------------------------------------------------------------------------- |
-| the script | update a branch GitHub reports `BEHIND`; mark the head reviewed at depth `off`; mark your draft ready; squash merge |
-| the agent  | `fix-conflicts`, `fix-ci`, `prove-locally`, `address-review`, `review`                                              |
-| the dev    | the rest, as a `park`                                                                                               |
+| owner      | Actions                                                                      |
+| ---------- | ---------------------------------------------------------------------------- |
+| the script | update a branch GitHub reports `BEHIND`; mark your draft ready; squash merge |
+| the agent  | `fix-conflicts`, `fix-ci`, `prove-locally`, `address-review`                 |
+| the dev    | the rest, as a `park`                                                        |
 
 The script runs its own Actions in the same call, each at most once, then reads again.
 
 - **It updates a branch only when GitHub reports it `BEHIND`.** GitHub does so only under a rule that a
   branch be up to date. A branch only behind its base merges as it is: CI ran on its merge with the
   base, and an update would spend GitHub Actions minutes on a rule no one set.
+- **It merges on green CI or a Gate mark, and nothing else.** The dev's "merge without CI" (`--without-ci`) lets a Gate mark stand in for CI and merges with `--admin`. Under `pr.merge: auto`, a pull request
+  with no open review thread, no change request and the viewer's own authorship merges as CI ends.
+  The script runs no Review and reads no status of one: a review is a skill that runs before it and
+  posts its Findings as review threads, which `act address-review` answers
+  ([ADR 0031](adr/0031-the-review-leaves-the-ship-script.md)).
 - **It squash merges with `--match-head-commit`**, so a push during the decision never merges blind.
   Who merges follows `pr.merge`: the script under `auto`, the dev under `ask`, the default. `--merge`
   lets the script merge for one call.
 - **It never merges on skipped CI.** A ready head whose every check was skipped counts as having no
   CI: the script waits for the run that marking it ready starts.
 - **Under `pr.ciUnavailable: gate`, a Gate mark stands in for a job GitHub never ran.**
-- **It never deletes a branch.** A `done` names the deletion command for the dev while the branch
-  still stands on `origin`.
+- **It checks the checkout before it hands the agent a fix.** On the pull request's branch behind
+  `head`, `git pull --rebase` comes first in `next`; on another branch it parks `wrong-checkout` with
+  the dev's `git switch`.
+- **It finishes the Landed branch at `done`.** In the main checkout the agent's step is
+  `git switch <base> && git pull --rebase && git branch -D <branch>`, holding only what the state
+  allows; in a worktree the step is the dev's `/sdlc-sweep`. The remote branch goes through the
+  repository's `delete_branch_on_merge`, and the script never passes `--delete-branch`.
 
 It parks the pull request for the dev when:
 
 - it is closed;
-- no check reports within 120 s of the head's commit or its ready, or CI runs past 40 minutes;
+- no check reports within 120 s of the head's commit or its ready, or CI runs past 40 minutes (`ci-stuck`);
+- three heads in a row failed CI (`ci-limit`);
+- the checkout is on other work (`wrong-checkout`);
 - a thread or a review that requests changes waits for its reviewer (`awaiting-reply`, `awaiting-review`);
 - it is another author's draft, or it needs an approval;
-- three Reviews in a row left Findings open (`review-limit`);
 - it is ready and the merge is the dev's.
 
-Every flag and the fields of the answer are in `dw-sdlc pr ship --help`.
-
-### The Review loop
-
-dw-sdlc owns the Review loop: when a head is reviewed, how deep, what is a Finding, when it stops. At `full` it runs the reviewer you name, `/code-review` of the engineering skills by
-default. At `light` it runs its own `sdlc-reviewer`.
-
-| depth   | who reads the change                              | set by                             |
-| ------- | ------------------------------------------------- | ---------------------------------- |
-| `full`  | the slash command `pr.reviewCommand` names        | `--review`, `pr.review`, or `auto` |
-| `light` | one `sdlc-reviewer` subagent, at medium effort    | `--review`, `pr.review`, or `auto` |
-| `off`   | no one; the script marks the head reviewed itself | `--review`, `pr.review`, or `auto` |
-
-Under `pr.review: auto`, the default, built-in rules route the depth from the change, first match
-winning:
-
-- `off`: every changed file is a lockfile, and no Finding is open;
-- `full`: a file under `.github/workflows/`, a `pr.reviewFull` Primitive's code, more than 100 changed
-  lines outside lockfiles, or a change the script cannot size;
-- `light`: the rest.
-
-`pr.reviewFull` lists Primitive ids: a change to a listed Primitive's code reads in `full` whatever its
-size. A missing catalogue or an unknown id routes every change `full` (ADR 0026).
-
-The agent may raise an `auto` depth from `light` to `full`, saying why. It never lowers one, and never
-changes one the dev or the config set.
-
-- **A Finding** is a concrete harm the pull request's own changes cause, a doc or Primitive summary
-  they make false, a miss against the spec, a bug fix without its regression test, or a broken rule
-  of the Coding standards. A Review with none is clean. The agent declines the rest with a line each in the Recap.
-- **The marks.** `dw-sdlc pr reviewed <n> --head <sha>` posts a `dw-sdlc/review` success on the head a
-  clean Review read. `--findings` posts a failure there instead, the read mark. Contexts under
-  `dw-sdlc/` never count as CI.
-- **After a fix** the Review reads only the changes since the head the last Review read,
-  `details.since`, and checks each Finding that fix answers.
-- **A merge of the base carries a success.** Every commit since the reviewed one is a merge, and
-  the pull request's own changes, compared through GitHub, match at both. A read mark never carries.
-- **A read mark no commit answers stays open.** A read mark on the head, or one the commits since leave with
-  the own changes as it read them, merges and rebases too, is named in `details.open`. The
-  Review reads the whole pull request, and nothing carries. A session that holds the mark's Findings
-  fixes them first.
-- **A merge of the base keeps its other files out of a fix's Review.** When a merge came after the head
-  a Review read, the script compares the pull request's own changes at both heads and names the files
-  that moved in `details.paths`. It routes the depth on those files, and the Review reads only them; a file the base changed too counts the base's lines.
-- **A rebase keeps the read.** A rebase gives every commit a new oid, so the history holds no head a
-  Review read. The script reads the last 20 force pushes on the timeline, each with the head it
-  left behind and the commits under it; the newest a Review read stands in. A clean read whose own changes match the
-  head's carries its success. Otherwise the Review reads from that head, kept to the files whose own
-  change moved, as after a merge. A read mark the rebase left as it was stays open, and the
-  marks on left-behind heads and the commits under them count toward the limit.
-- **The limit is three.** Three Reviews with no success between them park as `review-limit`, for
-  the dev's `pr reviewed --accept`; no key moves it. Their `--review <depth>` buys one more, as
-  does, at `light`, a fix with its test on a green Gate.
+Every flag, Action, step and the fields of the answer are in `dw-sdlc pr ship --help`.
 
 What the skill does at each step is in the plugin README's
 [Shipping a pull request](../plugins/sdlc/README.md#shipping-a-pull-request).
@@ -399,12 +357,12 @@ A Lead is a session that hands Briefs to Workers, each a Claude Code session in 
 and worktree. The commands run only in a terminal herdr started: `$HC_TERMINAL_ID` is the Lead's
 address.
 
-| command                                          | what it does                                                                                    |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| `dw-sdlc worker start --brief <file> --name <n>` | starts a Worker in the background with the Brief as its first message, three at most by default |
-| `dw-sdlc worker ls`                              | lists the Lead's Workers: name, state, status, folder                                           |
-| `dw-sdlc worker report --to <lead> --recap <f>`  | sends a Worker's Recap to its Lead, retried while the Lead sits on a dialog                     |
-| `dw-sdlc lead start --name <n> --prompt <msg>`   | starts a new Lead, from a Recap or `/sdlc-kickoff`                                              |
+| command                                          | what it does                                                                                                                                    |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dw-sdlc worker start --brief <file> --name <n>` | starts a Worker in the background with the Brief as its first message, three at most by default                                                 |
+| `dw-sdlc worker ls`                              | lists the Lead's Workers: name, state, status, folder                                                                                           |
+| `dw-sdlc worker report --to <lead> --recap <f>`  | sends a Worker's Recap to its Lead, retried while the Lead sits on a dialog, and leaves its verdict, `done` or `park`, on the Worker's terminal |
+| `dw-sdlc lead start --name <n> --prompt <msg>`   | starts a new Lead, from a Recap or `/sdlc-kickoff`                                                                                              |
 
 - **A Worker starts from origin's tip.** `worker start` fetches origin's default branch first, since
   Claude Code branches the worktree from a cached `origin/<default>` it refetches only once a day.
@@ -441,7 +399,9 @@ inside that call is lost to the branch. A removal git refuses, or that outlives 
 In herdr it also cleans up the session's own Workers, never stopping a terminal next to work that
 could still be committed.
 
-- A Worker that is not working, blocked or yet to report is stopped and removed with its worktree.
+- A Worker that has reported its end, a Recap of `done` or `park` through `worker report`, is stopped
+  and removed with its worktree. One whose turn ended with no such report, as at a grilling round or
+  a wait, is kept like one at work.
 - A finished Worker is removed.
 - Another session's terminal keeps its worktree. The Sweep names it, with `hc kill` for the dev.
 - The Sweep's own terminal is never stopped.
@@ -457,18 +417,18 @@ JSON items and exit codes are in `dw-sdlc sweep --help`.
 Each choice below is a one-paragraph decision record in `adr/`; every other record is in
 [`adr/`](adr/).
 
-| choice                                                         | because                                                                                     | record                                                                          |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| it extends the engineering skills and replaces none            | they plan, build and review; dw-sdlc adds the guards, the Gate and the delivery             | [0019](adr/0019-dw-sdlc-extends-the-engineering-skills.md)                      |
-| one plugin, not hooks copied into every repository             | copies drift; a plugin gives one shared library and one line to enable                      | [0001](adr/0001-guards-ship-from-this-marketplace.md)                           |
-| the guards, the Sync and the `sdlc` skills are that one plugin | one `enabledPlugins` line and one version cover a machine                                   | [0010](adr/0010-one-sdlc-plugin-carries-guards-sync-and-gate.md)                |
-| the session helpers are a plugin of their own                  | they are work the dev starts, not protection; they depend on `sdlc`                         | [0014](adr/0014-session-helpers-ship-as-sdlc-sessions-beside-sdlc.md)           |
-| policy is a validated config file, not prose                   | a JSON file against a schema is checked before it is trusted                                | [0002](adr/0002-agent-rules-are-a-validated-config-file.md)                     |
-| an invalid layer runs the strictest set                        | a typo must never quietly loosen a guard                                                    | [0003](adr/0003-invalid-config-layer-runs-strictest.md)                         |
-| a lease push passes, a bare force push is refused              | feature branches get rebased; protected branches take pull requests                         | [0004](adr/0004-lease-push-passes-bare-force-refused.md)                        |
-| env access is a list in the config, git as the fallback        | some repositories track `.env` on purpose                                                   | [0005](adr/0005-env-access-is-a-list-in-the-config.md)                          |
-| a Review's depth follows the change                            | a `full` Review costs as much on a dependency bump as on a feature                          | [0013](adr/0013-review-depth-follows-the-change-the-devs-word-overrides.md)     |
-| the Ship skill waits in the background                         | the dev should not retype the command while CI runs; the script still bounds it             | [0020](adr/0020-the-ship-skill-waits-in-the-background-the-script-bounds-it.md) |
-| a kickoff hands its work to a new Lead                         | the session that kicks work off is near its end; the Lead carries the work to merged        | [0021](adr/0021-a-session-that-starts-work-hands-it-to-a-new-lead.md)           |
-| a Brief routes by its kind; the dev can name a ticket          | size does not tell a mechanical bump from a risky change; one Lead then serves every ticket | [0027](adr/0027-a-brief-routes-by-its-kind-and-the-dev-can-name-one-ticket.md)  |
-| the package stays plain TypeScript, not Effect                 | the plugin runs the source with no `node_modules`; the package has no dependency            | [0024](adr/0024-the-package-stays-plain-typescript-not-effect.md)               |
+| choice                                                         | because                                                                                     | record                                                                                       |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| it extends the engineering skills and replaces none            | they plan, build and review; dw-sdlc adds the guards, the Gate and the delivery             | [0019](adr/0019-dw-sdlc-extends-the-engineering-skills.md)                                   |
+| one plugin, not hooks copied into every repository             | copies drift; a plugin gives one shared library and one line to enable                      | [0001](adr/0001-guards-ship-from-this-marketplace.md)                                        |
+| the guards, the Sync and the `sdlc` skills are that one plugin | one `enabledPlugins` line and one version cover a machine                                   | [0010](adr/0010-one-sdlc-plugin-carries-guards-sync-and-gate.md)                             |
+| the session helpers are a plugin of their own                  | they are work the dev starts, not protection; they depend on `sdlc`                         | [0014](adr/0014-session-helpers-ship-as-sdlc-sessions-beside-sdlc.md)                        |
+| policy is a validated config file, not prose                   | a JSON file against a schema is checked before it is trusted                                | [0002](adr/0002-agent-rules-are-a-validated-config-file.md)                                  |
+| an invalid layer runs the strictest set                        | a typo must never quietly loosen a guard                                                    | [0003](adr/0003-invalid-config-layer-runs-strictest.md)                                      |
+| a lease push passes, a bare force push is refused              | feature branches get rebased; protected branches take pull requests                         | [0004](adr/0004-lease-push-passes-bare-force-refused.md)                                     |
+| env access is a list in the config, git as the fallback        | some repositories track `.env` on purpose                                                   | [0005](adr/0005-env-access-is-a-list-in-the-config.md)                                       |
+| the Review is a skill before the Ship script, not inside it    | each rule a Review loop needs asks for the next; the script merges on CI and threads alone  | [0031](adr/0031-the-review-leaves-the-ship-script.md)                                        |
+| the Ship script waits under `--wait`, the skill runs it once   | the dev should not retype the command while CI runs; the script holds every limit           | [0029](adr/0029-the-ship-script-waits-under-wait-and-the-skill-runs-it-in-the-background.md) |
+| a kickoff hands its work to a new Lead                         | the session that kicks work off is near its end; the Lead carries the work to merged        | [0021](adr/0021-a-session-that-starts-work-hands-it-to-a-new-lead.md)                        |
+| a Brief routes by its kind; the dev can name a ticket          | size does not tell a mechanical bump from a risky change; one Lead then serves every ticket | [0027](adr/0027-a-brief-routes-by-its-kind-and-the-dev-can-name-one-ticket.md)               |
+| the package stays plain TypeScript, not Effect                 | the plugin runs the source with no `node_modules`; the package has no dependency            | [0024](adr/0024-the-package-stays-plain-typescript-not-effect.md)                            |

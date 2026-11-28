@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR 0031
 ---
 
 # A rebase keeps the Review's read through the timeline's force push events

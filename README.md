@@ -21,7 +21,8 @@ the skills that run sessions: a Recap, a Brief, a Lead with Workers.
 | hand work to a session      | nothing                                                      | `/sdlc-kickoff`, `/sdlc-delegate`                    |
 | implement                   | `implement`, `implement-spec`, `tdd`                         | the guards judge every tool call; the Gate proves it |
 | open the pull request       | nothing                                                      | `/sdlc-pr-open`                                      |
-| review, fix CI, merge       | `code-review`, the reviewer at `full` depth by default       | `/sdlc-pr-ship`: the Review loop and the Ship script |
+| review                      | `code-review`                                                | nothing                                              |
+| fix CI, merge               | nothing                                                      | `/sdlc-pr-ship` and the Ship script                  |
 | close the session           | `handoff`                                                    | `/sdlc-recap`, `/sdlc-sweep`                         |
 
 Where each one starts and stops: [overview](docs/overview.md#where-dw-sdlc-sits-beside-the-engineering-skills).
@@ -39,9 +40,8 @@ Where each one starts and stops: [overview](docs/overview.md#where-dw-sdlc-sits-
 | [safe-chain](https://github.com/AikidoSec/safe-chain), optional | checking the packages an agent installs against a malware blocklist | the doctor's `safe chain` line warns; the guards are unaffected   |
 
 **Works with** [`mattpocock/skills`](https://github.com/mattpocock/skills), recommended rather than
-required. Three places call them: a Brief starts with `/implement`, a `full` Review runs `/code-review`
-unless `pr.reviewCommand` names another command, and `/sdlc-delegate` reads the sub-issues a
-`/to-tickets` cut leaves.
+required. Two places call them: a Brief starts with `/implement`, and `/sdlc-delegate` reads the
+sub-issues a `/to-tickets` cut leaves.
 
 ## Install
 
@@ -76,15 +76,15 @@ repository's `.claude/settings.json`.
 ## Footprint local
 
 Under `"footprint": "local"`, set in the local layer for a repository you do not own, nothing on
-GitHub names dw-sdlc. Under `github`, the default, three things do: the `dw-sdlc/review` commit status,
+GitHub names dw-sdlc. Under `github`, the default, three things do: the `dw-sdlc/gate` commit status,
 a Brief filed as an issue, and a Worker's branch pushed as `worktree-worker-<issue>-<slug>`. Under
 `local` each moves into the checkout:
 
-| trace on GitHub under `github`   | under `local`                                                                              |
-| -------------------------------- | ------------------------------------------------------------------------------------------ |
-| the `dw-sdlc/review` status      | `.git/dw-sdlc/reviews/<n>.json`, a map of head to `clean`, `findings`, `off` or `accepted` |
-| a Brief filed as an issue        | a Brief file under `.git/dw-sdlc/briefs/`, its path the Lead's or Worker's ticket          |
-| `worktree-worker-<issue>-<slug>` | `<KEY>-<n>-<slug>` with a ticket key, else `<slug>`, renamed before the first push         |
+| trace on GitHub under `github`   | under `local`                                                                      |
+| -------------------------------- | ---------------------------------------------------------------------------------- |
+| the `dw-sdlc/gate` status        | `.git/dw-sdlc/gates/<n>.json`, the heads the Gate passed on                        |
+| a Brief filed as an issue        | a Brief file under `.git/dw-sdlc/briefs/`, its path the Lead's or Worker's ticket  |
+| `worktree-worker-<issue>-<slug>` | `<KEY>-<n>-<slug>` with a ticket key, else `<slug>`, renamed before the first push |
 
 The files sit under the common git dir, which a Worker's worktree shares and git never commits. So
 `local` leaves nothing outside `.git/` and the local layer. The Ship script decides on the file as it
@@ -105,7 +105,7 @@ would on the statuses.
    not need, such as `commit signing`, `pnpm release age` or `safe chain`, and its line names the fix.
 5. **Ship a change.** Work as usual, with the engineering skills or without them. When you want a
    pull request, ask for one: `/sdlc-pr-open` writes it. Then `/sdlc-pr-ship` drives it through the
-   Review, CI and the merge, and stops where it needs you.
+   CI and the merge, and stops where it needs you.
 
 ## What it stops
 
@@ -146,17 +146,17 @@ Each rule holds at every command position, within its [known limits](plugins/sdl
 
 ## Docs
 
-| where                                                                | for whom                    | what                                                                                                     |
-| -------------------------------------------------------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------- |
-| [`docs/overview.md`](docs/overview.md)                               | a user                      | how a guard judges a call, the config, the Gate, the Review loop and the Ship script, Workers, the Sweep |
-| [`plugins/sdlc/README.md`](plugins/sdlc/README.md)                   | a user                      | every guard, the setup, the doctor, References, the pull-request skills                                  |
-| [`plugins/sdlc-sessions/README.md`](plugins/sdlc-sessions/README.md) | a user                      | the Recap, the Brief, the Lead                                                                           |
-| [`packages/dw-sdlc/README.md`](packages/dw-sdlc/README.md)           | a user of the package       | the `dw-sdlc` bin and its commands                                                                       |
-| [`GLOSSARY.md`](GLOSSARY.md)                                         | anyone                      | what a word means here                                                                                   |
-| [`docs/adr/`](docs/adr/)                                             | anyone asking why           | one record per decision                                                                                  |
-| [`docs/contributing/`](docs/contributing/)                           | the maintainer              | development, how a change lands, releasing, the bash guard's parser, evals                               |
-| [`AGENTS.md`](AGENTS.md)                                             | an agent in this repository | the map, the rules, the commands, the Task Router                                                        |
-| [`SECURITY.md`](SECURITY.md)                                         | a reporter                  | how to report a vulnerability                                                                            |
+| where                                                                | for whom                    | what                                                                                 |
+| -------------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------ |
+| [`docs/overview.md`](docs/overview.md)                               | a user                      | how a guard judges a call, the config, the Gate, the Ship script, Workers, the Sweep |
+| [`plugins/sdlc/README.md`](plugins/sdlc/README.md)                   | a user                      | every guard, the setup, the doctor, References, the pull-request skills              |
+| [`plugins/sdlc-sessions/README.md`](plugins/sdlc-sessions/README.md) | a user                      | the Recap, the Brief, the Lead                                                       |
+| [`packages/dw-sdlc/README.md`](packages/dw-sdlc/README.md)           | a user of the package       | the `dw-sdlc` bin and its commands                                                   |
+| [`GLOSSARY.md`](GLOSSARY.md)                                         | anyone                      | what a word means here                                                               |
+| [`docs/adr/`](docs/adr/)                                             | anyone asking why           | one record per decision                                                              |
+| [`docs/contributing/`](docs/contributing/)                           | the maintainer              | development, how a change lands, releasing, the bash guard's parser, evals           |
+| [`AGENTS.md`](AGENTS.md)                                             | an agent in this repository | the map, the rules, the commands, the Task Router                                    |
+| [`SECURITY.md`](SECURITY.md)                                         | a reporter                  | how to report a vulnerability                                                        |
 
 ## License
 

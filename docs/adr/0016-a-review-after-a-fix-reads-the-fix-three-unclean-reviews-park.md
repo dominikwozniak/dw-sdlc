@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR 0031
 ---
 
 # A Review after a fix reads the fix, and three unclean Reviews park the pull request
