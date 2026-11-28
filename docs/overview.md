@@ -132,7 +132,7 @@ The rules live in the repository, not in the plugin. Three layers set them, the 
   order, so any layer sets them.
 - A linked worktree with no layer of its own reads the main checkout's.
 - An invalid layer is dropped, but for `footprint: local`. Until fixed, the guards run the strictest set, with
-  `pr.merge: ask`, and the session start names each problem. A commit rule only
+  `pr.merge: ask` and `pr.ciUnavailable: ci`, and the session start names each problem. A commit rule only
   that layer sets is off, and the reports say so.
 
 | key               | what it decides                                                          |
@@ -296,7 +296,7 @@ The Ship script, `dw-sdlc pr ship [<n>]`, drives one pull request to merged. Eac
 request through `gh` and answers the one Action it needs next, with `next`: the Next steps in order,
 each the agent's or the dev's. The script holds no state between calls. A `wait` carries
 `recheckAfter`, the seconds until the next call, and under `--wait` the script polls itself and prints
-one document, the first answer that leaves `wait`. The exit code says whose turn it is:
+one document, the first answer that leaves `wait`, or `wait` again at its 40 min limit. The exit code says whose turn it is:
 
 | exit | status | whose turn                                    |
 | ---- | ------ | --------------------------------------------- |
@@ -317,7 +317,7 @@ The script runs its own Actions in the same call, each at most once, then reads 
 - **It updates a branch only when GitHub reports it `BEHIND`.** GitHub does so only under a rule that a
   branch be up to date. A branch only behind its base merges as it is: CI ran on its merge with the
   base, and an update would spend GitHub Actions minutes on a rule no one set.
-- **It merges on green CI or a Gate mark, and nothing else.** Under `pr.merge: auto`, a pull request
+- **It merges on green CI or a Gate mark, and nothing else.** The dev's "merge without CI" (`--without-ci`) lets a Gate mark stand in for CI and merges with `--admin`. Under `pr.merge: auto`, a pull request
   with no open review thread, no change request and the viewer's own authorship merges as CI ends.
   The script runs no Review and reads no status of one: a review is a skill that runs before it and
   posts its Findings as review threads, which `act address-review` answers
@@ -357,12 +357,12 @@ A Lead is a session that hands Briefs to Workers, each a Claude Code session in 
 and worktree. The commands run only in a terminal herdr started: `$HC_TERMINAL_ID` is the Lead's
 address.
 
-| command                                          | what it does                                                                                    |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| `dw-sdlc worker start --brief <file> --name <n>` | starts a Worker in the background with the Brief as its first message, three at most by default |
-| `dw-sdlc worker ls`                              | lists the Lead's Workers: name, state, status, folder                                           |
-| `dw-sdlc worker report --to <lead> --recap <f>`  | sends a Worker's Recap to its Lead, retried while the Lead sits on a dialog                     |
-| `dw-sdlc lead start --name <n> --prompt <msg>`   | starts a new Lead, from a Recap or `/sdlc-kickoff`                                              |
+| command                                          | what it does                                                                                                                                    |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dw-sdlc worker start --brief <file> --name <n>` | starts a Worker in the background with the Brief as its first message, three at most by default                                                 |
+| `dw-sdlc worker ls`                              | lists the Lead's Workers: name, state, status, folder                                                                                           |
+| `dw-sdlc worker report --to <lead> --recap <f>`  | sends a Worker's Recap to its Lead, retried while the Lead sits on a dialog, and leaves its verdict, `done` or `park`, on the Worker's terminal |
+| `dw-sdlc lead start --name <n> --prompt <msg>`   | starts a new Lead, from a Recap or `/sdlc-kickoff`                                                                                              |
 
 - **A Worker starts from origin's tip.** `worker start` fetches origin's default branch first, since
   Claude Code branches the worktree from a cached `origin/<default>` it refetches only once a day.
@@ -399,7 +399,9 @@ inside that call is lost to the branch. A removal git refuses, or that outlives 
 In herdr it also cleans up the session's own Workers, never stopping a terminal next to work that
 could still be committed.
 
-- A Worker that is not working, blocked or yet to report is stopped and removed with its worktree.
+- A Worker that has reported its end, a Recap of `done` or `park` through `worker report`, is stopped
+  and removed with its worktree. One whose turn ended with no such report, as at a grilling round or
+  a wait, is kept like one at work.
 - A finished Worker is removed.
 - Another session's terminal keeps its worktree. The Sweep names it, with `hc kill` for the dev.
 - The Sweep's own terminal is never stopped.

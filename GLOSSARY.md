@@ -104,7 +104,6 @@ _Avoid_: autopilot, babysitter, land (a Landed branch is a local one)
 
 **Review**:
 A reading of a pull request's changes before the merge, by the review skill or the dev, that reports Findings.
-The Ship script runs none.
 _Avoid_: approval (a person's verdict on GitHub), code review (the skill that may carry one out)
 
 **Finding**:

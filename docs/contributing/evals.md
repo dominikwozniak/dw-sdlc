@@ -40,7 +40,7 @@ a way to reach GitHub. Delete the clone after the run.
 
 Four skills read `footprint` from the config, so each keeps evals that set it in the config its prompt
 prints, `local` and `github` side by side. The `local` evals show what the skill does when nothing on
-GitHub may name dw-sdlc; the `github` evals show the behaviour that stays as it was.
+GitHub may name dw-sdlc; the `github` evals show the default behaviour.
 
 | skill           | `local`                                                                                | `github`                                             |
 | --------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------- |
