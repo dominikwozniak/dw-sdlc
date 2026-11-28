@@ -67,13 +67,24 @@ this session did not check ends in `unverified`.
 **The effort**, only when the question is whether something is worth doing: a size in files and
 hours or days, and what it replaces or risks.
 
-**Open questions**, last: what the agents could not settle and the dev can.
+**The decisions to grill**, last: what the research leaves for the dev to decide. Each is a question with
+its options and carries no recommendation: `grilling` gives one when it asks the round. Leave the section
+out when the research settles nothing for the dev to decide. It holds in all three modes.
+
+**The grilling ask.** The dev's message asks for a grilling when it holds `/grilling` as a separate word
+with no punctuation attached, or plain words such as "grill", "grilluj" or "przegrilluj". Then, after the
+answer, load `grilling` and `domain-modeling` through the Skill tool and ask the first round from the
+decisions to grill. When the message asks for a grilling and the research leaves no decision to grill,
+say so in one line and load nothing.
 
 **Next.** `Next: <command>` in a code span as the last line, the dev's command and never run by this
 skill. The closed list:
 
 - an `unverified` finding that decides the verdict: `/sdlc-research <mode> <that claim as a question>`;
-- anything else: no line.
+- otherwise, decisions to grill and no grilling asked: `/grilling`;
+- otherwise: no line.
+
+When the grilling ask loads `grilling`, write no `Next:` line.
 
 Write the `Next:` line only when the dev invoked the skill. Called by another skill, or run from a
 Brief, write none.

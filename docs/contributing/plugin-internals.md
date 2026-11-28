@@ -67,7 +67,10 @@ The manifest test holds:
   but four: `sdlc-pr-open`, whose description triggers on opening a pull request and writing its
   body, `sdlc-pr-ship` and `sdlc-sweep`, which hold the model to a Brief or the dev's "go", and
   `sdlc-research`, whose description holds the model to the dev's ask for subagents in so many words;
-- `sdlc-research` setting no `model` and no `context: fork` in its frontmatter;
+- `sdlc-research` setting no `model` and no `context: fork` in its frontmatter, its answer ending with
+  the decisions to grill, its closed `Next:` list in order, the load of
+  `grilling` and `domain-modeling` on the dev's grilling ask and no mention of `grill-with-docs`, and
+  [ADR 0032](../adr/0032-sdlc-research-hands-its-decisions-to-grilling.md) on the hand-off;
 - `sdlc-sweep` running the bin through the link and never a kept item's command;
 - each subagent under its name, at medium effort on the session's model, with no tool that edits a file;
 - the link to the package, and the marketplace listing this plugin at the manifest's version.

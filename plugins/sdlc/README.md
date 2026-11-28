@@ -605,6 +605,13 @@ ask for subagents in so many words; findings kept in the repository stay the eng
 An agent's prompt holds the material, never the session's hypothesis. The answer opens with a verdict,
 cites `file:line` or a link per finding, and marks a claim the session did not check `unverified`.
 
+It ends with the decisions to grill: each a question with its options and no recommendation, left out
+when the research settles nothing for you to decide. When your message asks for a grilling, with
+`/grilling` as a separate word or plain words such as "grill", "grilluj" or "przegrilluj", the skill loads
+`grilling` and `domain-modeling` and asks the first round. Otherwise the last line is `Next: /grilling`,
+which you type at the start of your next message ([ADR
+0032](../../docs/adr/0032-sdlc-research-hands-its-decisions-to-grilling.md)).
+
 ## Config keys it reads
 
 Every key is in the schema, `dw-sdlc/config/agentic.config.schema.json`, with its order from strictest

@@ -239,7 +239,46 @@ describe("the sdlc plugin", () => {
     const answer = text.slice(text.lastIndexOf("## The answer"))
     assert.ok(answer.indexOf("**The verdict**") < answer.indexOf("**The findings.**"))
     assert.ok(answer.indexOf("**The findings.**") < answer.indexOf("**The effort**"))
-    assert.ok(answer.indexOf("**The effort**") < answer.indexOf("**Open questions**"))
+    assert.ok(answer.indexOf("**The effort**") < answer.indexOf("**The decisions to grill**"))
+    assert.doesNotMatch(text, /Open questions/)
+  })
+
+  it("has sdlc-research end with the decisions to grill and hand them to grilling on the dev's ask", () => {
+    const text = readFileSync(join(PLUGIN_ROOT, "skills", ASK_STARTED_SKILL, "SKILL.md"), "utf8")
+    assert.match(text, /Each\s+is\s+a\s+question\s+with\s+its\s+options\s+and\s+carries\s+no\s+recommendation/)
+    assert.match(text, /Leave\s+the\s+section\s+out\s+when\s+the\s+research\s+settles\s+nothing/)
+    assert.match(text, /It\s+holds\s+in\s+all\s+three\s+modes/)
+    assert.match(text, /`\/grilling`\s+as\s+a\s+separate\s+word\s+with\s+no\s+punctuation\s+attached/)
+    assert.match(text, /"grill",\s+"grilluj"\s+or\s+"przegrilluj"/)
+    assert.match(text, /load\s+`grilling`\s+and\s+`domain-modeling`\s+through\s+the\s+Skill\s+tool/)
+    assert.match(text, /leaves\s+no\s+decision\s+to\s+grill,\s+say\s+so\s+in\s+one\s+line\s+and\s+load\s+nothing/)
+    assert.match(text, /When\s+the\s+grilling\s+ask\s+loads\s+`grilling`,\s+write\s+no\s+`Next:`\s+line/)
+    assert.doesNotMatch(text, /grill-with-docs/)
+  })
+
+  it("has sdlc-research keep a closed Next list in its order, written only when the dev invoked the skill", () => {
+    const text = readFileSync(join(PLUGIN_ROOT, "skills", ASK_STARTED_SKILL, "SKILL.md"), "utf8")
+    const list = text.slice(text.lastIndexOf("The closed list:"))
+    const claim = list.indexOf("`/sdlc-research <mode> <that claim as a question>`")
+    const grilling = list.indexOf("`/grilling`")
+    const none = list.indexOf("otherwise: no line")
+    assert.ok(claim > 0 && claim < grilling && grilling < none)
+    assert.match(list, /decisions\s+to\s+grill\s+and\s+no\s+grilling\s+asked/)
+    assert.match(text, /Write\s+the\s+`Next:`\s+line\s+only\s+when\s+the\s+dev\s+invoked\s+the\s+skill/)
+  })
+
+  it("records the hand-off to grilling in ADR 0032, which supersedes nothing", () => {
+    const adr = readFileSync(
+      join(REPO_ROOT, "docs", "adr", "0032-sdlc-research-hands-its-decisions-to-grilling.md"),
+      "utf8"
+    )
+    assert.match(adr, /^status: accepted$/m)
+    assert.match(adr, /It supersedes nothing: ADR 0028 stays accepted/)
+    const adr28 = readFileSync(
+      join(REPO_ROOT, "docs", "adr", "0028-sdlc-research-extends-research-and-the-model-may-start-it.md"),
+      "utf8"
+    )
+    assert.match(adr28, /^status: accepted$/m)
   })
 
   it("records sdlc-research as an extension of research in ADR 0028", () => {
