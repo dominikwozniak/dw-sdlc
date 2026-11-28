@@ -483,7 +483,7 @@
       "additionalProperties": false
     },
     "worker": {
-      "description": "How a Worker's Claude Code session starts: the command, the model and the effort. No strictness order, as with `pr.reviewCommand`: any layer sets any key freely.",
+      "description": "How a Worker's Claude Code session starts: the command, the model and the effort. No strictness order: any layer sets any key freely.",
       "type": "object",
       "properties": {
         "command": {

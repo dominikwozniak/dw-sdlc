@@ -177,10 +177,12 @@ ticket still queued and what it waits behind.
 
 Once every Worker has reported its end, the Recap carries the Sweep follow-up that `sdlc-recap` describes:
 the Sweep removes landed branches, clean worktrees and finished Workers' terminals.
-The dev's "go" runs `/sdlc-sweep`, which stops and removes the terminals of this Lead's Workers whose turn
-has ended and clears their worktrees, which lets the Lead close. A Worker still working or blocked stays,
-and so does a finished Worker whose worktree the Sweep keeps, such as one with uncommitted files. After the
-Sweep, report what it kept, and name each Worker that stays under Waiting on.
+The dev's "go" runs `/sdlc-sweep`, which stops and removes the terminals of this Lead's Workers whose
+`dw-sdlc.verdict` label reads `done` or `park`, the label `worker report` sets with a Recap, and clears
+their worktrees, which lets the Lead close. A Worker still working or blocked stays, and so does one whose
+turn ended with no Recap, as at a wait, and a finished Worker whose worktree the Sweep keeps, such as one
+with uncommitted files. After the Sweep, report what it kept, and name each Worker that stays under
+Waiting on.
 
 ## Naming the Lead
 
