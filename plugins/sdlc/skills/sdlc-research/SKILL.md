@@ -1,6 +1,6 @@
 ---
 name: sdlc-research
-description: Fan out independent subagents to research, review or map something, check what they claim and answer in the conversation. Use it only when the dev asks for subagents in so many words, such as "research subagents", "an independent subagent as a review" or "review the code (subagents) and come back to me", or types /sdlc-research. It writes no file. A question without a request for subagents is never this skill, and a file of findings in the repository is /research.
+description: Fan out independent subagents to research, review or map something, check what they claim and answer in the conversation. Use it only when the dev asks for subagents or independent agents in so many words, such as "research subagents", "research na wielu subagentach", "many independent agents, look thoroughly, do not implement, come back with a summary to grill", "niezależni agenci, sprawdź dokładnie, nie implementuj, wróć z podsumowaniem do grillowania", "an independent subagent as a review" or "review the code (subagents) and come back to me", or types /sdlc-research. It writes no file. A question without a request for subagents, such as "zbadaj X", is never this skill, and a file of findings in the repository is /research.
 argument-hint: "[research|review|overview] <question>"
 ---
 

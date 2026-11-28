@@ -222,8 +222,22 @@ describe("the sdlc plugin", () => {
     const description = /^description: (.+)$/m.exec(frontmatter)?.[1] ?? ""
     assert.match(description, /^Fan out independent subagents to research, review or map something/)
     assert.match(description, /check what they claim and answer in the conversation/)
-    assert.match(description, /Use it only when the dev asks for subagents in so many words/)
-    assert.match(description, /It writes no file\. A question without a request for subagents is never this skill/)
+    assert.match(description, /Use it only when the dev asks for subagents or independent agents in so many words/)
+    for (const ask of [
+      "research subagents",
+      "research na wielu subagentach",
+      "many independent agents, look thoroughly, do not implement, come back with a summary to grill",
+      "niezależni agenci, sprawdź dokładnie, nie implementuj, wróć z podsumowaniem do grillowania",
+      "an independent subagent as a review",
+      "review the code (subagents) and come back to me"
+    ]) {
+      assert.ok(description.includes(`"${ask}"`), `the description lacks the ask "${ask}"`)
+    }
+    assert.match(description, /or types \/sdlc-research\./)
+    assert.match(
+      description,
+      /It writes no file\. A question without a request for subagents, such as "zbadaj X", is never this skill/
+    )
     assert.match(description, /a file of findings in the repository is \/research\./)
     assert.doesNotMatch(description, /: /, "a colon and a space end a plain YAML value")
   })
