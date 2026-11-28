@@ -11,7 +11,9 @@ type ProbeResult = { status: number; stderr: string }
 /** What a placeholder stands for. A name not listed here stands for `x`. */
 const FILLERS: Record<string, string> = { n: "1", head: "a".repeat(40) }
 
-const BIN_LINE = /node "\$\{CLAUDE_PLUGIN_ROOT\}\/dw-sdlc\/src\/cli\.ts" ([^`\n]*)/g
+/** The full path form, and the bare `dw-sdlc` the plugin's `bin/` puts on the Bash tool's PATH: opening a code span or
+ * a line, so prose that names the package never counts. */
+const BIN_LINE = /(?:node "\$\{CLAUDE_PLUGIN_ROOT\}\/dw-sdlc\/src\/cli\.ts"|(?:^|`)dw-sdlc) ([^`\n]*)/gm
 
 /** The words of a line, a double-quoted word kept whole and unquoted. */
 function wordsOf(args: string): string[] {

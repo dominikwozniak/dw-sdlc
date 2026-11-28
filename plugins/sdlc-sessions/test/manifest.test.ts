@@ -366,6 +366,28 @@ describe("the sdlc-sessions plugin", () => {
     assert.ok(!note.includes("Closes"), "the note speaks of no Closes sentence")
   })
 
+  it("has the Report lines of a Brief leave the wait to the Worker, and name no Review before /sdlc-pr-ship", () => {
+    const template = readFileSync(join(PLUGIN_ROOT, BRIEF_TEMPLATE), "utf8")
+    const withLead =
+      /^\s+- `end with \/sdlc-recap, write it to a file and deliver it to the Lead.+`$/m.exec(template)?.[0] ?? ""
+    assert.ok(withLead.includes("--recap <file>."), "the Recap goes to the Lead")
+    assert.match(
+      withLead,
+      /A wait from \/sdlc-pr-ship is no end: run its --wait call yourself, in the background, and end your turn; its exit wakes you\.`$/
+    )
+    const withoutLead = /^\s+- `when the work is done, end with \/sdlc-recap and stop\..+`$/m.exec(template)?.[0] ?? ""
+    assert.match(
+      withoutLead,
+      /A wait from \/sdlc-pr-ship is no end: tell the dev what it waits on, run its --wait call yourself, in the background, and end your turn; its exit wakes you\.`$/
+    )
+    assert.doesNotMatch(
+      template,
+      /deliver its reason|recheckAfter seconds|the Lead wakes you|next message from the dev resumes/,
+      "no wait goes to the Lead"
+    )
+    assert.doesNotMatch(template, /Review/, "no Review comes before /sdlc-pr-ship")
+  })
+
   it("is listed beside sdlc, each at its manifest's version", () => {
     const { plugins } = readJson(join(REPO_ROOT, ".claude-plugin", "marketplace.json")) as { plugins: Listed[] }
     const listed = plugins.map(({ name, source, version }) => [name, source, version])

@@ -49,6 +49,23 @@ describe("the bin lines of a skill", () => {
     ])
   })
 
+  it("are read when they name the bare `dw-sdlc` of the plugin's bin, and never in prose about the package", () => {
+    const text = [
+      "```bash",
+      "dw-sdlc pr ship [<n>] [--merge] [--without-ci] --json",
+      "```",
+      "",
+      "The `dw-sdlc` package runs `dw-sdlc pr ship <n> --wait --json` in the background; dw-sdlc ships it."
+    ].join("\n")
+    assert.deepEqual(
+      binLines(text).map(({ line, words }) => ({ line, words })),
+      [
+        { line: 2, words: ["pr", "ship", "--merge", "--without-ci", "--json"] },
+        { line: 5, words: ["pr", "ship", "1", "--wait", "--json"] }
+      ]
+    )
+  })
+
   it("leave a flag named only in prose unchecked, and probe a bracketed flag", () => {
     const text = [
       "Add `--merge` or `--bogus` only when the dev asked.",
