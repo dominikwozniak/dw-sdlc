@@ -4,9 +4,9 @@ status: accepted
 
 # sdlc-research hands its decisions to grilling
 
-`sdlc-research` used to end with "Open questions", which the dev had to rewrite as decisions before a
-grilling. It now ends with the decisions to grill, each a question with its options and no
-recommendation, and hands them to `grilling`.
+`sdlc-research` ends with the decisions to grill, each a question with its options and no
+recommendation, and hands them to `grilling`. Loose questions would leave the dev to rewrite them as
+decisions before a grilling.
 
 When the dev's message asks for a grilling, the skill loads `grilling` and `domain-modeling` through the
 Skill tool and asks the first round itself. Otherwise its last line is `Next: /grilling`, a command the

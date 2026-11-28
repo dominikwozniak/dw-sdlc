@@ -78,7 +78,7 @@ decisions to grill. When the message asks for a grilling and the research leaves
 say so in one line and load nothing.
 
 **Next.** `Next: <command>` in a code span as the last line, the dev's command and never run by this
-skill. The closed list: the first row that holds, no other.
+skill. The closed list:
 
 - an `unverified` finding that decides the verdict: `/sdlc-research <mode> <that claim as a question>`;
 - otherwise, decisions to grill and no grilling asked: `/grilling`;
