@@ -226,8 +226,8 @@ describe("the sdlc plugin", () => {
     for (const ask of [
       "research subagents",
       "research na wielu subagentach",
-      "independent agents, do not implement, come back with a summary",
-      "niezależni agenci, nie implementuj, wróć z podsumowaniem",
+      "many independent agents, look thoroughly, do not implement, come back with a summary to grill",
+      "niezależni agenci, sprawdź dokładnie, nie implementuj, wróć z podsumowaniem do grillowania",
       "an independent subagent as a review",
       "review the code (subagents) and come back to me"
     ]) {
