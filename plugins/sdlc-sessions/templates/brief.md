@@ -36,14 +36,14 @@ Model and effort: `<model>`, `<effort>`: <the reason, one clause>.
 - **Proof.** Every acceptance criterion of the source checked, and the config's `gate.command` green, when
   they exist, named as "every acceptance criterion of #<n>" and never copied. Otherwise the check that
   shows the goal is met.
-- **Commit line.** `implement` runs `code-review` before it commits, and `code-review` reads the diff from its
-  fixed point to `HEAD`, so the commit comes first. Drop this line for read-only work.
+- **Commit line.** `code-review` reads the diff from its fixed point to `HEAD`, so the work is committed
+  before it runs. Drop this line for read-only work.
 - **Ship.** Drop this line for read-only work. The skill `/sdlc-pr-open` writes the pull request body, so the
   Brief states no rule of it.
 - **A grilling.** A Brief that needs one takes the lines of [A grilling](#a-grilling) too.
 - **Questions and Report, without a Lead.**
   - `on a question outside this Brief, commit nothing more, ask, and end your turn. The answer comes from the dev in this terminal.`
-  - `when the work is done, end with /sdlc-recap and stop. A wait from /sdlc-pr-ship is no end: tell the dev what it waits on and end your turn, and the next message from the dev resumes it.`
+  - `when the work is done, end with /sdlc-recap and stop. A wait from /sdlc-pr-ship is no end: tell the dev what it waits on, run its --wait call yourself, in the background, and end your turn; its exit wakes you.`
 - **Questions and Report, with a Lead.** When the Brief names its Lead's terminal. A Worker that ends its
   turn looks finished to its Lead, so all it stops on goes to the Lead, except a round of a grilling.
   - In the lines, replace `dw-sdlc` with the command the skill runs it by, such as

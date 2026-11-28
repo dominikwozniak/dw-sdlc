@@ -274,8 +274,8 @@ describe("the sdlc plugin", () => {
       /Add\s+`--without-ci`\s+only\s+when\s+they\s+wrote\s+"merge\s+without\s+CI"\s+for\s+it,\s+and\s+on\s+every\s+later\s+call\s+of\s+the\s+run/
     )
     assert.match(text, /those\s+words\s+say\s+"merge",\s+so\s+add\s+`--merge`\s+too/)
-    assert.match(text, /Take\s+each\s+step\s+whose\s+`by`\s+is\s+`agent`,\s+in\s+order/)
-    assert.match(text, /A\s+step\s+whose\s+`by`\s+is\s+`dev`\s+is\s+the\s+dev's:\s+print\s+it,\s+never\s+run\s+it/)
+    assert.match(text, /Take\s+each\s+next\s+step\s+whose\s+`by`\s+is\s+`agent`,\s+in\s+order/)
+    assert.match(text, /One\s+whose\s+`by`\s+is\s+`dev`\s+is\s+the\s+dev's:\s+print\s+it,\s+never\s+run\s+it/)
     assert.match(text, /- `act`: call the script again/)
     assert.match(text, /- `park`, `done`: stop/)
     assert.match(text, /the\s+step\s+is\s+the\s+call\s+again\s+with\s+`--wait\s+--json`/)

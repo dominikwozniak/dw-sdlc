@@ -7,7 +7,7 @@ argument-hint: "[pull request number]"
 # sdlc-pr-ship
 
 The Ship script reads a pull request and answers its `status` and `next`, the steps it needs now. It
-updates the branch, marks a draft ready and merges by itself. This skill follows `next` and makes the
+updates the branch, marks a draft ready and merges under `pr.merge: auto` or `--merge`. This skill follows `next` and makes the
 calls the script cannot.
 
 Call it with the number `$ARGUMENTS` names, or none for the current branch's pull request:
@@ -23,8 +23,8 @@ show `error` and `remedy`, and stop.
 
 ## Follow `next`
 
-A step is `run`, an exact command, or `do`, one line to carry out on the answer's `details`. Take each
-step whose `by` is `agent`, in order. A step whose `by` is `dev` is the dev's: print it, never run it.
+A next step is `run`, an exact command, or `do`, one line to carry out on the answer's `details`. Take
+each next step whose `by` is `agent`, in order. One whose `by` is `dev` is the dev's: print it, never run it.
 Then, by `status`:
 
 - `act`: call the script again. One push answers the `blockers` too, from their own `next`.
