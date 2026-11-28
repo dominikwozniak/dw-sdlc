@@ -488,6 +488,14 @@
       ]
     },
     {
+      "id": "skills.research-trigger-evals",
+      "name": "sdlc-research trigger evals",
+      "group": "skills",
+      "summary": "A claude plugin eval suite: sdlc-research loads on the research ask in English and Polish, not on near misses.",
+      "code": ["plugins/sdlc/evals/"],
+      "docs": ["docs/contributing/evals.md#the-claude-plugin-eval-route"]
+    },
+    {
       "id": "distribution.marketplace",
       "name": "Marketplace",
       "group": "distribution",
