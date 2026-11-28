@@ -1,7 +1,7 @@
 # Coding standards
 
 The judgement-call rules a Review holds a change to. A change that breaks one is a Finding, with this
-file and the rule cited ([ADR 0025](docs/adr/0025-a-broken-coding-standard-is-a-finding.md)). A
+file and the rule cited ([ADR 0031](docs/adr/0031-the-review-leaves-the-ship-script.md)). A
 mechanical rule is a Check, a lint rule or a guard, and is not here; the Gate runs those.
 `AGENTS.md` has the map and the commands.
 
@@ -30,9 +30,9 @@ mechanical rule is a Check, a lint rule or a guard, and is not here; the Gate ru
   ([Known limits](plugins/sdlc/README.md#known-limits)). The layout of the plugin is in
   [plugin internals](docs/contributing/plugin-internals.md#layout).
 
-## Skills and the reviewer
+## Skills
 
-- A skill or the reviewer agent follows the `writing-for-agents` skill.
+- A skill follows the `writing-for-agents` skill.
 
 ## The package
 

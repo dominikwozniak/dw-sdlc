@@ -60,7 +60,7 @@ The preset a commit subject follows: `ticket-key` (`[KEY-123] type: subject`) or
 _Avoid_: commit format, commit style
 
 **Footprint**:
-What dw-sdlc leaves on GitHub: under `github` its review status, issues and branch names; under `local`
+What dw-sdlc leaves on GitHub: under `github` its Gate mark, issues and branch names; under `local`
 nothing, its state kept under `.git/dw-sdlc/`.
 _Avoid_: stealth mode
 
@@ -87,39 +87,37 @@ _Avoid_: clean (git's deletes untracked files), prune, cleanup, tidy, teardown, 
 **Action**:
 The one thing a pull request needs next, as the ship script decides it: performed by the script, handed
 to the agent or left to the dev. Waiting and parking are Actions too.
-_Avoid_: Step, Verdict, move, GitHub Actions (the CI)
+_Avoid_: Step (a toolchain command the Gate runs; Next step is one entry of the answer), Verdict, move, GitHub Actions (the CI)
+
+**Next step**:
+One entry of the `next` list a Ship script answer carries: an exact command or one line of judgement, and
+whose it is, the agent's or the dev's. The agent takes its own in order and prints the dev's.
+_Avoid_: Step (a toolchain command the Gate runs), command
+
+**CI limit**:
+The number of heads in a row whose CI failed after which the Ship script parks, and the next step is the dev's.
+_Avoid_: retry limit, fix limit
 
 **Ship script**:
 The command that drives one pull request to merged: it decides each Action and performs the ones it owns.
 _Avoid_: autopilot, babysitter, land (a Landed branch is a local one)
 
 **Review**:
-The agent's reading of a pull request's changes before the merge, pinned to the head it read.
+A reading of a pull request's changes before the merge, by the review skill or the dev, that reports Findings.
+The Ship script runs none.
 _Avoid_: approval (a person's verdict on GitHub), code review (the skill that may carry one out)
-
-**Review depth**:
-How closely a Review reads the changes: full, light, or off, where no one reads them. A change to a
-Primitive the repository names reads in full whatever its size.
-_Avoid_: tier, level, mode (a permission mode says what the agent may do unasked)
 
 **Finding**:
 What a Review reports that holds the merge, citing `file:line`: a concrete harm the pull request's own
 changes cause, a doc or Primitive summary they make false, a miss against the spec, a bug fix without
-its regression test, or a broken rule of the Coding standards. A Review with none is clean.
+its regression test, or a broken rule of the Coding standards. A Review with none is clean. A Finding
+reaches the Ship script as a review thread, which `act address-review` answers.
 _Avoid_: nit, smell (a judgement call the agent may decline), issue (a GitHub Issue)
 
 **Coding standards**:
 The judgement-call rules a Review holds a change to, in `CODING_STANDARDS.md`. A mechanical rule is a
 Check instead.
 _Avoid_: review checklist, REVIEW.md, rules
-
-**Read mark**:
-The "read, findings open" mark that pins a Review with a Finding open to the head it read. Under
-footprint `github` it is the `dw-sdlc/review` failure status; under `local`, the `findings` entry for that head
-in `.git/dw-sdlc/reviews/<n>.json`. The next Review reads the fix from it. Commits after it that show
-no fix leave it open: the Review reads the whole pull request. It never carries. Three with no success
-between them park.
-_Avoid_: review marker (it does not say whether the Review was clean), failure status
 
 ### Sessions
 
@@ -160,7 +158,7 @@ _Avoid_: Step (a toolchain command the Gate runs first), rule, validator, test (
 
 **Step**:
 One toolchain command the Gate runs before its Checks, such as lint or the tests; the first to fail ends the Gate.
-_Avoid_: Check (which judges the tree and runs on after another fails), stage, job
+_Avoid_: Check (which judges the tree and runs on after another fails), Next step (an entry of a Ship script answer), stage, job
 
 **Gate**:
 The Steps and then the Checks a change must pass, run by one command, locally and in CI.
@@ -180,13 +178,14 @@ A file a Step creates, changes or deletes while the Gate runs, such as a stale g
 **Shared workflow**:
 The one CI job that runs a repository's Gate, kept in a public repository so a private one of any owner
 can call it.
-_Avoid_: reusable workflow (GitHub's mechanism for it), template, Action (the Ship script's next step)
+_Avoid_: reusable workflow (GitHub's mechanism for it), template, Action (what a pull request needs next)
 
 **CI unavailable**:
 A GitHub Actions job that failed with no step run, as on a billing lock.
 
 **Gate mark**:
-A green Gate pinned to a head by `dw-sdlc gate --mark`; it may stand in for CI unavailable.
+A green Gate pinned to a head by `dw-sdlc gate --mark`; it may stand in for CI unavailable, or for CI itself
+under `--without-ci`.
 
 **Ratchet**:
 A Check whose recorded baseline may only tighten: a number that never grows or a list of exceptions that only shrinks.

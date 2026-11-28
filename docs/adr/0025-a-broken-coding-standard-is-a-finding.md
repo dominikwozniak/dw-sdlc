@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR 0031
 ---
 
 # A broken rule of the Coding standards is a Finding, and every Review depth reads them

@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR 0031
 ---
 
 # A read mark no commit answers makes the Review read the whole pull request

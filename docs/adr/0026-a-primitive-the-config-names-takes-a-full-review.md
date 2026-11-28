@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR 0031
 ---
 
 # A Primitive the config names takes a full Review whatever its size

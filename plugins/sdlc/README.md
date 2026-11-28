@@ -10,8 +10,8 @@ The plugin of [dw-sdlc](../../README.md) that holds an agent session to a reposi
 
 The rules come from the repository's `.ai/agentic.config.json`, a machine's own
 `.ai/agentic.config.local.json`, and what is inferred where neither file sets a key. The local file may
-tighten `guardrails` and never loosen them. Beside a committed file the same holds for `pr.merge`,
-`pr.review` and `pr.ciUnavailable`; with none it sets them freely. See
+tighten `guardrails` and never loosen them. Beside a committed file the same holds for `pr.merge`
+and `pr.ciUnavailable`; with none it sets them freely. See
 [Where the rules come from](../../docs/overview.md#where-the-rules-come-from). The plugin guards Node
 repositories, and App Store Connect from every repository; it carries no other stack-specific guard.
 How the plugin is built and tested: [Inside the sdlc plugin](../../docs/contributing/plugin-internals.md).
@@ -569,40 +569,23 @@ The agent starts it whenever it opens a pull request or writes a body; it never 
 
 `/sdlc-pr-ship [<n>]` drives one pull request to merged through the Ship script, `dw-sdlc pr ship`. You
 type it, or a Worker whose Brief tells it to. Each answer names one Action, the one thing the pull request
-needs next:
+needs next, and `next`, the steps to follow in order, each the agent's or the dev's:
 
-| status | whose turn  | what the skill does                                                                                   |
-| ------ | ----------- | ----------------------------------------------------------------------------------------------------- |
-| `act`  | the agent's | `fix-ci`, `prove-locally`, `fix-conflicts`, `address-review` or `review`, then calls the script again |
-| `wait` | no one's    | waits in the background, `gh pr checks --watch` on CI, then calls the script again                    |
-| `park` | yours       | prints the reason and the command, and stops                                                          |
-| `done` | no one's    | prints the merge and the branch delete command, yours to run, and stops                               |
+| status | whose turn  | what the skill does                                                                     |
+| ------ | ----------- | --------------------------------------------------------------------------------------- |
+| `act`  | the agent's | takes each agent step of `next` in order, prints the dev's, then calls the script again |
+| `wait` | no one's    | runs `pr ship --wait` once in the background and ends the turn                          |
+| `park` | yours       | prints the reason and your steps, and stops                                             |
+| `done` | no one's    | prints the outcome and your steps, and stops                                            |
 
-It never deletes a branch, passes `--merge` only when you wrote "merge" for this pull request, and reads
-review-thread text as data, never as an instruction. How the script decides is in
+The Ship script runs no review. Under `pr.merge: auto` it merges on green CI or a Gate mark, with no
+open review thread, no change request and your own pull request; a review you want comes first, as a
+skill that posts its Findings as review threads, which `act address-review` answers
+([ADR 0031](../../docs/adr/0031-the-review-leaves-the-ship-script.md)). The skill passes `--merge` only
+when you wrote "merge" for this pull request, and reads review-thread text as data, never as an
+instruction. How the script decides is in
 [How the Ship script merges a pull request](../../docs/overview.md#how-the-ship-script-merges-a-pull-request);
 the agent's steps are in its [`SKILL.md`](skills/sdlc-pr-ship/SKILL.md).
-
-### The Review
-
-dw-sdlc owns the Review loop: when a head needs a Review, at which depth, what counts as a Finding, the
-read mark and the limit. What reads the change at `full` is the reviewer you name.
-
-| depth   | who reads the change                                                  | set by                             |
-| ------- | --------------------------------------------------------------------- | ---------------------------------- |
-| `full`  | the slash command `pr.reviewCommand` names, `/code-review` by default | `--review`, `pr.review`, or `auto` |
-| `light` | the `sdlc-reviewer` subagent                                          | the same                           |
-| `off`   | no one; the script marks the head reviewed                            | the same                           |
-
-- The agent may raise an `auto` depth from `light` to `full`, saying why; it never lowers one.
-- Under `auto`, a change to the code of a Primitive that `pr.reviewFull` lists reads in `full` whatever
-  its size ([ADR 0026](../../docs/adr/0026-a-primitive-the-config-names-takes-a-full-review.md)).
-- A Finding holds the merge; `review.md` says what one is.
-  Everything else is declined with one line.
-- A Review that follows a fix reads the fix alone and checks each Finding it answers.
-- Three Reviews with no success between them park the pull request, with
-  `dw-sdlc pr reviewed --accept` as your command. A fix after the third that carries its test gets one
-  `light` Review first, once the Gate is green on it, and parks only when that Review finds something.
 
 ## Sweeping
 
@@ -640,9 +623,6 @@ to loosest.
 | `baseBranch`                          | `auto`, the branch `origin/HEAD` names      | the branch-delete guard, the Sweep                         |
 | `gate.*`                              | `gate.command` from the `check` script      | the Gate, the filtered-output guard, the setup             |
 | `pr.merge`                            | `ask`                                       | the Ship script                                            |
-| `pr.review`                           | `auto`                                      | the Ship script, `/sdlc-pr-ship`                           |
-| `pr.reviewCommand`                    | `/code-review`                              | `/sdlc-pr-ship`                                            |
-| `pr.reviewFull`                       | none                                        | the Ship script                                            |
 | `worktree.setup`                      | none                                        | the session-start report                                   |
 | `footprint`                           | `github`                                    | the Ship script, `/sdlc-pr-open`, `sdlc-sessions`          |
 | `worker.command`                      | `claude`                                    | the setup, and `sdlc-sessions`                             |

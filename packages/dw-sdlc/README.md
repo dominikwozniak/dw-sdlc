@@ -86,10 +86,11 @@ Each Check's options and defaults:
 ## The Ship script
 
 `dw-sdlc pr ship [<n>] [-R owner/name]` reads one pull request through an authenticated `gh` and answers
-the one Action it needs next, as a line or, with `--json`, one document. It performs its own Actions:
-it updates a branch GitHub reports `BEHIND`, marks the head reviewed at Review depth `off`, marks a draft
-ready once nothing else holds it back, and squash merges when the merge is its own. It never deletes a
-branch. `--dry-run` performs nothing.
+the one Action it needs next, as a line or, with `--json`, one document that carries `next`, the Next
+steps in order, each the agent's or the dev's. It performs its own Actions: it updates a branch GitHub
+reports `BEHIND`, marks a draft ready once nothing else holds it back, and squash merges when the merge
+is its own. It runs no Review: under `pr.merge: auto` it merges on green CI or a Gate mark, with no open
+review thread, no change request and the viewer's own pull request. `--dry-run` performs nothing.
 
 | exit | whose turn         |
 | ---- | ------------------ |
@@ -99,28 +100,21 @@ branch. `--dry-run` performs nothing.
 | 30   | the dev's: park    |
 | 2    | it cannot run      |
 
-| key                | sets                                                                                           |
-| ------------------ | ---------------------------------------------------------------------------------------------- |
-| `pr.merge`         | who merges: the script under `auto`, the dev under `ask`, the default                          |
-| `pr.review`        | the Review depth of an unreviewed head: `full`, `light`, `off`, or `auto` from the change size |
-| `pr.reviewCommand` | the slash command a `full` Review runs, `/code-review` by default                              |
-| `pr.reviewFull`    | Primitive ids whose change `auto` always reads in `full`; the local layer adds, never removes  |
+| key                | sets                                                                            |
+| ------------------ | ------------------------------------------------------------------------------- |
+| `pr.merge`         | who merges: the script under `auto`, the dev under `ask`, the default           |
+| `pr.ciUnavailable` | what stands in for CI unavailable: nothing under `ci`, a Gate mark under `gate` |
 
 ```json
-{ "pr": { "merge": "auto", "review": "full" } }
+{ "pr": { "merge": "auto" } }
 ```
 
-Beside a committed file, the local layer may tighten `pr.merge`, `pr.review` and `pr.ciUnavailable`,
-never loosen them; with no committed file it sets them freely. `--merge` acts as `auto` and
-`--review full|light|off` sets the depth for one call. A pull request the `gh` account did not open is
-always the dev's to merge. `light` spawns the `sdlc-reviewer` subagent of the
-[`sdlc` plugin](https://github.com/dominikwozniak/dw-sdlc/blob/main/plugins/sdlc/README.md#the-review).
-
-`dw-sdlc pr reviewed <n> --head <sha>` pins a Review to the head it read, as the commit status
-`dw-sdlc/review`: clean, Findings open with `--findings`, or accepted by the dev with `--accept`. Under
-`"footprint": "local"` it posts no status and records the mark in `.git/dw-sdlc/reviews/<n>.json`, which
-the Ship script reads in the place of the statuses; `--off` records a head no one read there. The
-routing rules, the read mark and the limit of three unclean Reviews are in
+Beside a committed file, the local layer may tighten `pr.merge` and `pr.ciUnavailable`, never loosen
+them; with no committed file it sets them freely. `--merge` acts as `auto` for one call. A pull request
+the `gh` account did not open is always the dev's to merge. Under `"footprint": "local"` the Gate mark
+`dw-sdlc gate --mark` leaves is a record in `.git/dw-sdlc/gates/<n>.json`, which the Ship script reads in
+the place of the `dw-sdlc/gate` status. Every flag and the fields of the answer are in
+`dw-sdlc pr ship --help`; how the script decides is in
 [How the Ship script merges a pull request](https://github.com/dominikwozniak/dw-sdlc/blob/main/docs/overview.md#how-the-ship-script-merges-a-pull-request).
 
 ## Commands
@@ -136,7 +130,6 @@ routing rules, the read mark and the limit of three unclean Reviews are in
 | `references sync`  | every declared Reference, a repository cloned for reading, brought to its ref under `references/` |
 | `references setup` | the Router, its table and the ignore rules a repository needs to declare References               |
 | `pr ship [<n>]`    | the Action one pull request needs next, performing the script's own                               |
-| `pr reviewed <n>`  | a Review pinned to the head it read, as a commit status or in the local Review state              |
 | `recap`            | the facts a Recap rests on, whether the session can be closed and what could come next            |
 | `sweep`            | Landed branches and clean worktrees removed, and what it keeps named                              |
 | `worker start`     | a Worker started on a Brief in a herdr terminal                                                   |
