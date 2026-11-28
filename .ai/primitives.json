@@ -479,11 +479,12 @@
       "id": "skills.research",
       "name": "sdlc-research",
       "group": "skills",
-      "summary": "Fans out two to four independent subagents to research, review or map, checks their claims and answers in chat; no file.",
+      "summary": "Fans out two to four independent subagents to research, review or map, checks their claims and answers in chat, ending with the decisions to grill, handed to grilling; no file.",
       "code": ["plugins/sdlc/skills/sdlc-research/SKILL.md"],
       "docs": [
         "plugins/sdlc/README.md#researching-with-subagents",
-        "docs/adr/0028-sdlc-research-extends-research-and-the-model-may-start-it.md"
+        "docs/adr/0028-sdlc-research-extends-research-and-the-model-may-start-it.md",
+        "docs/adr/0032-sdlc-research-hands-its-decisions-to-grilling.md"
       ]
     },
     {
