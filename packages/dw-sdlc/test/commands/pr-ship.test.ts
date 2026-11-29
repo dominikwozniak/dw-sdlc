@@ -281,6 +281,7 @@ describe("dw-sdlc pr ship", () => {
       repo: "byarcadia-app/foundation",
       number: 40,
       state: "OPEN",
+      mergedAt: null,
       draft: true,
       mergeable: "UNKNOWN",
       mergeStateStatus: "BLOCKED",

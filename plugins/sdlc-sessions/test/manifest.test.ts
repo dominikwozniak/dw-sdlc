@@ -172,7 +172,7 @@ describe("the sdlc-sessions plugin", () => {
     const recap = ownText(skillText("sdlc-recap"))
     assert.match(recap, /Its exit 2 has a rule\s+of its own, since the Recap goes on/)
     assert.match(recap, /write the rest of the Recap\s+without a close line/)
-    assert.match(recap, /Its exit 2\s+has a rule of its own too: list none/)
+    assert.match(recap, /When it is `unread`, list none and say in one line that the Sweep could\s+not be read/)
   })
 
   it("leaves sdlc-kickoff for the dev to invoke, never the model", () => {
@@ -231,12 +231,15 @@ describe("the sdlc-sessions plugin", () => {
     assert.match(before, /the dev runs\s+`\/sdlc-pr-ship <n>` and `\/sdlc-sweep`/)
   })
 
-  it("has sdlc-recap offer a Sweep from its dry run in the main checkout, and in a linked worktree none", () => {
+  it("has sdlc-recap offer a Sweep from `sweep` of its document, in a linked worktree none, and read no config", () => {
     const text = skillText("sdlc-recap")
-    assert.ok(text.includes("dw-sdlc sweep --dry-run --json"), "it reads the dry-run Sweep")
-    assert.match(text, /`worktree\.linked` is false/, "it reads the dry run in the main checkout only")
-    assert.match(text, /In a linked worktree, list none/)
+    assert.ok(text.includes("dw-sdlc recap --json [--pr <n>]"), "it names each pull request it touched")
+    assert.doesNotMatch(text, /dw-sdlc sweep|dw-sdlc config|gh pr view/, "the document holds what they would answer")
+    assert.match(text, /`sweep` in the document is what a Sweep would remove, counted by `kind`/)
+    assert.match(text, /or null in a linked worktree where the Sweep refuses/)
     assert.match(text, /`\/sdlc-sweep`/, "the follow-up names the skill the dev's go runs")
+    assert.match(text, /The config the template asks for is\s+`details` of the document/)
+    assert.doesNotMatch(text, /\bsonnet\b|\bhigh\b/, "the fallback lives in the CLI")
   })
 
   it("has sdlc-recap name the next session, and start one Lead for it and the worker follow-ups only on the dev's go", () => {

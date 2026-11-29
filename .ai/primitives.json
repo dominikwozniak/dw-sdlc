@@ -331,11 +331,14 @@
       "id": "tools.recap",
       "name": "dw-sdlc recap",
       "group": "tools",
-      "summary": "Reads the facts a Recap rests on, answers whether the session can close by exit code, and lists the next candidates.",
+      "summary": "Reads the facts a Recap rests on: the close verdict, next candidates, the Sweep's plan, pull requests, config.",
       "code": [
         "packages/dw-sdlc/src/commands/recap.ts",
+        "packages/dw-sdlc/src/recap-lines.ts",
         "packages/dw-sdlc/src/recap-next.ts",
-        "packages/dw-sdlc/src/recap-primitives.ts"
+        "packages/dw-sdlc/src/recap-primitives.ts",
+        "packages/dw-sdlc/src/recap-reads.ts",
+        "packages/dw-sdlc/src/session-config.ts"
       ],
       "docs": [
         "plugins/sdlc-sessions/README.md#dw-sdlc-recap",
@@ -352,6 +355,7 @@
       "code": [
         "packages/dw-sdlc/src/commands/sweep.ts",
         "packages/dw-sdlc/src/landed.ts",
+        "packages/dw-sdlc/src/sweep-plan.ts",
         "packages/dw-sdlc/src/sweep-removal.ts",
         "packages/dw-sdlc/src/sweep-terminals.ts",
         "packages/dw-sdlc/src/sweep-trees.ts",

@@ -91,7 +91,10 @@ describe("the bin lines of a skill", () => {
     const renamed = text.replaceAll("--json", "--jsn")
     assert.notEqual(renamed, text, "the skill names --json in a code span")
     const [message] = violations(relative(REPO_ROOT, path), renamed)
-    assert.match(message ?? "", /^plugins\/sdlc-sessions\/skills\/sdlc-recap\/SKILL\.md:\d+ `recap --jsn` exits 2/)
+    assert.match(
+      message ?? "",
+      /^plugins\/sdlc-sessions\/skills\/sdlc-recap\/SKILL\.md:\d+ `recap --jsn \[--pr <n>\]` exits 2/
+    )
   })
 
   it("reach the session subcommands from the sdlc-session skill and the naming of sdlc-delegate", () => {
