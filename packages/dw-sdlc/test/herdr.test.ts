@@ -121,7 +121,8 @@ describe("readTerminal", () => {
       firstMessage: { sent: false, reason: "the agent was not ready" },
       folder: "/work/repo/.claude/worktrees/w",
       pid: 4242,
-      verdict: "park"
+      verdict: "park",
+      labels: { "herdr.space": "sp1", role: "worker", "dw-sdlc.verdict": "park" }
     })
     const bare = withHc({ get: terminal("t7", { status: null }) }, () => readTerminal("t7")).value
     assert.deepEqual(bare, {
@@ -133,7 +134,8 @@ describe("readTerminal", () => {
       firstMessage: undefined,
       folder: undefined,
       pid: undefined,
-      verdict: undefined
+      verdict: undefined,
+      labels: {}
     })
   })
 

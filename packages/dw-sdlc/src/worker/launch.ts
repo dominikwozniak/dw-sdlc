@@ -66,7 +66,7 @@ async function delivery(address: string, wait: number, who: string): Promise<str
 }
 
 /** The terminal a start runs in, and the herdr space it sits in, if it sits in one. */
-export type Caller = { id: string; space: string | undefined }
+export type Caller = { id: string; space: string | undefined; labels: Record<string, string> }
 
 /**
  * The terminal a command that starts a `who` runs in. The one rule of every command that starts a session:
@@ -92,7 +92,7 @@ export function startingCaller(command: string, who: "Lead" | "Worker", checkout
       `run it from the main checkout, ${main}, or start the ${who} there by hand`
     )
   }
-  return { id, space: reading.space }
+  return { id, space: reading.space, labels: reading.labels }
 }
 
 /** The values of the `role` label herdr terminals carry. */

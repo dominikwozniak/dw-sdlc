@@ -23,6 +23,7 @@ import * as setup from "./commands/setup.ts"
 import * as sweep from "./commands/sweep.ts"
 import * as workerLine from "./commands/worker-line.ts"
 import * as workerLs from "./commands/worker-ls.ts"
+import * as workerPlan from "./commands/worker-plan.ts"
 import * as workerReport from "./commands/worker-report.ts"
 import * as workerResume from "./commands/worker-resume.ts"
 import * as workerStart from "./commands/worker-start.ts"
@@ -49,6 +50,7 @@ const COMMANDS = new Map<string, Command>([
   ["worker start", workerStart],
   ["worker line", workerLine],
   ["worker ls", workerLs],
+  ["worker plan", workerPlan],
   ["worker report", workerReport],
   ["worker resume", workerResume],
   ["lead start", leadStart],
@@ -73,6 +75,7 @@ const JSON_COMMANDS = new Set([
   "worker start",
   "worker line",
   "worker ls",
+  "worker plan",
   "lead start",
   "session name",
   "session ls"

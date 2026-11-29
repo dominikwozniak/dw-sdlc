@@ -6,7 +6,7 @@ import { repositoryRoot, resolveConfig } from "../agentic-config.ts"
 import { badEffort, badModel, modelOf, readBrief } from "../brief-model.ts"
 import { CannotRun, readArgs, usageError } from "../cannot-run.ts"
 import type { NextStep } from "../next-step.ts"
-import { hasEnded, isLive, readTerminal, wholeNumber, type Worker, workersOf } from "../worker/herdr.ts"
+import { hasEnded, isLive, readTerminal, TICKET_LABEL, wholeNumber, type Worker, workersOf } from "../worker/herdr.ts"
 import { launch, NAME, startingCaller, TAB_WAIT, undelivered } from "../worker/launch.ts"
 import { freshenOrigin } from "../worker/origin.ts"
 
@@ -61,8 +61,6 @@ hc ls before a retry.`
 
 const DEFAULT_MAX_WORKERS = 3
 const DEFAULT_WAIT = 30
-/** The label that says which ticket a Worker carries. */
-const TICKET_LABEL = "dw-sdlc.ticket"
 
 type Cli = {
   help: false
