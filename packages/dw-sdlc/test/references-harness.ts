@@ -114,10 +114,15 @@ export function tag(cwd: string, name: string): void {
   git(cwd, ...IDENTITY, "tag", "-a", name, "-m", name)
 }
 
-/** `git init -q -b main` at `dir`. */
+/**
+ * `git init -q -b main` at `dir`, with auto-maintenance off: after a commit git starts it in the
+ * background, and its `.git/objects/maintenance.lock` comes and goes under a test that reads `.git`.
+ */
 export function initRepo(dir: string): string {
   mkdirSync(dir, { recursive: true })
   git(dir, "init", "-q", "-b", "main")
+  git(dir, "config", "maintenance.auto", "false")
+  git(dir, "config", "gc.auto", "0")
   return dir
 }
 
