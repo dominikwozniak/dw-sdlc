@@ -26,6 +26,7 @@ Paths are relative to `plugins/sdlc/`.
 | `bin/dw-sdlc`                                        | the package CLI, which Claude Code puts on the Bash tool's `PATH`                                                              |
 | `dw-sdlc`                                            | a link to `packages/dw-sdlc`, the package the hooks and skills run; `claude plugin install` copies it as a real directory      |
 | `skills/sdlc-<name>/`                                | the seven skills                                                                                                               |
+| `evals/`                                             | the trigger eval suite of `sdlc-research`, one case a directory, read by `claude plugin eval` ([Evals](evals.md))              |
 | `test/`                                              | the hook tests, mirroring `hooks/`, and the manifest's                                                                         |
 
 The dispatcher reads stdin once, drops heredoc bodies once but for the substitutions an unquoted one
