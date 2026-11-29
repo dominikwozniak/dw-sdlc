@@ -7,16 +7,19 @@ bumps another. Where they meet, the doctor names a drift.
 
 `plugins/sdlc/.claude-plugin/plugin.json` and its entry in `.claude-plugin/marketplace.json` carry
 one version, and `claude plugin update` refreshes an installed copy by that version only. A change
-to any part of the plugin ships when both files are bumped in one `chore: release sdlc x.y.z` commit
-that lands on `main`. Installs from a clone see the change in the next session without a bump.
+to any part of the plugin ships when both files are bumped in a `chore: release sdlc x.y.z` commit of
+the same pull request as the change, so the change and its version merge together. Installs from a clone
+see the change in the next session without a bump.
 
 `sdlc-sessions` releases the same way, on a version of its own, in a `chore: release sdlc-sessions x.y.z`
-commit.
+commit. A pull request that changes both plugins bumps both in one commit, `chore: release sdlc x.y.z and
+sdlc-sessions x.y.z`. `sdlc-sessions` carries no package, so a change to the package reaches it through
+`sdlc` and needs no bump of its own.
 
-| doctor line | names a drift between                                             |
-| ----------- | ----------------------------------------------------------------- |
-| `package`   | the `dw-sdlc` the plugin links and the one a repository pins      |
-| `sessions`  | the copy of `dw-sdlc` in `sdlc-sessions` and the copy `sdlc` runs |
+| doctor line | names                                                                        |
+| ----------- | ---------------------------------------------------------------------------- |
+| `package`   | a drift between the `dw-sdlc` the plugin links and the one a repository pins |
+| `bin`       | another `dw-sdlc` ahead of the plugin's on `PATH`, such as a global install  |
 
 ## Releasing the package
 

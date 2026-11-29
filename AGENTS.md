@@ -14,9 +14,13 @@ extends those skills and replaces none. `README.md` is the front page, `docs/ove
   `src/worker/` the herdr calls; `config/` the JSON Schemas of `.ai/*.json`; `templates/` the Router
   the setup writes; `test/` the bin spawned on a throwaway repo and the packed tarball
 - `plugins/sdlc/` — guards, session hooks, the Sync and seven skills, as
-  `docs/contributing/plugin-internals.md#layout` lists; `dw-sdlc` links the package its hooks and skills run;
-  `test/` mirrors `hooks/`
-- `plugins/sdlc-sessions/` — the session skills, depending on `sdlc`: `skills/`, `templates/brief.md`
+  `docs/contributing/plugin-internals.md#layout` lists; `bin/dw-sdlc` puts the CLI on the Bash tool's `PATH`
+  for the skills of both plugins; `dw-sdlc` links the package it and the hooks run; `test/` mirrors `hooks/`
+- `plugins/sdlc-sessions/` — the session skills, depending on `sdlc`: `skills/`, `templates/brief.md`; no
+  package and no `bin/`, its skills run the CLI of `sdlc`
+- `plugins/skill-frame.md` — the Skill frame source, outside both plugins; each SKILL.md carries copies
+  of the sections it names, which `pnpm skill-frame:write` (`plugins/skill-frame.ts`) writes: edit the
+  source, never a copy
 - `.ai/` — `agentic.config.json`, this repo's agent rules against the package's schema;
   `references.json`, the References it reads; `primitives.json`, the catalogue of what this repo
   exposes to an agent, held to the tree by the `primitives` Check; `file-size-ratchet.baseline.json`,
@@ -57,7 +61,8 @@ extends those skills and replaces none. `README.md` is the front page, `docs/ove
   frontmatter of each skill a session starts itself, and `plugins/sdlc/test/skill-lines.test.ts` each
   `dw-sdlc` line a SKILL.md runs to the bin's `--help`; `sdlc-doctor`, `sdlc-setup` and
   `sdlc-references-add` are invoked by the dev, so their descriptions are not pinned. A changed
-  description or command line changes its test in the same commit.
+  description or command line changes its test in the same commit; the same tests fail a frame block that
+  differs from `plugins/skill-frame.md`.
 - **This session's guards run from the installed plugin**, not this tree. A guard you edit takes
   effect after a release and `claude plugin update`; until then `pnpm test` is its only proof.
 
@@ -80,6 +85,7 @@ pnpm exec dw-sdlc --help        # every subcommand; `dw-sdlc <command> --help` g
 pnpm exec dw-sdlc check <name> [--json] [--write] # one Check by name, no Step
 pnpm exec dw-sdlc primitives --paths <files> | --diff <base> [--json] # the Primitives owning a path, with their docs
 pnpm exec dw-sdlc pr ship [<n>] [--dry-run] # the Action a pull request needs next; exit 0 done, 10 act, 20 wait, 30 park, 2 cannot run
+pnpm skill-frame:write          # write every SKILL.md's frame block from plugins/skill-frame.md
 pnpm exec vp check [--fix]      # Vite+: oxfmt, oxlint and the type check from vite.config.ts
 pnpm test                       # node --test over every *.test.ts under packages/*/test/ and plugins/*/test/
 pnpm test:content               # CI's `pnpm test` on a content-only PR
