@@ -5,6 +5,7 @@ import { setTimeout as sleep } from "node:timers/promises"
 
 import { mainCheckout } from "../agentic-config.ts"
 import { CannotRun } from "../cannot-run.ts"
+import { type NextStep, stepsEnding } from "../next-step.ts"
 import { lead, type Reading, readTerminal, startTerminal } from "./herdr.ts"
 import { type Named, nameTab } from "./tabs.ts"
 
@@ -104,6 +105,8 @@ export type Launch = {
   role: Role
   /** The herdr space of the caller, which the new terminal joins; none leaves the tab alone. */
   space: string | undefined
+  /** Labels beside `role` and the space, set when the terminal starts. */
+  labels?: Record<string, string>
   /** The folder it starts in. */
   cwd: string
   /** The program and its arguments, its first message last. */
@@ -118,8 +121,11 @@ export type Launched = { address: string; tab: "none" | "renamed" | "kept"; reas
  * Runs `hc run` once for `launch`, outliving its caller, then names the tab and reads the terminal back side
  * by side. It never sends the first message again; `reason` says why the session did not take it.
  */
-export async function launch(command: string, { name, role, space, cwd, argv, wait }: Launch): Promise<Launched> {
-  const labels = { role, ...(space === undefined ? {} : { "herdr.space": space }) }
+export async function launch(
+  command: string,
+  { name, role, space, labels: extra = {}, cwd, argv, wait }: Launch
+): Promise<Launched> {
+  const labels = { role, ...(space === undefined ? {} : { "herdr.space": space }), ...extra }
   const address = startTerminal({ name, labels, cwd, argv })
   // Side by side, so the wait for the tab overlaps the wait for the session to start.
   const naming: Promise<"none" | Named> =
@@ -131,10 +137,20 @@ export async function launch(command: string, { name, role, space, cwd, argv, wa
   return { address, tab: typeof named === "object" ? "kept" : named, reason }
 }
 
-/** The line that says a started session did not take its first message, and how to recover. */
-export function undelivered(command: string, name: string, address: string, reason: string, message: string): string {
-  return (
-    `dw-sdlc ${command}: ${name} (${address}) started but its first message was not delivered: ${reason} — ` +
-    `run hc read ${address} to see why; do not send the ${message} again before you have read it\n`
-  )
+/**
+ * The line that says a started session did not take its first message, and how to recover: the `next` steps
+ * when the command answers them, else a sentence naming the `message` that must not be sent again.
+ */
+export function undelivered(
+  command: string,
+  name: string,
+  address: string,
+  reason: string,
+  message: string,
+  next?: NextStep[]
+): string {
+  const head = `dw-sdlc ${command}: ${name} (${address}) started but its first message was not delivered: ${reason}`
+  return next === undefined
+    ? `${head} — run hc read ${address} to see why; do not send the ${message} again before you have read it\n`
+    : `${head}${stepsEnding(next)}\n`
 }

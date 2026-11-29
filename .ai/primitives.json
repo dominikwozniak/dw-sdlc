@@ -361,7 +361,7 @@
       "id": "tools.worker",
       "name": "dw-sdlc worker",
       "group": "tools",
-      "summary": "Starts a Worker on a Brief in herdr, refuses in a Worker or a linked worktree, lists Workers, reports a Recap.",
+      "summary": "Starts a Worker on a Brief in herdr, marks its ticket, counts those in flight; lists Workers, reports a Recap.",
       "code": [
         "packages/dw-sdlc/src/commands/worker-start.ts",
         "packages/dw-sdlc/src/commands/worker-ls.ts",
