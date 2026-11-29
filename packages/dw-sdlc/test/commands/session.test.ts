@@ -174,10 +174,16 @@ describe("dw-sdlc session name", () => {
     }
   })
 
+  it("refuses a bad character past the 32nd, which the cut would hide", () => {
+    const run = name([`${"a".repeat(40)}!`, "--role", "worker"], NAMED)
+    assert.equal(run.status, 2)
+    assert.deepEqual(run.hc, [])
+  })
+
   it("answers a bad topic under --json as { error, remedy, performed } on stdout", () => {
     const run = name(["Bad Name", "--role", "lead", "--json"], NAMED)
     assert.equal(run.status, 2)
-    assert.match(JSON.parse(run.stdout).error, /"lead-bad name" built from "Bad Name"/)
+    assert.match(JSON.parse(run.stdout).error, /the topic "Bad Name" holds a character outside/)
   })
 })
 

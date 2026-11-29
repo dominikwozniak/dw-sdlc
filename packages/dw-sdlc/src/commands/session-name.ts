@@ -4,7 +4,7 @@
 import { CannotRun, readArgs, usageError } from "../cannot-run.ts"
 import { type NextStep, stepsEnding } from "../next-step.ts"
 import { labelTerminal, lead, readTerminal } from "../worker/herdr.ts"
-import { NAME, type Role, ROLES, TAB_WAIT } from "../worker/launch.ts"
+import { type Role, ROLES, TAB_WAIT } from "../worker/launch.ts"
 import { nameTab } from "../worker/tabs.ts"
 
 export const summary = "name this session as a Lead or a Worker in herdr"
@@ -13,10 +13,9 @@ const USAGE = `Usage: dw-sdlc session name <topic> --role lead|worker [--json]
 
 Names the calling session, the terminal $HC_TERMINAL_ID, and no other. It builds the name from the topic:
 lowercase, with the prefix of the role (lead- or worker-) added when the topic lacks it, cut to 32 characters.
-The name is 1-32 of a-z, 0-9, - and _, so a topic with any other character is exit 2, with the name it
-would have built. It reads the name herdr holds with hc get, and when that differs it runs hc label with
-role=<role> and name=<name>, then renames the tab holding the terminal in the herdr window, which it looks
-for up to ${TAB_WAIT} seconds. A tab it cannot rename keeps herdr's name, said on stderr and no failure. When
+The name is 1-32 of a-z, 0-9, - and _, so a topic with any other character is exit 2. It reads
+the name herdr holds with hc get, and when that differs it runs hc label with role=<role>
+and name=<name>, then renames the tab holding the terminal in the herdr window, which it looks for up to ${TAB_WAIT} seconds. A tab it cannot rename keeps herdr's name, said on stderr and no failure. When
 herdr already holds the name it renames nothing; it sets the role label only if that differs.
 
 The label role=worker on a session the dev started by hand makes it a Worker by name only: no Lead lists
@@ -35,6 +34,8 @@ refuses. Under --json exit 2 prints { error, remedy, performed } on stdout.`
 
 /** The most characters of a name. */
 const MAX_NAME = 32
+/** The characters a topic may hold, checked before the cut so one past the 32nd is no secret. */
+const TOPIC = /^[a-z0-9_-]*$/
 
 /** `role` as a `Role`, or undefined when it names none. */
 function roleOf(role: string | undefined): Role | undefined {
@@ -70,13 +71,10 @@ function parseCli(argv: string[]): Cli | { help: true } {
   if (role === undefined) {
     throw usageError(`--role takes lead or worker, not ${JSON.stringify(values.role ?? "")}`, USAGE)
   }
-  const name = sessionName(topic, role)
-  if (!NAME.test(name)) {
-    throw usageError(
-      `the name ${JSON.stringify(name)} built from ${JSON.stringify(topic)} holds a character outside a-z, 0-9, - and _`,
-      USAGE
-    )
+  if (!TOPIC.test(topic.toLowerCase())) {
+    throw usageError(`the topic ${JSON.stringify(topic)} holds a character outside a-z, 0-9, - and _`, USAGE)
   }
+  const name = sessionName(topic, role)
   return { help: false, name, role, json: values.json === true }
 }
 
