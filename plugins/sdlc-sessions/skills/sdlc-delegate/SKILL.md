@@ -6,9 +6,32 @@ argument-hint: "[#issue[:model/effort] ... | spec path | split] [model or effort
 
 # sdlc-delegate
 
-This session becomes a Lead. It coordinates and writes no code: each Worker does its work in its own herdr
-terminal and reports back with a Recap, the fixed-shape session report of `/sdlc-recap`. A Brief is the
-fixed-shape first message a Worker starts from. The dev talks to the Lead while the Workers run.
+This session becomes a Lead: each Worker does its work in its own herdr terminal and reports back with a
+Recap. The dev talks to the Lead while the Workers run.
+
+## Every run
+
+<!-- skill-frame:start exit-2,refusal,words -->
+
+**Exit 2.** A `dw-sdlc` command that exits 2 could not run. Under `--json` it prints
+`{ error, remedy, performed }`, where `performed` lists what it ran before it stopped, empty when it ran
+nothing; without `--json` it prints one line, the problem and its remedy. Show the error and the remedy,
+and what `performed` lists, then stop, unless this skill gives that command's exit 2 a rule of its own.
+
+**A guard's refusal.** A guard is a hook on the tool call: it refuses a command before the command runs,
+so the CLI never sees it. A refusal ends the run: show what was refused and the reason the guard gave,
+and write no `Next:` line. The way past a refusal is the dev's to choose.
+
+**Words.** What this skill means by these, for a repository whose glossary does not say:
+
+- **Brief**: the fixed-shape first message a Worker starts from: its goal, a pointer to its source, what it may write and must not do, its proof, and where it reports.
+- **Lead**: the session that cuts the dev's work into Briefs, hands each to a Worker and answers the dev for all of them; it writes no code until the dev says otherwise.
+- **Worker**: a session that carries one Brief to its end itself, reporting to its Lead when it has one; it starts no other session.
+- **Recap**: the fixed-shape session report of `/sdlc-recap`: where the work stands, what happened, whether the session can close, and what comes next. A Worker reports to its Lead with one.
+- **Primitive**: the smallest unit of meaning a repository exposes to an agent, such as a module, a hook, a script, a config key or a skill, each listed in its catalogue.
+- **Sweep**: the removal, by `/sdlc-sweep`, of what finished work leaves behind and holds nothing to lose: a landed branch, a clean worktree whose work has landed, and the terminal of a Worker the sweeping session started. What could still hold work stays, for the dev to decide.
+
+<!-- skill-frame:end -->
 
 ## Before anything
 
@@ -19,8 +42,7 @@ dw-sdlc worker ls --json
 printenv HC_TERMINAL_ID
 ```
 
-`HC_TERMINAL_ID` is this Lead's terminal, which every Brief names. The list is its Workers so far. An exit 2
-of `worker ls` stops this skill: show its error and remedy.
+`HC_TERMINAL_ID` is this Lead's terminal, which every Brief names. The list is its Workers so far.
 
 A spec meant to land as one pull request belongs to `implement-spec`, of the engineering skills
 (`mattpocock/skills`), not here. After it, the dev runs `/sdlc-pr-ship <n>` and `/sdlc-sweep`. Where this
@@ -87,8 +109,7 @@ dw-sdlc worker start --brief <file> --name <name> --model <model> --effort <effo
 - Exit 0: started, and the Worker took its Brief.
 - Exit 1: started, but the Brief is not confirmed. Run `hc read <address> --lines 60` and tell the dev. Never
   send the Brief again or start the Worker twice.
-- Exit 2: nothing started. Say why, with the command's remedy. It refuses outside herdr, in a Worker and
-  in a linked worktree: show it to the dev and end this delegation.
+- Exit 2: nothing started. It refuses outside herdr, in a Worker and in a linked worktree.
 
 Start one ticket marked `now` first, alone. Exit 0 proves the command and the account, so start every
 other `now` ticket right after it; one whose model or effort differs is proven by its own start. On exit
@@ -168,8 +189,7 @@ which counts the live Workers. What happened has a row a Worker with its pull re
 "merged" or "green" live with `gh`. Waiting on names each Worker still live and what it waits on, and each
 ticket still queued and what it waits behind.
 
-Once every Worker has reported its end, the Recap carries the Sweep follow-up that `sdlc-recap` describes:
-the Sweep removes landed branches, clean worktrees and finished Workers' terminals.
+Once every Worker has reported its end, the Recap carries the Sweep follow-up that `sdlc-recap` describes.
 The dev's "go" runs `/sdlc-sweep`, which stops and removes the terminals of this Lead's Workers whose
 `dw-sdlc.verdict` label reads `done` or `park`, the label `worker report` sets with a Recap, and clears
 their worktrees, which lets the Lead close. A Worker still working or blocked stays, and so does one whose
