@@ -212,7 +212,34 @@ describe("dw-sdlc primitives --diff", () => {
     assert.equal(unresolved.stdout, "")
   })
 
-  it("exits 2 for an invalid catalogue at the base, and for none or an invalid one at HEAD", () => {
+  it("exits 0 and prints nothing when the repository has no catalogue, with and without --json", () => {
+    const none = history(BASE_FILES, (path) => {
+      overwrite(path, { "package.json": "{}\n" })
+    })
+    for (const flags of [[], ["--json"]]) {
+      const answer = runBin(["primitives", "--diff", "main", ...flags], none)
+      assert.equal(answer.status, 0, answer.stderr)
+      assert.equal(answer.stdout, "")
+      assert.equal(answer.stderr, "")
+    }
+  })
+
+  it("says in --help what --diff does with no catalogue", () => {
+    const help = runBin(["primitives", "--help"], repo())
+    assert.equal(help.status, 0)
+    assert.match(help.stdout, /no catalogue gets no block from --diff: it exits 0 and prints nothing/)
+  })
+
+  it("still exits 2 for a --root that names no directory, with no catalogue too", () => {
+    const none = history(BASE_FILES, (path) => {
+      overwrite(path, { "package.json": "{}\n" })
+    })
+    const answer = runBin(["primitives", "--diff", "main", "--root", join(none, "nowhere")], none)
+    assert.equal(answer.status, 2)
+    assert.equal(answer.stdout, "")
+  })
+
+  it("exits 2 for an invalid catalogue at the base or at HEAD", () => {
     const invalidBase = history({ ...BASE_FILES, [CATALOGUE]: { version: 2, groups: [], primitives: [] } }, (path) => {
       overwrite(path, { [CATALOGUE]: catalogue(HOOK) })
     })
@@ -220,15 +247,6 @@ describe("dw-sdlc primitives --diff", () => {
     assert.equal(atBase.status, 2)
     assert.deepEqual(lines(atBase.stderr), [
       `dw-sdlc primitives: ${CATALOGUE} at "main": version: 2 is not 1 — fix the catalogue; dw-sdlc gate names each problem under the primitives Check`
-    ])
-
-    const none = history(BASE_FILES, (path) => {
-      overwrite(path, { "package.json": "{}\n" })
-    })
-    const missing = runBin(["primitives", "--diff", "main"], none)
-    assert.equal(missing.status, 2)
-    assert.deepEqual(lines(missing.stderr), [
-      `dw-sdlc primitives: ${CATALOGUE}: the catalogue does not exist at HEAD — create it, or point gate.checks.primitives.file at the catalogue`
     ])
 
     const invalidHead = history({ ...BASE_FILES, [CATALOGUE]: catalogue(HOOK) }, (path) => {

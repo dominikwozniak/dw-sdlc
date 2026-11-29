@@ -32,8 +32,8 @@ merges nothing and does not start `/sdlc-pr-ship`, which comes after.
 
   It prints the block between `<!-- primitives:start -->` and `<!-- primitives:end -->`: what the
   committed change removes, adds and extends, decided by the script. Take it whole and edit nothing.
-  A repository with no catalogue gets no block and no failure. Exit 2 leaves the block out; say why in
-  the answer, one line, from what it printed. Never read the catalogue yourself to write it.
+  Exit 2 leaves the block out; say why in the answer, one line, from what it printed. Never read the
+  catalogue yourself to write it.
 
 ## 2. Write the title
 

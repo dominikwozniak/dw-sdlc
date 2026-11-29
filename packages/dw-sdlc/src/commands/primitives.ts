@@ -29,8 +29,12 @@ for a pull request body, which a later run replaces. --json prints instead, per 
 class, file count, summary and docs, each doc with whether the change touches its file, and the count of
 changed files outside every Primitive. It takes no --paths.
 
-Exit 0 with an answer, 2 when --root names no directory, when there is no catalogue to read or it is
-not one, and for --diff when <base> does not resolve.`
+A repository with no catalogue gets no block from --diff: it exits 0 and prints nothing, with or
+without --json. --paths asks the catalogue directly, so it exits 2 there.
+
+Exit 0 with an answer, or with nothing for --diff with no catalogue; 2 when --root names no
+directory, when --paths finds no catalogue to read, when the catalogue is not one, and for --diff when
+<base> does not resolve.`
 
 const REMEDIES = {
   missing: "create it, or point gate.checks.primitives.file at the catalogue",
@@ -118,6 +122,9 @@ function runDiff(root: string, base: string, json: boolean): number {
   const answer = primitivesDiff(root, base)
   if ("problems" in answer) {
     stopOn(answer.problems)
+  }
+  if ("none" in answer) {
+    return 0
   }
   process.stdout.write(json ? `${JSON.stringify(answer, null, 2)}\n` : `${blockOf(answer)}\n`)
   return 0
