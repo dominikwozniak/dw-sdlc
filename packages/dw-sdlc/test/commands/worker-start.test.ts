@@ -76,12 +76,13 @@ function runCall(root: string, over: { command?: string[]; model?: string; effor
 }
 
 const LISTED = ["ls", "--json", "--label", "role=worker"]
+const GOT = ["get", LEAD, "--json"]
 
 describe("dw-sdlc worker start", () => {
   it("starts the Worker on the default command, model and effort, names its tab, and reads the delivery back", () => {
     const run = start([], scenario())
     assert.equal(run.status, 0, run.stderr)
-    assert.deepEqual(run.hc, [LISTED, ["get", LEAD, "--json"], runCall(run.root), ["get", "t7", "--json"]])
+    assert.deepEqual(run.hc, [GOT, LISTED, runCall(run.root), ["get", "t7", "--json"]])
     assert.deepEqual(run.app, [["ls"], ["do", "tab.rename", "--id", "tb9", "--name", NAME]])
     assert.equal(run.stdout, `started ${NAME} (t7) on sonnet at high effort\n`)
     assert.equal(run.stderr, "")
@@ -169,7 +170,7 @@ describe("dw-sdlc worker start", () => {
     const refused = start([], scenario({ live }))
     assert.equal(refused.status, 2)
     assert.match(refused.stderr, /3 live Workers.*--max-workers/)
-    assert.deepEqual(refused.hc, [LISTED])
+    assert.deepEqual(refused.hc, [GOT, LISTED])
 
     const two = start([], scenario({ live: live.slice(0, 2) }))
     assert.equal(two.status, 0, two.stderr)
@@ -248,7 +249,7 @@ describe("dw-sdlc worker start", () => {
     )
   })
 
-  it("starts the Worker in the main checkout when the Lead sits in a linked worktree", () => {
+  it("refuses in a linked worktree before it calls hc, and names the main checkout", () => {
     const herdr = fakeHerdr(scenario(), LEAD)
     const main = repo()
     write(join(main, "README.md"), "x\n")
@@ -258,8 +259,20 @@ describe("dw-sdlc worker start", () => {
     git(main, "worktree", "add", "-q", linked, "-b", "feature")
     write(join(linked, "brief.md"), BRIEF)
     const run = runBin(["worker", "start", "--brief", "brief.md", "--name", NAME], linked, herdr.env)
-    assert.equal(run.status, 0, run.stderr)
-    assert.deepEqual(herdr.hcCalls()[2], runCall(main))
+    assert.equal(run.status, 2)
+    assert.match(run.stderr, /in a linked worktree/)
+    assert.match(run.stderr, new RegExp(`from the main checkout, ${main}`))
+    assert.deepEqual(herdr.hcCalls(), [])
+  })
+
+  it("refuses in a Worker, whose terminal carries the label role=worker, before it starts anything", () => {
+    const scene = scenario()
+    scene.hc[`get ${LEAD}`] = terminal(LEAD, { labels: { role: "worker", "herdr.space": SPACE } })
+    const run = start([], scene)
+    assert.equal(run.status, 2)
+    assert.match(run.stderr, /in a Worker, t1: a Worker starts no session — end your turn and ask the Lead/)
+    assert.deepEqual(run.hc, [GOT])
+    assert.equal(run.stdout, "")
   })
 
   it("stops with hc's own words when hc run fails, and when hc is not installed", () => {
@@ -363,7 +376,7 @@ describe("dw-sdlc worker start, the base of the Worker", () => {
     assert.match(run.stderr, /git fetch origin main failed, so the Worker would begin from a stale base/)
     assert.match(run.stderr, /check the network and the access to origin; .*then start the Worker again/)
     assert.equal(run.stdout, "")
-    assert.deepEqual(herdr.hcCalls(), [LISTED])
+    assert.deepEqual(herdr.hcCalls(), [GOT, LISTED])
   })
 
   it("names git remote set-head origin --auto when origin/HEAD names a branch gone from the remote", () => {
@@ -376,7 +389,7 @@ describe("dw-sdlc worker start, the base of the Worker", () => {
     assert.equal(run.status, 2)
     assert.match(run.stderr, /git fetch origin old failed, so the Worker would begin from a stale base/)
     assert.match(run.stderr, /git remote set-head origin --auto/)
-    assert.deepEqual(herdr.hcCalls(), [LISTED])
+    assert.deepEqual(herdr.hcCalls(), [GOT, LISTED])
   })
 
   it("starts no Worker when the fetch outlives its time limit", () => {
@@ -395,6 +408,6 @@ describe("dw-sdlc worker start, the base of the Worker", () => {
       run.stderr,
       /git fetch origin main failed, so the Worker would begin from a stale base: .*did not answer/
     )
-    assert.deepEqual(herdr.hcCalls(), [LISTED])
+    assert.deepEqual(herdr.hcCalls(), [GOT, LISTED])
   })
 })

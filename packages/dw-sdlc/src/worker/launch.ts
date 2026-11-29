@@ -3,8 +3,9 @@
 
 import { setTimeout as sleep } from "node:timers/promises"
 
+import { mainCheckout } from "../agentic-config.ts"
 import { CannotRun } from "../cannot-run.ts"
-import { type Reading, readTerminal, startTerminal } from "./herdr.ts"
+import { lead, type Reading, readTerminal, startTerminal } from "./herdr.ts"
 import { type Named, nameTab } from "./tabs.ts"
 
 /** hc names a terminal with 1-32 of a-z, 0-9, - and _. */
@@ -63,13 +64,34 @@ async function delivery(address: string, wait: number, who: string): Promise<str
   }
 }
 
-/** The id of the herdr space the terminal `id` sits in, if it sits in one. */
-export function spaceOf(id: string): string | undefined {
+/** The terminal a start runs in, and the herdr space it sits in, if it sits in one. */
+export type Caller = { id: string; space: string | undefined }
+
+/**
+ * The terminal a command that starts a `who` runs in. The one rule of every command that starts a session:
+ * it refuses outside herdr, in a linked worktree of `checkout` and in a Worker, whose terminal carries the
+ * label role=worker.
+ */
+export function startingCaller(command: string, who: "Lead" | "Worker", checkout: string): Caller {
+  const id = lead()
+  const main = mainCheckout(checkout)
+  if (main !== undefined) {
+    throw new CannotRun(
+      `in a linked worktree, ${checkout}: ${command} starts a ${who} from the main checkout only`,
+      `run it from the main checkout, ${main}, or start the ${who} there by hand`
+    )
+  }
   const reading = readTerminal(id)
   if ("gone" in reading) {
     throw new CannotRun(reading.gone)
   }
-  return reading.space
+  if (reading.role === "worker") {
+    throw new CannotRun(
+      `in a Worker, ${id}: a Worker starts no session`,
+      `end your turn and ask the Lead, or the dev in this terminal, to start the ${who}`
+    )
+  }
+  return { id, space: reading.space }
 }
 
 /** The values of the `role` label herdr terminals carry. */

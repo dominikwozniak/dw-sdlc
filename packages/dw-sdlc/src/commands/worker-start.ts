@@ -4,10 +4,10 @@
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 
-import { mainCheckout, repositoryRoot, resolveConfig, WORKER_EFFORTS } from "../agentic-config.ts"
+import { repositoryRoot, resolveConfig, WORKER_EFFORTS } from "../agentic-config.ts"
 import { CannotRun, messageOf, readArgs, usageError } from "../cannot-run.ts"
-import { isLive, lead, wholeNumber, workersOf } from "../worker/herdr.ts"
-import { launch, NAME, spaceOf, TAB_WAIT, undelivered } from "../worker/launch.ts"
+import { isLive, wholeNumber, workersOf } from "../worker/herdr.ts"
+import { launch, NAME, startingCaller, TAB_WAIT, undelivered } from "../worker/launch.ts"
 import { freshenOrigin } from "../worker/origin.ts"
 
 export const summary = "start a Worker on a Brief in a herdr terminal"
@@ -33,8 +33,9 @@ else baseBranch of the config, else every branch of origin), so the Worker's wor
 branches from origin/<default>, begins from origin's tip. A clone with no origin skips the fetch. When the
 fetch fails the command starts no Worker and exits 2.
 
-It refuses outside herdr ($HC_TERMINAL_ID unset) and when the Lead already has --max-workers live
-Workers (default 3). The name is 1-32 of a-z, 0-9, - and _; it names the worktree too.
+It refuses outside herdr ($HC_TERMINAL_ID unset), in a Worker (the caller's terminal carries the label
+role=worker), in a linked worktree, and when the Lead already has --max-workers live Workers (default 3).
+Each refusal is exit 2 with a remedy. The name is 1-32 of a-z, 0-9, - and _; it names the worktree too.
 
 One line, or one JSON document with --json.
 
@@ -116,10 +117,8 @@ function readBrief(file: string): string {
 
 async function start(cli: Cli): Promise<number> {
   const brief = readBrief(cli.brief)
-  const leadId = lead()
   const checkout = repositoryRoot(process.cwd())
-  // The Worker's --worktree makes a worktree of the repository itself, never of a linked one.
-  const root = mainCheckout(checkout) ?? checkout
+  const { id: leadId, space } = startingCaller("worker start", "Worker", checkout)
   const { baseBranch, worker } = resolveConfig(checkout).config
   const command = worker.command.split(/\s+/).filter(Boolean)
   if (command.length === 0) {
@@ -137,19 +136,19 @@ async function start(cli: Cli): Promise<number> {
   }
 
   // Before hc run, so a failed fetch starts no terminal.
-  freshenOrigin(root, baseBranch)
+  freshenOrigin(checkout, baseBranch)
 
   const { address, tab, reason } = await launch("worker start", {
     name: cli.name,
     role: "worker",
-    space: spaceOf(leadId),
-    cwd: root,
+    space,
+    cwd: checkout,
     argv: [...command, "--worktree", cli.name, "--model", model, "--effort", effort, brief],
     wait: cli.wait
   })
 
   if (cli.json) {
-    const started = { name: cli.name, address, command: worker.command, model, effort, cwd: root }
+    const started = { name: cli.name, address, command: worker.command, model, effort, cwd: checkout }
     const document = { ...started, delivered: reason === undefined, ...(reason === undefined ? {} : { reason }), tab }
     process.stdout.write(`${JSON.stringify(document, null, 2)}\n`)
   }

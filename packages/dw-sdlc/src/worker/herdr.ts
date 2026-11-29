@@ -48,6 +48,8 @@ export type Reading = {
   status: string | undefined
   /** The herdr space it sits in, its `herdr.space` label. */
   space: string | undefined
+  /** Its `role` label: lead or worker, undefined for a terminal the dev started by hand. */
+  role: string | undefined
   /** Whether herdr sent its first message, and why not when it did not. */
   firstMessage: { sent: boolean; reason: string | undefined } | undefined
   /** The folder its foreground program works in. */
@@ -118,6 +120,7 @@ function readingOf({ state, status, labels, first_message: first, foreground }: 
     state: word(state),
     status: isObject(status) ? word(status.state) : undefined,
     space: isObject(labels) ? word(labels["herdr.space"]) : undefined,
+    role: isObject(labels) ? word(labels.role) : undefined,
     firstMessage:
       isObject(first) && typeof first.sent === "boolean" ? { sent: first.sent, reason: word(first.reason) } : undefined,
     folder: word(program.cwd),

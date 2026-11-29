@@ -136,6 +136,22 @@ describe("dw-sdlc lead start", () => {
     assert.deepEqual(run.hc, [])
   })
 
+  it("refuses in a Worker, whose terminal carries the label role=worker, before it starts anything", () => {
+    const scene = scenario()
+    scene.hc[`get ${CALLER}`] = terminal(CALLER, { labels: { role: "worker", "herdr.space": SPACE } })
+    const run = start(FLAGS, scene)
+    assert.equal(run.status, 2)
+    assert.match(run.stderr, /in a Worker, t1: a Worker starts no session — end your turn and ask the Lead/)
+    assert.deepEqual(run.hc, [["get", CALLER, "--json"]])
+  })
+
+  it("starts from a Lead's terminal, whose role label is lead", () => {
+    const scene = scenario()
+    scene.hc[`get ${CALLER}`] = terminal(CALLER, { labels: { role: "lead", "herdr.space": SPACE } })
+    const run = start(FLAGS, scene)
+    assert.equal(run.status, 0, run.stderr)
+  })
+
   it("refuses a bad name or a missing first message before it calls hc", () => {
     const refusals: [string[], RegExp][] = [
       [["--name", "Bad Name", "--prompt", PROMPT], /--name takes 1-32 of a-z, 0-9, - and _/],
