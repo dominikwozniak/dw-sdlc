@@ -444,7 +444,12 @@
       "group": "skills",
       "summary": "What the skills say the same way, written once; pnpm skill-frame:write copies it into each skill's block.",
       "code": ["plugins/skill-frame.md", "plugins/skill-frame.ts"],
-      "docs": ["plugins/skill-frame.md"]
+      "docs": [
+        "plugins/skill-frame.md",
+        "docs/contributing/plugin-internals.md#the-skill-frame",
+        "GLOSSARY.md",
+        "docs/adr/0033-one-cli-on-path-for-both-plugins-and-a-skill-frame-copied-into-each-skill.md"
+      ]
     },
     {
       "id": "skills.setup",
@@ -543,7 +548,8 @@
         "plugins/sdlc/README.md#install",
         "plugins/sdlc/README.md#the-bin",
         "docs/contributing/releasing.md#releasing-the-plugin",
-        "docs/adr/0010-one-sdlc-plugin-carries-guards-sync-and-gate.md"
+        "docs/adr/0010-one-sdlc-plugin-carries-guards-sync-and-gate.md",
+        "docs/adr/0033-one-cli-on-path-for-both-plugins-and-a-skill-frame-copied-into-each-skill.md"
       ]
     },
     {
@@ -554,8 +560,10 @@
       "code": ["plugins/sdlc-sessions/.claude-plugin/plugin.json", "plugins/sdlc-sessions/README.md"],
       "docs": [
         "plugins/sdlc-sessions/README.md#install",
+        "docs/contributing/plugin-internals.md#inside-sdlc-sessions",
         "docs/contributing/releasing.md#releasing-the-plugin",
-        "docs/adr/0014-session-helpers-ship-as-sdlc-sessions-beside-sdlc.md"
+        "docs/adr/0014-session-helpers-ship-as-sdlc-sessions-beside-sdlc.md",
+        "docs/adr/0033-one-cli-on-path-for-both-plugins-and-a-skill-frame-copied-into-each-skill.md"
       ]
     },
     {
@@ -589,7 +597,7 @@
       "id": "distribution.bin",
       "name": "dw-sdlc bin",
       "group": "distribution",
-      "summary": "The package's command line: one table of subcommands, each a module under src/commands/; prints what stops one.",
+      "summary": "The package's command line: a table of subcommands, each a module; prints what stops one, as JSON under --json.",
       "code": ["packages/dw-sdlc/src/cli.ts", "packages/dw-sdlc/src/cannot-run.ts"],
       "docs": [
         "AGENTS.md#commands",

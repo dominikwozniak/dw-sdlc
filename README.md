@@ -51,7 +51,7 @@ claude plugin install sdlc@dw-sdlc --scope user
 claude plugin install sdlc-sessions@dw-sdlc --scope user   # optional: it brings sdlc with it
 ```
 
-`--sparse` checks out only the catalogue, the plugins and the `dw-sdlc` package they link to. The
+`--sparse` checks out only the catalogue, the plugins and the `dw-sdlc` package `sdlc` links to. The
 repository is public, so the clone needs no credentials. `claude plugin update` takes a new release.
 
 Then start a new Claude Code session: the hooks and skills load when a session starts.

@@ -5,7 +5,8 @@ The plugin of [dw-sdlc](../../README.md) that holds an agent session to a reposi
 - the guards: shell hooks that judge each tool call and refuse it, ask, or stay silent;
 - the session hooks, which report what a checkout lacks and bring its [References](#references) to their ref;
 - seven skills, which set a repository up, check a machine, add a Reference, open a pull request, ship it,
-  sweep what landed and fan out subagents to research;
+  sweep what landed and fan out subagents to research, each carrying a copy of the
+  [Skill frame](../../docs/contributing/plugin-internals.md#the-skill-frame);
 - `bin/dw-sdlc`, the package CLI on the Bash tool's `PATH`.
 
 The rules come from the repository's `.ai/agentic.config.json`, a machine's own
@@ -364,7 +365,10 @@ repository.
 - **Runs:** `node dw-sdlc/src/cli.ts`, the package the plugin links, by `exec`: argv, stdin, stdout,
   stderr and the exit code pass through.
 - **Needs:** Node 24, which runs the TypeScript as written.
-- **Only `sdlc` ships one:** `sdlc-sessions` has no `bin/`.
+- **Only `sdlc` ships one:** `sdlc-sessions` has no `bin/` and no package, and its skills run this one,
+  so both plugins run one version of `dw-sdlc`
+  ([ADR 0033](../../docs/adr/0033-one-cli-on-path-for-both-plugins-and-a-skill-frame-copied-into-each-skill.md)).
+- **Doctor:** its `bin` line warns when another `dw-sdlc` comes first on `PATH`.
 
 ## Commit hook
 
@@ -442,21 +446,24 @@ per machine check, and exits 1 on a FAIL. INFO marks a check that does not apply
 `node <plugin root>/dw-sdlc/src/cli.ts doctor`, where `claude plugin list --json` names the plugin root
 as the `installPath` of `sdlc@dw-sdlc`.
 
-| line               | checks                                                                                              | when it is not there                                                                   |
-| ------------------ | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `jq`               | `jq` on PATH                                                                                        | FAIL: every guard passes every call                                                    |
-| `plugin`           | `sdlc@dw-sdlc` installed and enabled                                                                | FAIL, with the install command                                                         |
-| `package`          | the `dw-sdlc` the plugin links against the one the repository's `package.json` pins                 | WARN `drift:`, naming `claude plugin update sdlc@dw-sdlc` or the pin; INFO with no pin |
-| `sessions`         | [`sdlc-sessions`](../sdlc-sessions/README.md) and its `dw-sdlc` against the one `sdlc` runs         | INFO when not installed, WARN when disabled or drifted; never a FAIL                   |
-| `hc`               | herdr's `hc`, which a Lead starts its Workers through, in the agent's login shell                   | WARN with `sdlc-sessions` enabled, INFO without it                                     |
-| `rtk`              | rtk not wired by hand beside the plugin's hook; misbehaving filters excluded (`find` below 0.46.0)  | FAIL when wired by hand, WARN for a missing exclusion; PASS with no rtk                |
-| `safe chain`       | [Safe Chain](https://github.com/AikidoSec/safe-chain), Aikido's npm blocklist, with `npm` behind it | WARN: the agent's shell reaches the registry without the blocklist                     |
-| `pnpm release age` | pnpm's global `minimumReleaseAge` at 10080 minutes, 7 days, or more                                 | WARN, with the `pnpm config set --global` line                                         |
-| `commit signing`   | `commit.gpgsign` true in the global git config                                                      | WARN: commits go out unsigned                                                          |
-| `config`           | the resolved config of the repository holding `--root` or the current directory                     | FAIL on an invalid layer, each problem named, and the commit rules off where none hold |
+| line               | checks                                                                                              | when it is not there                                                                          |
+| ------------------ | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `jq`               | `jq` on PATH                                                                                        | FAIL: every guard passes every call                                                           |
+| `plugin`           | `sdlc@dw-sdlc` installed and enabled                                                                | FAIL, with the install command                                                                |
+| `package`          | the `dw-sdlc` the plugin links against the one the repository's `package.json` pins                 | WARN `drift:`, naming `claude plugin update sdlc@dw-sdlc` or the pin; INFO with no pin        |
+| `bin`              | the `dw-sdlc` first on `PATH` against the plugin's `bin/dw-sdlc`                                    | WARN when another comes first or the plugin ships no bin; INFO with no plugin or no `dw-sdlc` |
+| `sessions`         | [`sdlc-sessions`](../sdlc-sessions/README.md) installed and enabled                                 | INFO when not installed, WARN when disabled; never a FAIL                                     |
+| `hc`               | herdr's `hc`, which a Lead starts its Workers through, in the agent's login shell                   | WARN with `sdlc-sessions` enabled, INFO without it                                            |
+| `rtk`              | rtk not wired by hand beside the plugin's hook; misbehaving filters excluded (`find` below 0.46.0)  | FAIL when wired by hand, WARN for a missing exclusion; PASS with no rtk                       |
+| `safe chain`       | [Safe Chain](https://github.com/AikidoSec/safe-chain), Aikido's npm blocklist, with `npm` behind it | WARN: the agent's shell reaches the registry without the blocklist                            |
+| `pnpm release age` | pnpm's global `minimumReleaseAge` at 10080 minutes, 7 days, or more                                 | WARN, with the `pnpm config set --global` line                                                |
+| `commit signing`   | `commit.gpgsign` true in the global git config                                                      | WARN: commits go out unsigned                                                                 |
+| `config`           | the resolved config of the repository holding `--root` or the current directory                     | FAIL on an invalid layer, each problem named, and the commit rules off where none hold        |
 
 Safe Chain, the release age and commit signing guard the supply chain and the history; the guards work
-without them. A `drift:` line means the hooks and skills run other code than the repository's Gate.
+without them. A `drift:` line means the hooks and skills run other code than the repository's Gate. A
+WARN on `bin` means a skill runs other code than the plugin ships: remove the global `dw-sdlc`, or update
+it to the plugin's version.
 
 ## Session start
 
@@ -519,7 +526,7 @@ into the file (ADR 0011).
 ### The Sync
 
 ```bash
-node <plugin root>/dw-sdlc/src/cli.ts references sync [dir...]
+dw-sdlc references sync [dir...]
 ```
 
 It brings every Reference, or the named ones, to its ref: a missing one cloned shallow, an existing one
@@ -542,7 +549,7 @@ Router's table and syncs the new `dir`. It takes a link to a folder on GitHub to
 `https://github.com/cursor/plugins/tree/main/pstack`, which becomes the ref and the first `only` path. It
 commits nothing. The steps are in its `SKILL.md`.
 
-Under it runs the References setup, `node <plugin root>/dw-sdlc/src/cli.ts references setup [--check]`:
+Under it runs the References setup, `dw-sdlc references setup [--check]`:
 
 | file                    | what it writes                                                                            |
 | ----------------------- | ----------------------------------------------------------------------------------------- |

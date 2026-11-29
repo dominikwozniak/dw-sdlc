@@ -202,8 +202,8 @@ What the setup writes, file by file, and which Checks it turns on are in the plu
 | a prompt before each lease push       | `"guardrails": { "forcePush": "ask" }`          | `/sdlc-setup --force-push ask`           |
 
 The file is optional: a repository with nothing declared still gets the inferred defaults. Validate it
-with `node <plugin root>/dw-sdlc/src/cli.ts config <file>`; the plugin root is the `installPath` that
-`claude plugin list --json` names. The `$schema` URL serves editors only. The guards always validate
+with `dw-sdlc config <file>`, which the `sdlc` plugin puts on the Bash tool's `PATH`, or with
+`pnpm exec dw-sdlc config <file>` in a repository that pins the package. The `$schema` URL serves editors only. The guards always validate
 against the schema the plugin ships.
 
 ## How the Gate runs
@@ -417,18 +417,19 @@ JSON items and exit codes are in `dw-sdlc sweep --help`.
 Each choice below is a one-paragraph decision record in `adr/`; every other record is in
 [`adr/`](adr/).
 
-| choice                                                         | because                                                                                     | record                                                                                       |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| it extends the engineering skills and replaces none            | they plan, build and review; dw-sdlc adds the guards, the Gate and the delivery             | [0019](adr/0019-dw-sdlc-extends-the-engineering-skills.md)                                   |
-| one plugin, not hooks copied into every repository             | copies drift; a plugin gives one shared library and one line to enable                      | [0001](adr/0001-guards-ship-from-this-marketplace.md)                                        |
-| the guards, the Sync and the `sdlc` skills are that one plugin | one `enabledPlugins` line and one version cover a machine                                   | [0010](adr/0010-one-sdlc-plugin-carries-guards-sync-and-gate.md)                             |
-| the session helpers are a plugin of their own                  | they are work the dev starts, not protection; they depend on `sdlc`                         | [0014](adr/0014-session-helpers-ship-as-sdlc-sessions-beside-sdlc.md)                        |
-| policy is a validated config file, not prose                   | a JSON file against a schema is checked before it is trusted                                | [0002](adr/0002-agent-rules-are-a-validated-config-file.md)                                  |
-| an invalid layer runs the strictest set                        | a typo must never quietly loosen a guard                                                    | [0003](adr/0003-invalid-config-layer-runs-strictest.md)                                      |
-| a lease push passes, a bare force push is refused              | feature branches get rebased; protected branches take pull requests                         | [0004](adr/0004-lease-push-passes-bare-force-refused.md)                                     |
-| env access is a list in the config, git as the fallback        | some repositories track `.env` on purpose                                                   | [0005](adr/0005-env-access-is-a-list-in-the-config.md)                                       |
-| the Review is a skill before the Ship script, not inside it    | each rule a Review loop needs asks for the next; the script merges on CI and threads alone  | [0031](adr/0031-the-review-leaves-the-ship-script.md)                                        |
-| the Ship script waits under `--wait`, the skill runs it once   | the dev should not retype the command while CI runs; the script holds every limit           | [0029](adr/0029-the-ship-script-waits-under-wait-and-the-skill-runs-it-in-the-background.md) |
-| a kickoff hands its work to a new Lead                         | the session that kicks work off is near its end; the Lead carries the work to merged        | [0021](adr/0021-a-session-that-starts-work-hands-it-to-a-new-lead.md)                        |
-| a Brief routes by its kind; the dev can name a ticket          | size does not tell a mechanical bump from a risky change; one Lead then serves every ticket | [0027](adr/0027-a-brief-routes-by-its-kind-and-the-dev-can-name-one-ticket.md)               |
-| the package stays plain TypeScript, not Effect                 | the plugin runs the source with no `node_modules`; the package has no dependency            | [0024](adr/0024-the-package-stays-plain-typescript-not-effect.md)                            |
+| choice                                                         | because                                                                                     | record                                                                                        |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| it extends the engineering skills and replaces none            | they plan, build and review; dw-sdlc adds the guards, the Gate and the delivery             | [0019](adr/0019-dw-sdlc-extends-the-engineering-skills.md)                                    |
+| one plugin, not hooks copied into every repository             | copies drift; a plugin gives one shared library and one line to enable                      | [0001](adr/0001-guards-ship-from-this-marketplace.md)                                         |
+| the guards, the Sync and the `sdlc` skills are that one plugin | one `enabledPlugins` line and one version cover a machine                                   | [0010](adr/0010-one-sdlc-plugin-carries-guards-sync-and-gate.md)                              |
+| the session helpers are a plugin of their own                  | they are work the dev starts, not protection; they depend on `sdlc`                         | [0014](adr/0014-session-helpers-ship-as-sdlc-sessions-beside-sdlc.md)                         |
+| one `dw-sdlc` on `PATH` and one Skill frame in every skill     | two package copies drift; a rule written in each skill drifts too                           | [0033](adr/0033-one-cli-on-path-for-both-plugins-and-a-skill-frame-copied-into-each-skill.md) |
+| policy is a validated config file, not prose                   | a JSON file against a schema is checked before it is trusted                                | [0002](adr/0002-agent-rules-are-a-validated-config-file.md)                                   |
+| an invalid layer runs the strictest set                        | a typo must never quietly loosen a guard                                                    | [0003](adr/0003-invalid-config-layer-runs-strictest.md)                                       |
+| a lease push passes, a bare force push is refused              | feature branches get rebased; protected branches take pull requests                         | [0004](adr/0004-lease-push-passes-bare-force-refused.md)                                      |
+| env access is a list in the config, git as the fallback        | some repositories track `.env` on purpose                                                   | [0005](adr/0005-env-access-is-a-list-in-the-config.md)                                        |
+| the Review is a skill before the Ship script, not inside it    | each rule a Review loop needs asks for the next; the script merges on CI and threads alone  | [0031](adr/0031-the-review-leaves-the-ship-script.md)                                         |
+| the Ship script waits under `--wait`, the skill runs it once   | the dev should not retype the command while CI runs; the script holds every limit           | [0029](adr/0029-the-ship-script-waits-under-wait-and-the-skill-runs-it-in-the-background.md)  |
+| a kickoff hands its work to a new Lead                         | the session that kicks work off is near its end; the Lead carries the work to merged        | [0021](adr/0021-a-session-that-starts-work-hands-it-to-a-new-lead.md)                         |
+| a Brief routes by its kind; the dev can name a ticket          | size does not tell a mechanical bump from a risky change; one Lead then serves every ticket | [0027](adr/0027-a-brief-routes-by-its-kind-and-the-dev-can-name-one-ticket.md)                |
+| the package stays plain TypeScript, not Effect                 | the plugin runs the source with no `node_modules`; the package has no dependency            | [0024](adr/0024-the-package-stays-plain-typescript-not-effect.md)                             |

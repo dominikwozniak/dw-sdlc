@@ -42,8 +42,13 @@ the guards too.
 | `/sdlc-delegate` | herdr's `hc` on the agent's PATH, and a terminal herdr started                 |
 | `/sdlc-session`  | herdr's `hc` and `herdr-app` on the agent's PATH, and a terminal herdr started |
 
-`/sdlc-doctor` reports the plugin on its `sessions` line, a drift between its copy of the `dw-sdlc`
-package and the one `sdlc` runs included, and herdr on its `hc` line.
+The plugin carries no package of its own: its skills run the bare `dw-sdlc` that `sdlc` puts on the Bash
+tool's `PATH`, so both plugins run one version ([ADR 0033](../../docs/adr/0033-one-cli-on-path-for-both-plugins-and-a-skill-frame-copied-into-each-skill.md)).
+`/sdlc-doctor` reports the plugin on its `sessions` line, whether it is installed and enabled; its `bin`
+line warns when another `dw-sdlc` comes first on `PATH`; and its `hc` line reports herdr.
+
+Each skill carries a copy of the [Skill frame](../../docs/contributing/plugin-internals.md#the-skill-frame):
+who invoked it, how its answer ends, what exit 2 and a guard's refusal mean, and the words it glosses.
 
 ## What it carries
 
@@ -124,11 +129,11 @@ Brief and, on the dev's word, kicks the work off in a session of its own. Only t
 session that kicks work off does not care for it: a new Lead does, so the session can close. Work this
 conversation holds, carried on as it is, goes with `/handoff` of the Engineering skills instead.
 
-| word    | what you get                                                                                              | when                                   |
-| ------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| `start` | a new Lead in herdr, `/sdlc-delegate` with the work, which starts the Worker and stays with it to the end | the work starts now                    |
-| `issue` | a new issue with the Brief as its body, started later with `/implement #N`                                | the work waits                         |
-| `line`  | `worker.command` with `--worktree`, `--model`, `--effort` and the Brief, to paste into a new terminal     | outside herdr, or in a linked worktree |
+| word    | what you get                                                                                              | when                                                |
+| ------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `start` | a new Lead in herdr, `/sdlc-delegate` with the work, which starts the Worker and stays with it to the end | the work starts now                                 |
+| `issue` | a new issue with the Brief as its body, started later with `/implement #N`                                | the work waits                                      |
+| `line`  | `worker.command` with `--worktree`, `--model`, `--effort` and the Brief, to paste into a new terminal     | outside herdr, in a Worker, or in a linked worktree |
 
 An idea or a follow-up with nothing filed is filed as an issue before the Lead starts, so the Lead reads it
 as one.

@@ -29,9 +29,10 @@ The repository's own supply chain is held the way the plugin holds a session, th
 
 Added from GitHub with `--sparse .claude-plugin plugins packages`, the plugin is a snapshot of `main`
 that `claude plugin update` refreshes, and the clone holds only the catalogue, the plugins and the
-`dw-sdlc` package. The plugin reaches the package through its `dw-sdlc` link, which
+`dw-sdlc` package. `sdlc` reaches the package through its `dw-sdlc` link, which
 `claude plugin install` copies as a real directory, so a hook and a skill run the package's
-`dw-sdlc` bin. A clone without `packages` installs the plugin without it: the guards then drop
+`dw-sdlc` bin, which `bin/dw-sdlc` puts on the Bash tool's `PATH`. `sdlc-sessions` carries no copy: its
+skills run that bin too. A clone without `packages` installs the plugin without it: the guards then drop
 every config layer and run strictest, and no command of the package starts. Added from a clone with
 `claude plugin marketplace add ./`, it runs live from that checkout, a broken edit included.
 
@@ -43,4 +44,7 @@ working tree ([`AGENTS.md`](../../AGENTS.md#tooling)).
 - How the Bash guards read a command, the quote walker and their known limits:
   [the bash guard's parser](bash-guard.md).
 - How a pull-request skill is measured: [evals](evals.md).
+- What every skill says the same way: edit a section of `plugins/skill-frame.md`, then run
+  `pnpm skill-frame:write`, which rewrites each skill's copy
+  ([the Skill frame](plugin-internals.md#the-skill-frame)).
 - Which docs and decision records own a file: `pnpm exec dw-sdlc primitives --paths <file>`.

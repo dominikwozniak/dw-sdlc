@@ -82,12 +82,12 @@ _Avoid_: merged branch, which git's `--merged` keeps for a tip the base contains
 The removal from this machine of what finished work leaves behind and holds nothing to lose: a Landed branch, a
 clean worktree whose work has landed, and the terminal of a Worker the sweeping session started. What could
 still hold work stays, for the dev to decide.
-_Avoid_: clean (git's deletes untracked files), prune, cleanup, tidy, teardown, sunset
+_Avoid_: clean (git's deletes untracked files), prune, cleanup, tidy
 
 **Action**:
 The one thing a pull request needs next, as the ship script decides it: performed by the script, handed
 to the agent or left to the dev. Waiting and parking are Actions too.
-_Avoid_: Step (a toolchain command the Gate runs; Next step is one entry of the answer), Verdict, move, GitHub Actions (the CI)
+_Avoid_: Step (a toolchain command the Gate runs; Next step is one entry of the answer), Verdict, GitHub Actions (the CI)
 
 **Next step**:
 One entry of the `next` list a Ship script answer carries: an exact command or one line of judgement, and
@@ -122,8 +122,8 @@ _Avoid_: review checklist, REVIEW.md, rules
 
 **Lead**:
 The session that cuts the dev's work into Briefs, hands each to a Worker and answers the dev for all of them.
-The `/sdlc-session` helper names a session a Lead, and one named so coordinates and writes no code, until the dev says otherwise.
-_Avoid_: orchestrator (the skill understands it and answers with Lead), coordinator
+The `/sdlc-session` helper names a session a Lead, which coordinates and writes no code until the dev says otherwise.
+_Avoid_: orchestrator (the skill understands it and answers with Lead)
 
 **Worker**:
 A session that carries one Brief to its end itself, reporting to its Lead when it has one; it starts no other session.
@@ -146,18 +146,18 @@ _Avoid_: option, exit
 **Recap**:
 What a session tells a dev who did not follow it: where its work stands in Action words, what happened, what
 it decided alone, whether it can close, its questions, follow-ups and next session. A Worker reports to its Lead with one.
-_Avoid_: status report, summary, handoff (context for the next agent)
+_Avoid_: status report, handoff (context for the next agent)
 
 ### Gate
 
 **Check**:
 One unit that judges the state of the working tree and answers with an exit code, a line naming the
 remedy and, on request, machine-readable output: a module the package ships or a repository's own script.
-_Avoid_: Step (a toolchain command the Gate runs first), rule, validator, test (proves behaviour, not the tree)
+_Avoid_: Step (a toolchain command the Gate runs first), rule, test (proves behaviour, not the tree)
 
 **Step**:
 One toolchain command the Gate runs before its Checks, such as lint or the tests; the first to fail ends the Gate.
-_Avoid_: Check (which judges the tree and runs on after another fails), Next step (an entry of a Ship script answer), stage, job
+_Avoid_: Check (which judges the tree and runs on after another fails), Next step (an entry of a Ship script answer)
 
 **Gate**:
 The Steps and then the Checks a change must pass, run by one command, locally and in CI.
@@ -169,7 +169,7 @@ _Avoid_: remedy (the line a Check prints)
 
 **Disable directive**:
 A comment that turns a lint rule or a type check off for the code it marks.
-_Avoid_: suppression, waiver
+_Avoid_: suppression
 
 **Drift**:
 A file a Step creates, changes or deletes while the Gate runs, such as a stale generated file; never an edit made before the run.
@@ -177,7 +177,7 @@ A file a Step creates, changes or deletes while the Gate runs, such as a stale g
 **Shared workflow**:
 The one CI job that runs a repository's Gate, kept in a public repository so a private one of any owner
 can call it.
-_Avoid_: reusable workflow (GitHub's mechanism for it), template, Action (what a pull request needs next)
+_Avoid_: reusable workflow (GitHub's mechanism for it), Action (what a pull request needs next)
 
 **CI unavailable**:
 A GitHub Actions job that failed with no step run, as on a billing lock.
@@ -193,7 +193,7 @@ _Avoid_: threshold, budget (a fixed limit with no baseline)
 **Primitive**:
 The smallest unit of meaning a repository exposes to an agent: a module, a hook, a script, a config key,
 a skill.
-_Avoid_: component, feature, building block
+_Avoid_: component, feature
 
 **Agent map**:
 The file an agent reads first in a repository, `AGENTS.md`: where things live, the commands, and the
@@ -212,11 +212,16 @@ The catalogue Claude Code installs plugins from.
 **Plugin**:
 One installable unit the marketplace lists: hooks and skills under one version.
 
+**Skill frame**:
+What every skill of the plugins says the same way, written once: who invoked it, how it ends, and the
+words it glosses. Each skill carries a copy of the parts it needs.
+_Avoid_: shared file, rules, preamble
+
 ### Research
 
 **Reference**:
 A repository cloned on one machine so an agent reads how a problem was solved before. Read-only, never in history.
-_Avoid_: vendored repo, subtree
+_Avoid_: vendored repo
 
 **Router**:
 The file an agent reads first under a repository's References: the rules for reading them and a
