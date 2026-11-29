@@ -227,6 +227,9 @@ function candidates(root: string, entries: Reference[], input: Input, part: stri
     })
 }
 
+/** The draft of the entry: the fields inspect fills, the agent writing the rest. */
+type Draft = Pick<Reference, "repository" | "ref"> & { only?: string[] }
+
 type Details = {
   ref?: ResolvedRef
   part: (Counted | { path: string }) | null
@@ -235,7 +238,7 @@ type Details = {
   dirs?: Candidate[]
   readmes?: Readme[]
   licences?: Licence[]
-  entry?: Record<string, unknown>
+  entry?: Draft
   entries: Reference[]
 }
 
@@ -298,22 +301,22 @@ function inspect(root: string, input: Input, entries: Reference[]): Answer {
     }
     scout.clone(first.ref)
     let files = scout.files("HEAD")
-    const ref = resolveRef(root, first, files, remote.tags, (wanted) => scout.read(wanted))
+    const ref = resolveRef(root, first, files, remote.tags, scout.read)
     if (ref.tag !== undefined && ref.tag !== first.ref) {
       files = scout.files(scout.fetchTag(ref.tag))
     }
     if (part !== undefined && !holds(files, part)) {
       return stop(`the tree at ${ref.tag ?? ref.ref} holds no ${part}`, { ref, part: { path: part } })
     }
-    const near = part === undefined ? [] : siblings(files, part)
-    const paths = part === undefined ? [] : [part, ...near.map(({ path }) => path)]
+    const partSiblings = part === undefined ? [] : siblings(files, part)
+    const paths = part === undefined ? [] : [part, ...partSiblings.map(({ path }) => path)]
     const details: Details = {
       ref,
       part: part === undefined ? null : { path: part, files: files.filter(({ path }) => path.startsWith(part)).length },
-      siblings: near,
+      siblings: partSiblings,
       counts: counts(files, paths),
       dirs: candidates(root, entries, input, part),
-      ...readmesAndLicences(files, paths, (wanted) => scout.read(wanted)),
+      ...readmesAndLicences(files, paths, scout.read),
       entry: { repository: input.repository, ref: ref.ref, ...(part === undefined ? {} : { only: [part] }) },
       entries
     }

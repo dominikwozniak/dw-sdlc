@@ -7,9 +7,8 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 
 import { CannotRun } from "./cannot-run.ts"
-import { credentials } from "./commands/references-sync.ts"
 import { SLOW_LIMIT_MS } from "./exec.ts"
-import { git, type GitAnswer } from "./git.ts"
+import { credentials, git, type GitAnswer } from "./git.ts"
 
 /** The refs a repository advertises: its default branch, and each branch and tag by name. */
 export type Remote = { defaultBranch: string; heads: string[]; tags: string[] }
@@ -17,20 +16,27 @@ export type Remote = { defaultBranch: string; heads: string[]; tags: string[] }
 /** One file of a tree: its path from the root and its blob. */
 export type TreeFile = { path: string; oid: string }
 
+/** Reads the text of tree files, by path. */
+export type Reader = (files: TreeFile[]) => Map<string, string>
+
 /** No prompt for a password: an unreachable repository answers, never waits. */
 const QUIET = { GIT_TERMINAL_PROMPT: "0" }
+
+/** No maintenance in the background, which would still write in the scout as it is deleted. */
+const NO_MAINTENANCE = ["-c", "maintenance.auto=false", "-c", "gc.auto=0"]
 
 export class Scout {
   readonly #base: string
   readonly #dir: string
   readonly #repository: string
+  /** The options ahead of every git call. */
   readonly #auth: string[]
 
   constructor(repository: string) {
     this.#base = mkdtempSync(join(tmpdir(), "dw-sdlc-scout-"))
     this.#dir = join(this.#base, "clone")
     this.#repository = repository
-    this.#auth = credentials(repository)
+    this.#auth = [...NO_MAINTENANCE, ...credentials(repository)]
   }
 
   /** Removes the scout and all it fetched. */
@@ -108,7 +114,7 @@ export class Scout {
   }
 
   /** The text of each of `files`, by path, fetched in one round trip before each is read. */
-  read(files: TreeFile[]): Map<string, string> {
+  read: Reader = (files) => {
     if (files.length === 0) {
       return new Map()
     }

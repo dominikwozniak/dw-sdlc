@@ -6,9 +6,9 @@ import { existsSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 
 import { messageOf } from "./cannot-run.ts"
-import { isObject } from "./json-text.ts"
-import { EXACT_VERSION, type Pins, readPins } from "./pins.ts"
-import type { TreeFile } from "./references-scout.ts"
+import { isObject, parseObject } from "./json-text.ts"
+import { DEFAULT_CATALOG, EXACT_VERSION, type Pins, readPins } from "./pins.ts"
+import type { Reader, TreeFile } from "./references-scout.ts"
 
 /** The ref for the entry, the tag to read the tree at when it is not the first ref, and why. */
 export type ResolvedRef = { ref: string; tag?: string; why: string }
@@ -16,20 +16,9 @@ export type ResolvedRef = { ref: string; tag?: string; why: string }
 /** The ref first read: the link's, or the default branch's, with what says so. */
 export type FirstRef = { ref: string; why: string; fromLink: boolean }
 
-/** Reads the text of tree files, by path. */
-export type Reader = (files: TreeFile[]) => Map<string, string>
-
-/** The JSON object in `text`, or undefined. */
+/** The JSON object in `text`, or undefined for no text. */
 function objectOf(text: string | undefined): Record<string, unknown> | undefined {
-  if (text === undefined) {
-    return undefined
-  }
-  try {
-    const value: unknown = JSON.parse(text)
-    return isObject(value) ? value : undefined
-  } catch {
-    return undefined
-  }
+  return text === undefined ? undefined : parseObject(text)
 }
 
 /** The `packages:` globs of a pnpm-workspace.yaml's text. */
@@ -113,7 +102,7 @@ function throughCatalog(root: string, name: string): boolean {
   return ["dependencies", "devDependencies"].some((key) => {
     const section = manifest?.[key]
     const pin = isObject(section) ? section[name] : undefined
-    return pin === "catalog:" || pin === "catalog:default"
+    return typeof pin === "string" && DEFAULT_CATALOG.has(pin)
   })
 }
 
@@ -128,24 +117,24 @@ export function resolveRef(
   tags: string[],
   read: Reader
 ): ResolvedRef {
-  const stay = (reason: string): ResolvedRef => ({ ref: first.ref, why: `${first.why}; ${reason}` })
+  const keepFirst = (reason: string): ResolvedRef => ({ ref: first.ref, why: `${first.why}; ${reason}` })
   if (!existsSync(join(root, "package.json"))) {
-    return stay("this repository has no package.json, so no dependency pins a release")
+    return keepFirst("this repository has no package.json, so no dependency pins a release")
   }
   let pins: Pins
   try {
     pins = readPins(root)
   } catch (error) {
-    return stay(`${messageOf(error)}, so no pin was read`)
+    return keepFirst(`${messageOf(error)}, so no pin was read`)
   }
   const names = publishedNames(files, read)
   if (names.length === 0) {
-    return stay("the repository publishes no Node package")
+    return keepFirst("the repository publishes no Node package")
   }
   const name = names.find((published) => pins[published] !== undefined)
   const pin = name === undefined ? undefined : pins[name]
   if (name === undefined || pin === undefined) {
-    return stay(
+    return keepFirst(
       names.length === 1
         ? `package.json does not depend on ${names[0] ?? ""}, the package it publishes`
         : `package.json depends on none of the ${names.length} packages it publishes`
@@ -155,7 +144,7 @@ export function resolveRef(
   if (EXACT_VERSION.test(pin)) {
     const tag = tagFor(name, pin, tags)
     if (tag === undefined) {
-      return stay(`package.json pins ${name} at ${pin}, and no tag names that version`)
+      return keepFirst(`package.json pins ${name} at ${pin}, and no tag names that version`)
     }
     const template = `${tag.slice(0, -pin.length)}{${name}}`
     const how = throughCatalog(root, name) ? "through the default catalog " : ""
@@ -167,11 +156,13 @@ export function resolveRef(
   }
   const version = installed(root, name)
   if (version === undefined) {
-    return stay(`package.json depends on ${name} at ${pin}, and node_modules holds no ${name}`)
+    return keepFirst(`package.json depends on ${name} at ${pin}, and node_modules holds no ${name}`)
   }
   const tag = tagFor(name, version, tags)
   if (tag === undefined) {
-    return stay(`package.json depends on ${name} at ${pin}, installed at ${version}, and no tag names that version`)
+    return keepFirst(
+      `package.json depends on ${name} at ${pin}, installed at ${version}, and no tag names that version`
+    )
   }
   return {
     ref: tag,

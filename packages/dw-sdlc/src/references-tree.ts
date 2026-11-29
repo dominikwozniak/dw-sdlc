@@ -2,7 +2,7 @@
 // README and licence files at the root and at each path the clone would hold. It counts and reads, and
 // leaves every judgement to the agent.
 
-import type { TreeFile } from "./references-scout.ts"
+import type { Reader, TreeFile } from "./references-scout.ts"
 
 /** A directory with the files it holds at any depth. */
 export type Counted = { path: string; files: number }
@@ -103,7 +103,7 @@ function named(files: TreeFile[], dir: string, pattern: RegExp): TreeFile[] {
 export function readmesAndLicences(
   files: TreeFile[],
   paths: string[],
-  read: (files: TreeFile[]) => Map<string, string>
+  read: Reader
 ): { readmes: Readme[]; licences: Licence[] } {
   const dirs = ["", ...paths]
   const readmes = dirs.flatMap((dir) => {

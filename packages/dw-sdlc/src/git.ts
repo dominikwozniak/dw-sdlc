@@ -104,3 +104,10 @@ export function mainCheckout(root: string): string | undefined {
   const dirs = gitDirs(root)
   return dirs === undefined || dirs.gitDir === dirs.commonDir ? undefined : dirname(dirs.commonDir)
 }
+
+/** The options that fetch a GitHub repository with the GitHub CLI's credentials, so a private one clones too. */
+export function credentials(repository: string): string[] {
+  return repository.startsWith("https://github.com/")
+    ? ["-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential"]
+    : []
+}

@@ -419,14 +419,14 @@ describe("the sdlc plugin", () => {
     assert.doesNotMatch(text, /drift|`bin`|`sessions`|`hc`|`package`/, "the lines explain themselves")
   })
 
-  it("has sdlc-references-add follow inspect, then add, in about 50 lines of its own that run no git", () => {
+  it("has sdlc-references-add follow inspect, then add, in at most 60 lines of its own, the frame aside, that run no git", () => {
     const text = readFileSync(join(PLUGIN_ROOT, "skills", "sdlc-references-add", "SKILL.md"), "utf8")
     const own = ownText(text).replace(/^---\n[\s\S]*?\n---\n/, "")
     assert.ok(own.trim().split("\n").length <= 60, `${own.trim().split("\n").length} lines of its own`)
     assert.deepEqual(frameNames(text), ["invoker", "next", "exit-2", "refusal", "dev-step", "words"])
     assert.match(own, /^dw-sdlc references inspect <repository> --json$/m)
     assert.doesNotMatch(own, /\bgit -C\b|\bgit clone\b|\bawk\b|\bmktemp\b|\bScout\b|dw-sdlc references (?:setup|sync)/)
-    assert.doesNotMatch(own, /^## \d+\./m, "the numbered steps leave it for next")
+    assert.doesNotMatch(own, /^## \d+\./m, "its steps are the answer's next, never numbered sections")
     for (const call of ["only", "skip", "dir", "what", "when"]) {
       assert.match(own, new RegExp(`^- \\*\\*\`${call}\`\\*\\*: `, "m"), `the judgement on ${call}`)
     }
