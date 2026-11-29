@@ -6,10 +6,8 @@ argument-hint: "[dry-run]"
 
 # sdlc-sweep
 
-Run the Sweep from the main checkout, report it and stop. The Sweep removes what finished work leaves:
-branches whose work has landed on the base, clean worktrees, stale locks, and the terminals of finished
-Worker sessions. It acts only on the dev's word: the slash
-command, or "go" on a follow-up that names it in a Recap, the session report of `/sdlc-recap`. Without one of those, do not run it:
+Run the Sweep from the main checkout, report it and stop. It acts only on the dev's word: the slash
+command, or "go" on a follow-up that names it in a Recap. Without one of those, do not run it:
 
 ```bash
 dw-sdlc sweep --json
@@ -18,14 +16,51 @@ dw-sdlc sweep --json
 Add `--dry-run` only when the dev asked to look first, as `/sdlc-sweep dry-run` or in their words, then
 report it as "would remove".
 
+## Every run
+
+<!-- skill-frame:start invoker,next,exit-2,refusal,words -->
+
+**Who invoked the skill.** One of three, read from the conversation, since the CLI cannot see it:
+
+- **The dev**, by the slash command or in their own words: the answer ends in the `Next:` line.
+- **A Brief**: its lines bound the run, what it may write, what it must not do and where its questions
+  and its Recap go. The answer has no `Next:` line: the Worker's Recap carries what comes next.
+- **Another skill**, which called this one for a part of its own run: do that part and hand the answer
+  back. The caller owns the turn and what comes next, so write no `Next:` line and start nothing in the
+  background that ends the turn.
+
+**The `Next:` line.** Write the `Next:` line only when the dev invoked the skill: `Next: <command>` in a
+code span as the last line of the answer, the command this skill's own rule picks. It is the dev's
+command, never run by this skill. When the rule picks none, write no line.
+
+**Exit 2.** A `dw-sdlc` command that exits 2 could not run. Under `--json` it prints
+`{ error, remedy, performed }`, where `performed` lists what it ran before it stopped, empty when it ran
+nothing; without `--json` it prints one line, the problem and its remedy. Show the error and the remedy,
+and what `performed` lists, then stop, unless this skill gives that command's exit 2 a rule of its own.
+
+**A guard's refusal.** A guard is a hook on the tool call: it refuses a command before the command runs,
+so the CLI never sees it. A refusal ends the run: show what was refused and the reason the guard gave,
+and write no `Next:` line. The way past a refusal is the dev's to choose.
+
+**Words.** What this skill means by these, for a repository whose glossary does not say:
+
+- **Brief**: the fixed-shape first message a Worker starts from: its goal, a pointer to its source, what it may write and must not do, its proof, and where it reports.
+- **Lead**: a session that cuts the dev's work into Briefs, hands each to a Worker and answers the dev for all of them; it writes no code.
+- **Worker**: a session that carries one Brief to its end itself, reporting to its Lead when it has one; it starts no other session.
+- **Recap**: the fixed-shape session report of `/sdlc-recap`: where the work stands, what happened, whether the session can close, and what comes next. A Worker reports to its Lead with one.
+- **Primitive**: what a repository exposes to an agent, such as a guard, a hook, a script, a config key or a skill, each listed in its catalogue.
+- **Sweep**: `/sdlc-sweep`, which removes what finished work leaves behind: landed branches, clean worktrees, stale locks and the terminals of finished Workers.
+
+<!-- skill-frame:end -->
+
 ## Read the answer
 
 - Exit 0, nothing kept, and exit 1, something kept, both print one document on stdout: `removed` and
   `kept`, each item with its `kind` (`branch`, `worktree`, `lock` or `terminal`), its `name`, a
   branch, a path or a terminal's address, its `reason`, and for some kept items the dev's `command`; a kept item with none needs
   nothing from the dev.
-- Exit 2: it cannot run, and the reason is on stderr. Say it in one line and stop. In a linked
-  worktree, say to run `/sdlc-sweep` from the main checkout.
+- Exit 2 in a linked worktree: the way is `/sdlc-sweep` from the main checkout, in place of the
+  remedy's command.
 
 ## The answer
 
@@ -46,11 +81,7 @@ Never run a kept item's command: a forced delete, a forced worktree removal, `gi
 stopping a terminal is the dev's call. Do not run the Sweep again, fix a kept item or clean up beyond
 it. Stop after the report.
 
-**Next.** `Next: <command>` in a code span as the last line, the dev's command and never run by this
-skill. The closed list:
+**Next.** The closed list:
 
 - a kept item with a `command`: the command of the first such item;
 - nothing kept, or no kept item with a `command`: no line.
-
-Write the `Next:` line only when the dev invoked the skill. Run from a Brief, or called by another skill,
-write none.

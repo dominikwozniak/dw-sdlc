@@ -422,6 +422,14 @@
       "docs": ["plugins/sdlc-sessions/README.md#the-brief", "GLOSSARY.md"]
     },
     {
+      "id": "skills.frame",
+      "name": "Skill frame",
+      "group": "skills",
+      "summary": "What every skill says the same way, written once; pnpm skill-frame:write copies its sections into each skill.",
+      "code": ["plugins/skill-frame.md", "plugins/skill-frame.ts"],
+      "docs": ["plugins/skill-frame.md"]
+    },
+    {
       "id": "skills.setup",
       "name": "sdlc-setup",
       "group": "skills",
