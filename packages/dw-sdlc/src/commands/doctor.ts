@@ -98,10 +98,10 @@ export const realProbe: Probe = {
       const candidate = join(dir, command)
       try {
         accessSync(candidate, constants.X_OK)
-        return realpathSync(candidate)
       } catch {
-        // not here: the next directory
+        continue
       }
+      return realPath(candidate)
     }
     return undefined
   },

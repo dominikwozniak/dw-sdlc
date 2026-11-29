@@ -51,13 +51,13 @@ function listedPlugins(probe: Probe): Record<string, unknown>[] | undefined {
   return Array.isArray(list) ? list.filter(isObject) : undefined
 }
 
-/** The directory `plugin` runs from on this machine: the checkout of a directory marketplace, else the installed snapshot. */
-export function runningPluginRoot(probe: Probe, claude: string, plugin: string = PLUGIN): string | undefined {
+/** The directory the `sdlc` plugin runs from on this machine: the checkout of a directory marketplace, else the installed snapshot. */
+export function runningPluginRoot(probe: Probe, claude: string): string | undefined {
   const checkout = liveCheckout(probe, claude)
   if (checkout !== undefined) {
-    return join(checkout, "plugins", plugin)
+    return join(checkout, "plugins", PLUGIN)
   }
-  const entry = listedPlugins(probe)?.find((item) => item.id === `${plugin}@${MARKETPLACE}`)
+  const entry = listedPlugins(probe)?.find((item) => item.id === PLUGIN_ID)
   return entry !== undefined && typeof entry.installPath === "string" ? entry.installPath : undefined
 }
 
