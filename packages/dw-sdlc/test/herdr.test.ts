@@ -101,8 +101,9 @@ describe("listTerminals", () => {
 })
 
 describe("readTerminal", () => {
-  it("reads the state, status, space, first message and foreground program hc get reports", () => {
+  it("reads the name, state, status, space, first message and foreground program hc get reports", () => {
     const got = terminal("t7", {
+      name: "worker-9-a",
       status: "idle",
       labels: { "herdr.space": "sp1", role: "worker", "dw-sdlc.verdict": "park" },
       firstMessage: { sent: false, reason: "the agent was not ready" },
@@ -112,6 +113,7 @@ describe("readTerminal", () => {
     const { value, calls } = withHc({ get: got }, () => readTerminal("t7"))
     assert.deepEqual(calls, [["get", "t7", "--json"]])
     assert.deepEqual(value, {
+      name: "worker-9-a",
       state: "live",
       status: "idle",
       space: "sp1",
@@ -123,6 +125,7 @@ describe("readTerminal", () => {
     })
     const bare = withHc({ get: terminal("t7", { status: null }) }, () => readTerminal("t7")).value
     assert.deepEqual(bare, {
+      name: undefined,
       state: "live",
       status: undefined,
       space: undefined,

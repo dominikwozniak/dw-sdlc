@@ -53,6 +53,8 @@ export type Listed = {
 
 /** A terminal as `hc get --json` reports it. */
 export type Reading = {
+  /** The name herdr holds for it, undefined for a terminal with none. */
+  name: string | undefined
   /** herdr's state: live or finished. */
   state: string | undefined
   /** The state its program reports. */
@@ -125,9 +127,10 @@ function listedOf(entry: unknown): Listed {
   }
 }
 
-function readingOf({ state, status, labels, first_message: first, foreground }: JsonObject): Reading {
+function readingOf({ name, state, status, labels, first_message: first, foreground }: JsonObject): Reading {
   const program = isObject(foreground) ? foreground : {}
   return {
+    name: word(name),
     state: word(state),
     status: isObject(status) ? word(status.state) : undefined,
     space: isObject(labels) ? word(labels["herdr.space"]) : undefined,

@@ -121,8 +121,8 @@ describe("the sdlc-sessions plugin", () => {
 
   it("has sdlc-session name only this session through the bin, hold the Lead mode soft and answer orchestrator with Lead", () => {
     const text = skillText("sdlc-session")
-    assert.ok(text.includes("dw-sdlc session name <name> --role lead"), "lead names by the bin")
-    assert.ok(text.includes("dw-sdlc session name <name> --role worker"), "worker names by the bin")
+    assert.ok(text.includes("dw-sdlc session name <topic> --role lead --json"), "lead names by the bin")
+    assert.ok(text.includes("dw-sdlc session name <topic> --role worker --json"), "worker names by the bin")
     assert.ok(text.includes("dw-sdlc session ls"), "ls lists by the bin")
     assert.match(text, /`\/sdlc-session` alone prints this table and nothing else/)
     assert.match(text, /It writes no code and commits nothing/)
@@ -131,6 +131,12 @@ describe("the sdlc-sessions plugin", () => {
     assert.match(text, /A label alone makes no Workers this Lead's children/)
     assert.match(text, /"orchestrator" for a Lead: understand it, and answer with Lead/)
     assert.doesNotMatch(text, /printenv|refuse in one line/, "the command refuses, not the skill")
+    assert.doesNotMatch(ownText(text), /lead-<|worker-<|\blowercase|\bshorten|1-32|a-z/, "session name builds the name")
+    assert.doesNotMatch(text, /hc get/, "session name reads the name herdr holds")
+    assert.match(
+      text,
+      /issue number and a short slug \(`489-session-helper`\), else the branch\s+name, else the topic of this\s+conversation/
+    )
   })
 
   it("has sdlc-delegate name the Lead by the bin, not by raw herdr-app and hc lines", () => {

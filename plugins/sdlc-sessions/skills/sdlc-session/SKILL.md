@@ -39,26 +39,30 @@ and what `performed` lists, then stop, unless this skill gives that command's ex
 
 | subcommand      | what it does                                     | when to use it                                |
 | --------------- | ------------------------------------------------ | --------------------------------------------- |
-| `lead [topic]`  | names this session `lead-<topic>`, a Lead        | this session will hand work to Workers        |
-| `worker [name]` | names this session `worker-<name>`, a Worker     | you started this session by hand for a ticket |
+| `lead [topic]`  | names this session a Lead                        | this session will hand work to Workers        |
+| `worker [name]` | names this session a Worker                      | you started this session by hand for a ticket |
 | `ls`            | lists every live session, its role, name, status | you lost track of which terminal is which     |
 
 Examples: `/sdlc-session lead release-notes`, `/sdlc-session worker 12-fix-links`, `/sdlc-session ls`.
 
+## The topic
+
+With a topic from the dev, use it as given. Without one, take it from the current work, in this order: the
+issue number and a short slug (`489-session-helper`), else the branch name, else the topic of this
+conversation. The command builds the name from it.
+
 ## `lead [topic]`
 
-1. Find the name. With a topic, the name is `lead-<topic>`. Without one, take the topic from the current
-   work, in this order: the issue number and a short slug (`lead-489-session-helper`), else the branch
-   name, else the topic of this conversation. A topic is 1-32 characters of `a-z`, `0-9`, `-` and `_`,
-   the name included: lowercase and shorten it.
+1. Find the topic.
 2. Run:
 
    ```bash
-   dw-sdlc session name <name> --role lead
+   dw-sdlc session name <topic> --role lead --json
    ```
 
-3. Answer in one line with the name and where it came from, such as `named lead-489-session-helper, from
-   issue #489`, so the dev can correct it.
+3. Take each `by: "agent"` step of `next` in order. Answer in one line with `details.name` and where the
+   topic came from, such as `named lead-489-session-helper, from issue #489`, so the dev can correct it;
+   when `details.renamed` is false, say this session already had that name.
 
 Then this session is a Lead for the rest of the conversation, with these habits:
 
@@ -74,16 +78,15 @@ terminal its parent when it starts and `hc` cannot change it, and offer `/sdlc-d
 
 ## `worker [name]`
 
-For a session the dev started by hand for one ticket. The name is `worker-<name>`, or the name as given
-when it already starts with `worker-`; without one, `worker-<issue>-<slug>` from the current work, as the
-Lead form above finds a topic. Run:
+For a session the dev started by hand for one ticket. The name given is the topic; without one, find it as
+above. Run:
 
 ```bash
-dw-sdlc session name <name> --role worker
+dw-sdlc session name <topic> --role worker --json
 ```
 
-Answer in one line with the name and where it came from. This session keeps coding; no Lead lists it in
-`worker ls`, since it has no parent.
+Answer as the Lead form does. This session keeps coding; no Lead lists it in `worker ls`, since it has no
+parent.
 
 ## `ls`
 
@@ -93,12 +96,6 @@ dw-sdlc session ls
 
 Show the table as it is printed: role, name, address, status and folder of every live session, not only the
 Workers of one Lead as `worker ls` does.
-
-## A session that already has a name
-
-Read it first with `hc get "$HC_TERMINAL_ID" --json`: `name` is the name herdr holds. When the dev asks for
-the name it already has, say so and run nothing. A different name is a rename, and the dev's request is
-the go.
 
 ## Words
 
