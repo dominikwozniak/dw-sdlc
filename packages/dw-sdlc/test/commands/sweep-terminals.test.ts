@@ -199,6 +199,43 @@ describe("a Worker that reported its end", () => {
   }
 })
 
+describe("a Worker that reported its end and then a message resumed", () => {
+  for (const verdict of ["done", "park"]) {
+    it(`is kept with its worktree after a Recap of ${verdict}, since worker resume cleared the verdict`, () => {
+      const root = clone()
+      const tree = addTree(root, join(scratch("resumed"), "tree"), "topic")
+      const terminals = [self(root), worker("t5", tree, "done")]
+      const herdr = fakeHerdr(
+        {
+          hc: {
+            "ls --json": [listing(...terminals), listing(...terminals)],
+            get: got(),
+            "get t5": terminal("t5", { status: "done", labels: { role: "worker", "dw-sdlc.verdict": verdict } }),
+            label: {},
+            kill: {},
+            rm: {}
+          }
+        },
+        SELF
+      )
+      const resumed = runBin(["worker", "resume"], tree, { ...herdr.env, HC_TERMINAL_ID: "t5" })
+      assert.equal(resumed.status, 0, resumed.stderr)
+      const run = runBin(["sweep", "--json"], root, herdr.env)
+      assert.deepEqual(
+        herdr.hcCalls().filter(([verb]) => verb === "label" || verb === "kill" || verb === "rm"),
+        [["label", "t5", "dw-sdlc.verdict="]]
+      )
+      const { kept } = documentOf(run.stdout)
+      assert.match(
+        kept.find(({ kind }) => kind === "worktree")?.reason ?? "",
+        /worker-t5 \(t5\) is done, its end not reported/
+      )
+      assert.deepEqual(trees(root), [root, tree])
+      assert.ok(branches(root).includes("topic"))
+    })
+  }
+})
+
 describe("a Worker that is not done", () => {
   for (const status of ["working", "blocked", undefined]) {
     it(`is kept with its worktree and branch when it is ${status ?? "unknown"}, with no call that stops it`, () => {

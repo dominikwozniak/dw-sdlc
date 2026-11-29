@@ -38,10 +38,11 @@ this one, and every other live terminal. A Worker that has reported its end, whi
 delivered by dw-sdlc worker report and left as the label dw-sdlc.verdict on its terminal, is stopped (hc kill)
 then removed (hc rm) when its worktree goes in the same Sweep or its folder is already gone; a Worker whose
 turn ended with no such report, as at a round of a grilling or a wait, is kept like one at work, and so is its
-worktree. A worktree is judged whole first, so no Worker is stopped beside work it could still commit. A live
-Claude Code lock on that worktree that names the Worker's own program, the pid hc get reports, does not keep
-it: once the Worker is stopped the lock is read again and lifted only when it is stale then, else the
-worktree stays. A finished Worker of this session is removed. This session's own terminal and another
+worktree. A message that resumes a Worker clears that label (dw-sdlc worker resume), so it is kept again until
+it reports its end once more. A worktree is judged whole first, so no Worker is stopped beside work it could
+still commit. A live Claude Code lock on that worktree that names the Worker's own program, the pid hc get
+reports, does not keep it: once the Worker is stopped the lock is read again and lifted only when it is stale
+then, else the worktree stays. A finished Worker of this session is removed. This session's own terminal and another
 session's are never stopped: a worktree one is in stays, named with the terminal's address and place and
 hc kill as the dev's command. Outside herdr no terminal is read, and the output says so. An hc that fails
 ends the Sweep with exit 2 before anything is removed.
