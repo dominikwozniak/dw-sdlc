@@ -11,8 +11,7 @@ effort: low
 A helper, never a required step: it names this session in herdr, the terminal manager, or lists the live
 sessions. A Lead is a session that coordinates Workers; a Worker is one that carries a ticket itself.
 
-Every subcommand acts on this session alone, the terminal `$HC_TERMINAL_ID`. Outside herdr (`printenv HC_TERMINAL_ID` prints nothing)
-refuse in one line, as `/sdlc-delegate` does, and stop.
+Every subcommand acts on this session alone, the terminal `$HC_TERMINAL_ID`.
 
 ## No arguments
 

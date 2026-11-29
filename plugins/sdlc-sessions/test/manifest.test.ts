@@ -116,7 +116,7 @@ describe("the sdlc-sessions plugin", () => {
     assert.match(text, /This is a habit, not a rule: no guard enforces it/)
     assert.match(text, /A label alone makes no Workers this Lead's children/)
     assert.match(text, /"orchestrator" for a Lead: understand it, and answer with Lead/)
-    assert.match(text, /Outside herdr[\s\S]*?refuse in one line/)
+    assert.doesNotMatch(text, /printenv|refuse in one line/, "the command refuses, not the skill")
   })
 
   it("has sdlc-delegate name the Lead by the bin, not by raw herdr-app and hc lines", () => {
@@ -125,7 +125,10 @@ describe("the sdlc-sessions plugin", () => {
     assert.ok(naming.includes("dw-sdlc session name lead-<topic> --role lead"))
     assert.doesNotMatch(naming, /herdr-app|hc label/)
     assert.match(naming, /Only when the dev asks/)
-    assert.match(naming, /already holds a name, the `name` of the `hc get` above when it is set, keeps it/)
+    assert.match(
+      naming,
+      /already holds a name, the `name` of `hc get "\$HC_TERMINAL_ID" --json` when it is set, keeps it/
+    )
   })
 
   it("leaves sdlc-kickoff for the dev to invoke, never the model", () => {
@@ -150,18 +153,22 @@ describe("the sdlc-sessions plugin", () => {
     assert.equal(headings.at(-1), "The answer")
     const answer = text.slice(text.lastIndexOf("## The answer"))
     assert.match(answer, /which word picks each way, `start`, `issue` or `line`/)
-    assert.match(answer, /the start line, when this session cannot start a Lead/)
+    assert.doesNotMatch(answer, /when this session cannot start a Lead/, "lead start decides, not the skill")
+    assert.match(answer, /its exit 2 turns the answer to the start line/)
     assert.match(answer, /`Next: <word>` in a code span as the last line, the word that picks the way/)
     assert.match(answer, /The closed list:/)
     assert.doesNotMatch(answer, /called by another skill/, "only the dev invokes it")
   })
 
-  it("has sdlc-delegate refuse in a Worker, list its Workers, start each by the command within its limit and wait only a bounded time", () => {
+  it("has sdlc-delegate list its Workers, leave the refusal to worker start, start each by the command within its limit and wait only a bounded time", () => {
     const text = skillText("sdlc-delegate")
     assert.ok(text.includes("dw-sdlc worker ls --json"), "it lists the Workers")
     assert.ok(text.includes("dw-sdlc worker start --brief"), "it starts each Worker by the command")
     assert.match(text, /--timeout 180/, "its one wait is bounded")
-    assert.ok(text.includes('hc get "$HC_TERMINAL_ID" --json'), "it reads its own labels to refuse in a Worker")
+    assert.doesNotMatch(text, /git rev-parse/, "it checks no worktree itself")
+    assert.doesNotMatch(text, /`hc get` shows `role`/, "it checks no role itself")
+    assert.match(text, /It refuses outside herdr, in a Worker and\s+in a linked worktree/)
+    assert.ok(text.includes("printenv HC_TERMINAL_ID"), "it reads the terminal its Briefs name")
     assert.match(text, /--max-workers <n>/, "it counts in flight, not live terminals")
   })
 
@@ -262,6 +269,16 @@ describe("the sdlc-sessions plugin", () => {
     for (const piece of required) {
       assert.ok(template.includes(piece), `the template holds ${piece}`)
     }
+  })
+
+  it("has the template's new Lead say the command refuses, and name no git rev-parse check", () => {
+    const template = readFileSync(join(PLUGIN_ROOT, BRIEF_TEMPLATE), "utf8")
+    const section = /^## The new Lead\n[\s\S]*?(?=\n## )/m.exec(template)?.[0] ?? ""
+    assert.match(
+      section,
+      /It refuses outside herdr, in a Worker and\s+in a linked worktree, each exit 2: there the start line is the way/
+    )
+    assert.doesNotMatch(section, /rev-parse|HC_TERMINAL_ID/, "the command decides, the section names no check")
   })
 
   it("routes a Brief by its kind from the eight-row table, risk alone setting xhigh and haiku out of it", () => {

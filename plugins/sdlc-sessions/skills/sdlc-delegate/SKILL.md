@@ -16,18 +16,11 @@ From the repository, run each:
 
 ```bash
 dw-sdlc worker ls --json
-git rev-parse --path-format=absolute --git-dir --git-common-dir
 printenv HC_TERMINAL_ID
-hc get "$HC_TERMINAL_ID" --json
 ```
 
-- `worker ls` exits 2 outside herdr. Refuse: a Lead runs only in a terminal herdr started. Stop.
-- `hc get` shows `role` `worker` under `labels`: this session is a Worker, and a Worker starts no other
-  session. Refuse, and say the work goes to its Lead through the Brief's Questions line. Stop.
-- The two git paths differ in a linked worktree. Refuse: Claude Code isolates a worktree session, so it
-  cannot start a Worker in the main checkout. Say to start the Lead as a plain session in the main
-  checkout, in herdr. Stop.
-- `HC_TERMINAL_ID` is this Lead's terminal, which every Brief names. The list is its Workers so far.
+`HC_TERMINAL_ID` is this Lead's terminal, which every Brief names. The list is its Workers so far. An exit 2
+of `worker ls` stops this skill: show its error and remedy.
 
 A spec meant to land as one pull request belongs to `implement-spec`, of the engineering skills
 (`mattpocock/skills`), not here. After it, the dev runs `/sdlc-pr-ship <n>` and `/sdlc-sweep`. Where this
@@ -94,7 +87,8 @@ dw-sdlc worker start --brief <file> --name <name> --model <model> --effort <effo
 - Exit 0: started, and the Worker took its Brief.
 - Exit 1: started, but the Brief is not confirmed. Run `hc read <address> --lines 60` and tell the dev. Never
   send the Brief again or start the Worker twice.
-- Exit 2: nothing started. Say why.
+- Exit 2: nothing started. Say why, with the command's remedy. It refuses outside herdr, in a Worker and
+  in a linked worktree: show it to the dev and end this delegation.
 
 Start one ticket marked `now` first, alone. Exit 0 proves the command and the account, so start every
 other `now` ticket right after it; one whose model or effort differs is proven by its own start. On exit
@@ -187,6 +181,6 @@ Waiting on.
 
 Only when the dev asks, name this session `lead-<topic>`, with
 `dw-sdlc session name lead-<topic> --role lead`, which labels this
-terminal and renames its tab. A session that already holds a name, the `name` of the `hc get` above when it is set, keeps it unless the dev
+terminal and renames its tab. A session that already holds a name, the `name` of `hc get "$HC_TERMINAL_ID" --json` when it is set, keeps it unless the dev
 asks for another.
 Workers are named `worker-<issue>-<slug>`.

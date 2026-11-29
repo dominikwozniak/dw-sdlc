@@ -18,7 +18,9 @@ ${TAB_WAIT} seconds. A tab it cannot rename keeps herdr's name, said on stderr a
 The label role=worker on a session the dev started by hand makes it a Worker by name only: no Lead lists
 it in worker ls, since hc has no way to give a terminal a parent afterwards.
 
-Needs a terminal herdr started ($HC_TERMINAL_ID) with hc and herdr-app on PATH. One line.
+Needs a terminal herdr started ($HC_TERMINAL_ID) with hc and herdr-app on PATH. It refuses outside herdr,
+exit 2 with a remedy, and nowhere else: a Worker and a session in a linked worktree may name themselves,
+so a session the dev started by hand in a worktree can still take a role. One line.
 
 Exit 0 named, 2 when it cannot run.`
 

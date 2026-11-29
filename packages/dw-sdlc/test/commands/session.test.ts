@@ -3,10 +3,11 @@
 // outside herdr and on a bad name or role.
 
 import assert from "node:assert/strict"
+import { join } from "node:path"
 import { describe, it } from "node:test"
 
-import { repo, runBin } from "../harness.ts"
-import { fakeHerdr, layout, type Listed, listing, type Scenario } from "../hc-harness.ts"
+import { commit, git, repo, runBin, scratch, write } from "../harness.ts"
+import { fakeHerdr, layout, type Listed, listing, type Scenario, terminal } from "../hc-harness.ts"
 
 const CALLER = "t1"
 
@@ -35,6 +36,22 @@ describe("dw-sdlc session name", () => {
     const run = name(["worker-12-fix", "--role", "worker"], NAMED)
     assert.equal(run.status, 0, run.stderr)
     assert.deepEqual(run.hc, [["label", CALLER, "role=worker", "name=worker-12-fix"]])
+  })
+
+  it("names a Worker that sits in a linked worktree, the session the dev started by hand", () => {
+    const main = repo()
+    write(join(main, "README.md"), "x\n")
+    git(main, "add", "README.md")
+    commit(main, "-m", "init")
+    const linked = join(scratch("linked"), "wt")
+    git(main, "worktree", "add", "-q", linked, "-b", "feature")
+    const herdr = fakeHerdr(
+      { ...NAMED, hc: { ...NAMED.hc, "get t1": terminal(CALLER, { labels: { role: "worker" } }) } },
+      CALLER
+    )
+    const run = runBin(["session", "name", "worker-12-fix", "--role", "worker"], linked, herdr.env)
+    assert.equal(run.status, 0, run.stderr)
+    assert.deepEqual(herdr.hcCalls(), [["label", CALLER, "role=worker", "name=worker-12-fix"]])
   })
 
   it("keeps the label and says so when the tab cannot be renamed", () => {

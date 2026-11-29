@@ -104,7 +104,7 @@ describe("readTerminal", () => {
   it("reads the state, status, space, first message and foreground program hc get reports", () => {
     const got = terminal("t7", {
       status: "idle",
-      labels: { "herdr.space": "sp1", "dw-sdlc.verdict": "park" },
+      labels: { "herdr.space": "sp1", role: "worker", "dw-sdlc.verdict": "park" },
       firstMessage: { sent: false, reason: "the agent was not ready" },
       foreground: "/work/repo/.claude/worktrees/w",
       pid: 4242
@@ -115,6 +115,7 @@ describe("readTerminal", () => {
       state: "live",
       status: "idle",
       space: "sp1",
+      role: "worker",
       firstMessage: { sent: false, reason: "the agent was not ready" },
       folder: "/work/repo/.claude/worktrees/w",
       pid: 4242,
@@ -125,6 +126,7 @@ describe("readTerminal", () => {
       state: "live",
       status: undefined,
       space: undefined,
+      role: undefined,
       firstMessage: undefined,
       folder: undefined,
       pid: undefined,

@@ -1,10 +1,10 @@
 // `dw-sdlc lead start`: starts the next session as a Lead in a herdr terminal of its own, beside the caller and
 // outliving it, on the command the config names for a Worker, without what makes it unsafe or isolated.
 
-import { mainCheckout, repositoryRoot, resolveConfig } from "../agentic-config.ts"
+import { repositoryRoot, resolveConfig } from "../agentic-config.ts"
 import { CannotRun, readArgs, usageError } from "../cannot-run.ts"
-import { lead, wholeNumber } from "../worker/herdr.ts"
-import { launch, NAME, spaceOf, TAB_WAIT, undelivered } from "../worker/launch.ts"
+import { wholeNumber } from "../worker/herdr.ts"
+import { launch, NAME, startingCaller, TAB_WAIT, undelivered } from "../worker/launch.ts"
 
 export const summary = "start the next session as a Lead in a herdr terminal of its own"
 
@@ -24,8 +24,9 @@ turns working, blocked or done. It fails when herdr reports the first message as
 ended, the Lead reports an error, or the Lead is still idle or silent when the time is up. It never sends
 the first message again: read the terminal with hc read first.
 
-It refuses outside herdr ($HC_TERMINAL_ID unset) and in a linked worktree, where a Lead cannot start its
-Workers. The name is 1-32 of a-z, 0-9, - and _, such as lead-<issue>-<slug>.
+It refuses outside herdr ($HC_TERMINAL_ID unset), in a Worker (the caller's terminal carries the label
+role=worker) and in a linked worktree, where a Lead cannot start its Workers. Each refusal is exit 2 with a
+remedy. The name is 1-32 of a-z, 0-9, - and _, such as lead-<issue>-<slug>.
 
 One line, or one JSON document with --json.
 
@@ -93,15 +94,8 @@ function leadCommand(words: string[]): string[] {
 }
 
 async function start(cli: Cli): Promise<number> {
-  const caller = lead()
   const checkout = repositoryRoot(process.cwd())
-  const main = mainCheckout(checkout)
-  if (main !== undefined) {
-    throw new CannotRun(
-      `in a linked worktree, ${checkout}: a Lead works in the main checkout, and this session cannot start one there`,
-      `run it from the main checkout, ${main}, or start the Lead there by hand`
-    )
-  }
+  const { space } = startingCaller("lead start", "Lead", checkout)
   const command = leadCommand(resolveConfig(checkout).config.worker.command.split(/\s+/).filter(Boolean))
   if (command.length === 0) {
     throw new CannotRun("worker.command holds no command", "set it in .ai/agentic.config.local.json, or remove the key")
@@ -110,7 +104,7 @@ async function start(cli: Cli): Promise<number> {
   const { address, tab, reason } = await launch("lead start", {
     name: cli.name,
     role: "lead",
-    space: spaceOf(caller),
+    space,
     cwd: checkout,
     argv: [...command, cli.prompt],
     wait: cli.wait

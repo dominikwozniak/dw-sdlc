@@ -352,7 +352,7 @@
       "id": "tools.worker",
       "name": "dw-sdlc worker",
       "group": "tools",
-      "summary": "Starts a Worker on a Brief in a herdr terminal, lists a Lead's Workers, and reports a Recap to the Lead.",
+      "summary": "Starts a Worker on a Brief in herdr, refuses in a Worker or a linked worktree, lists Workers, reports a Recap.",
       "code": [
         "packages/dw-sdlc/src/commands/worker-start.ts",
         "packages/dw-sdlc/src/commands/worker-ls.ts",
@@ -365,7 +365,7 @@
       "id": "tools.lead",
       "name": "dw-sdlc lead start",
       "group": "tools",
-      "summary": "Starts the next session as a Lead in a herdr terminal of its own, outliving the session that started it.",
+      "summary": "Starts the next session as a Lead in a herdr terminal; refuses in a Worker or a linked worktree.",
       "code": ["packages/dw-sdlc/src/commands/lead-start.ts"],
       "docs": [
         "docs/overview.md#how-a-lead-runs-workers",

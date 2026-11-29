@@ -163,9 +163,8 @@ dw-sdlc lead start --name <name> --prompt "/sdlc-delegate <tickets>" --json
   type into a session they start in herdr, in the main checkout.
 
 The command takes `worker.command` of the config without `--dangerously-skip-permissions` and without
-`--worktree`: never add either, or start the Lead any other way. It refuses outside herdr, where
-`HC_TERMINAL_ID` is unset, and in a linked worktree, where `git rev-parse --path-format=absolute
---git-dir --git-common-dir` prints two different paths: there the start line is the way.
+`--worktree`: never add either, or start the Lead any other way. It refuses outside herdr, in a Worker and
+in a linked worktree, each exit 2: there the start line is the way.
 
 ## Footprint local
 
