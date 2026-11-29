@@ -15,7 +15,7 @@ export type SessionConfig = {
 }
 
 /** The folder of the Briefs: shared by the main checkout and each linked worktree, never committed. */
-export function briefDirOf(root: string): string {
+function briefDirOf(root: string): string {
   return join(gitDirs(root)?.commonDir ?? join(root, ".git"), "dw-sdlc", "briefs")
 }
 
