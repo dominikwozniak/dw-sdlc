@@ -49,9 +49,15 @@ function commandArgs(name: string, args: string[]): string[] {
   return [BIN, "references", name, ...args]
 }
 
-/** Runs `dw-sdlc references <name>` from `cwd` under `scratchEnv()`, `env` over it. */
-export function runReferences(name: string, args: string[], cwd: string, env: NodeJS.ProcessEnv = {}): Run {
-  return spawnIsolated(process.execPath, commandArgs(name, args), cwd, env)
+/** Runs `dw-sdlc references <name>` from `cwd` under `scratchEnv()`, `env` over it, `input` on stdin. */
+export function runReferences(
+  name: string,
+  args: string[],
+  cwd: string,
+  env: NodeJS.ProcessEnv = {},
+  input?: string
+): Run {
+  return spawnIsolated(process.execPath, commandArgs(name, args), cwd, env, input)
 }
 
 /** `runReferences` started without waiting for it, so that two commands run at once. */

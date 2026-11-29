@@ -291,6 +291,14 @@
       "docs": ["plugins/sdlc/README.md#adding-a-reference"]
     },
     {
+      "id": "tools.references-add",
+      "name": "References add",
+      "group": "tools",
+      "summary": "Lands one Reference from an entry on stdin: the setup's writes, the entry, the Router's table and the Sync of its dir.",
+      "code": ["packages/dw-sdlc/src/commands/references-add.ts"],
+      "docs": ["plugins/sdlc/README.md#adding-a-reference"]
+    },
+    {
       "id": "tools.primitives",
       "name": "dw-sdlc primitives",
       "group": "tools",

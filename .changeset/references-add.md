@@ -1,0 +1,5 @@
+---
+"dw-sdlc": minor
+---
+
+`dw-sdlc references add` lands one Reference in one call. It reads one entry on stdin, in a quoted heredoc, and makes the writes of `references setup`, each only when it would change; validates the entry with the parser of the References key; appends it as the last item of `references` in `.ai/references.json`, in the file's own layout; rewrites the Router's table; and syncs that `dir`. A refused entry, or a step of the setup that refuses, exits 2 with the field or the line in `error` and writes nothing. A failed Sync exits 1 with the entry and the table kept, the `reason` saying why, and no `git add` in `next`; there is no rollback. With `--json` the answer holds `dir`, `synced`, `details` (`entry`, `files`, `sync`, `changed` and `whens`, the `when` of every entry) and `next`: when no line of the root agent instructions points at the References' Router, the agent's step to propose a row for them from `details.whens`; then the dev's `git add` of the files the run changed, by name. The plain answer ends with the steps.
