@@ -1,11 +1,13 @@
 // The sdlc-sessions plugin as Claude Code loads it: its manifest depending on sdlc, no copy of the package,
-// each skill under its name and who may invoke it, the one Brief template its skills read, and the
-// marketplace listing it beside sdlc, each at its manifest's version.
+// each skill under its name and who may invoke it, the Skill frame each carries, the one Brief template its
+// skills read, and the marketplace listing it beside sdlc, each at its manifest's version.
 
 import assert from "node:assert/strict"
 import { readdirSync, readFileSync, statSync } from "node:fs"
 import { join } from "node:path"
 import { describe, it } from "node:test"
+
+import { blockNames } from "../../skill-frame.ts"
 
 const PLUGIN_ROOT = join(import.meta.dirname, "..")
 const PLUGINS = join(PLUGIN_ROOT, "..")
@@ -16,6 +18,13 @@ const BRIEF_TEMPLATE = "templates/brief.md"
 const BRIEF_WRITERS = ["sdlc-delegate", "sdlc-kickoff", "sdlc-recap"]
 /** The skills only the dev starts, by typing them. */
 const DEV_ONLY = ["sdlc-kickoff"]
+/** The sections each skill's one frame block names, those whose rule it uses; only kickoff writes a Next line. */
+const FRAME_BLOCKS: Record<string, string[]> = {
+  "sdlc-delegate": ["exit-2", "refusal", "words"],
+  "sdlc-kickoff": ["invoker", "next", "exit-2", "refusal", "words"],
+  "sdlc-recap": ["invoker", "exit-2", "refusal", "words"],
+  "sdlc-session": ["exit-2", "words"]
+}
 
 type Manifest = { name: string; version: string; dependencies?: unknown; hooks?: unknown }
 type Listed = { name: string; source: string; version: string }
@@ -34,6 +43,11 @@ function frontmatterOf(text: string): string {
 
 function skillText(name: string): string {
   return readFileSync(join(PLUGIN_ROOT, "skills", name, "SKILL.md"), "utf8")
+}
+
+/** A skill's text without its Skill frame block, the part the skill writes itself. */
+function ownText(text: string): string {
+  return text.replace(/^<!-- skill-frame:start [\s\S]*?^<!-- skill-frame:end -->$/m, "")
 }
 
 describe("the sdlc-sessions plugin", () => {
@@ -131,6 +145,36 @@ describe("the sdlc-sessions plugin", () => {
     )
   })
 
+  it("has each skill carry one Skill frame block of the sections it uses, next only where a Next line ends it", () => {
+    for (const name of SKILLS) {
+      const text = skillText(name)
+      assert.deepEqual(blockNames(text), [FRAME_BLOCKS[name]], `${name} names its sections`)
+      if (!FRAME_BLOCKS[name]?.includes("next")) {
+        assert.doesNotMatch(ownText(text), /`Next:/, `${name} writes no Next line`)
+      }
+    }
+  })
+
+  it("has no skill bring back a gloss or a rule the frame holds, and sdlc-recap keep its own exit 2 rules, where the Recap goes on", () => {
+    const restated = [
+      [/the fixed-shape (session report|first message)/, "a Recap's or a Brief's gloss"],
+      [/A Lead is a session|a Worker is one that/, "a Lead's or a Worker's gloss"],
+      [/the guards, hooks, scripts, config keys and skills/, "a Primitive's gloss"],
+      [/the command that\s+removes landed branches/, "the Sweep's gloss"],
+      [/stops this skill: show its error and remedy/, "the exit 2 rule"],
+      [/When a Brief tells you to deliver the Recap/, "a Brief's bound on the run"]
+    ] as const
+    for (const name of SKILLS) {
+      for (const [pattern, label] of restated) {
+        assert.doesNotMatch(ownText(skillText(name)), pattern, `${name} restates ${label}`)
+      }
+    }
+    const recap = ownText(skillText("sdlc-recap"))
+    assert.match(recap, /Its exit 2 has a rule\s+of its own, since the Recap goes on/)
+    assert.match(recap, /write the rest of the Recap\s+without a close line/)
+    assert.match(recap, /Its exit 2\s+has a rule of its own too: list none/)
+  })
+
   it("leaves sdlc-kickoff for the dev to invoke, never the model", () => {
     for (const name of DEV_ONLY) {
       const frontmatter = frontmatterOf(skillText(name))
@@ -155,8 +199,11 @@ describe("the sdlc-sessions plugin", () => {
     assert.match(answer, /which word picks each way, `start`, `issue` or `line`/)
     assert.doesNotMatch(answer, /when this session cannot start a Lead/, "lead start decides, not the skill")
     assert.match(answer, /its exit 2 turns the answer to the start line/)
-    assert.match(answer, /`Next: <word>` in a code span as the last line, the word that picks the way/)
-    assert.match(answer, /The closed list:/)
+    assert.match(
+      answer,
+      /End with the `Next:` line, its word the one that picks the way you recommended\. The closed list:/
+    )
+    assert.doesNotMatch(ownText(text), /in a code span as the last line/, "the frame holds the shape of the line")
     assert.doesNotMatch(answer, /called by another skill/, "only the dev invokes it")
   })
 

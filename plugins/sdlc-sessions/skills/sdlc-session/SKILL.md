@@ -9,9 +9,29 @@ effort: low
 # sdlc-session
 
 A helper, never a required step: it names this session in herdr, the terminal manager, or lists the live
-sessions. A Lead is a session that coordinates Workers; a Worker is one that carries a ticket itself.
+sessions.
 
 Every subcommand acts on this session alone, the terminal `$HC_TERMINAL_ID`.
+
+## Every run
+
+<!-- skill-frame:start exit-2,words -->
+
+**Exit 2.** A `dw-sdlc` command that exits 2 could not run. Under `--json` it prints
+`{ error, remedy, performed }`, where `performed` lists what it ran before it stopped, empty when it ran
+nothing; without `--json` it prints one line, the problem and its remedy. Show the error and the remedy,
+and what `performed` lists, then stop, unless this skill gives that command's exit 2 a rule of its own.
+
+**Words.** What this skill means by these, for a repository whose glossary does not say:
+
+- **Brief**: the fixed-shape first message a Worker starts from: its goal, a pointer to its source, what it may write and must not do, its proof, and where it reports.
+- **Lead**: the session that cuts the dev's work into Briefs, hands each to a Worker and answers the dev for all of them; it writes no code until the dev says otherwise.
+- **Worker**: a session that carries one Brief to its end itself, reporting to its Lead when it has one; it starts no other session.
+- **Recap**: the fixed-shape session report of `/sdlc-recap`: where the work stands, what happened, whether the session can close, and what comes next. A Worker reports to its Lead with one.
+- **Primitive**: the smallest unit of meaning a repository exposes to an agent, such as a module, a hook, a script, a config key or a skill, each listed in its catalogue.
+- **Sweep**: the removal, by `/sdlc-sweep`, of what finished work leaves behind and holds nothing to lose: a landed branch, a clean worktree whose work has landed, and the terminal of a Worker the sweeping session started. What could still hold work stays, for the dev to decide.
+
+<!-- skill-frame:end -->
 
 ## No arguments
 
