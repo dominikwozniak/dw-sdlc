@@ -42,6 +42,20 @@ describe("dw-sdlc worker plan: the steps for each Worker", () => {
     ])
   })
 
+  it("reads the screen of a Worker whose terminal finished after a wait or an act line, since it never ended", () => {
+    const scene = delegation({
+      issues: issues(1, 2),
+      workers: [worker(1, { state: "finished", verdict: "wait" }), worker(2, { state: "finished", verdict: "act" })]
+    })
+    const run = scene.plan(["#1", "#2", "--json"])
+    assert.deepEqual(run.json().next.slice(0, 4), [
+      { by: "agent", run: "hc read t11 --lines 40" },
+      { by: "agent", do: "worker-1-piece-1 (t11): tell the dev" },
+      { by: "agent", run: "hc read t12 --lines 40" },
+      { by: "agent", do: "worker-2-piece-2 (t12): tell the dev" }
+    ])
+  })
+
   it("has the Lead read the Recap of each Worker that reported, on every call while its terminal lives", () => {
     const scene = delegation({
       issues: issues(1, 2, 3, 4),

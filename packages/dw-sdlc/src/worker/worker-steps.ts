@@ -2,6 +2,7 @@
 // report set: a dialog or a failure goes to the dev, a Recap is read, a wait costs nothing.
 
 import { type NextStep } from "../next-step.ts"
+import { hasEnded } from "./herdr.ts"
 
 /** A Worker of the Lead as the plan reads it. */
 export type WorkerFact = {
@@ -28,7 +29,8 @@ export function workerSteps(worker: WorkerFact): NextStep[] {
   if (status === "blocked") {
     return [read, tell("tell the dev what it asks; never answer the dialog")]
   }
-  if (status === "error" || (!worker.live && worker.verdict === undefined)) {
+  // A terminal that finished before a report of done or park cannot wake itself, not even after a wait line.
+  if (status === "error" || (!worker.live && !hasEnded(worker.verdict))) {
     return [read, tell("tell the dev")]
   }
   if (!worker.live || !TURN_ENDED.has(status)) {

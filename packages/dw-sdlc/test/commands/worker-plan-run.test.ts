@@ -336,7 +336,7 @@ describe("dw-sdlc worker plan --help", () => {
       "done when every ticket",
       "at wait, park and done, never at act, the steps for each Worker",
       "blocked: hc read <address> --lines 40",
-      "error, or finished with no verdict",
+      "error, or finished before a verdict of done or park",
       "read the Recap it sent",
       "its turn ended with the verdict wait: no step",
       "its turn ended with no report",

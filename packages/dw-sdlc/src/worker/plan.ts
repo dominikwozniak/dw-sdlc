@@ -14,8 +14,6 @@ import { NAME } from "./launch.ts"
 import { type Ticket } from "./tickets.ts"
 import { type WorkerFact, workerSteps } from "./worker-steps.ts"
 
-export type { WorkerFact } from "./worker-steps.ts"
-
 export type Status = "act" | "wait" | "park" | "done"
 
 /** One ticket of the plan. `model` and `effort` are null where the dev's word sets none. */

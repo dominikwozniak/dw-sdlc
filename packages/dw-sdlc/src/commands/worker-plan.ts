@@ -21,8 +21,9 @@ import {
   workersOf
 } from "../worker/herdr.ts"
 import { startingCaller } from "../worker/launch.ts"
-import { type Plan, plan, type Status, type WorkerFact } from "../worker/plan.ts"
+import { type Plan, plan, type Status } from "../worker/plan.ts"
 import { readTickets } from "../worker/tickets.ts"
+import { type WorkerFact } from "../worker/worker-steps.ts"
 
 export const summary = "read the Delegation from GitHub and herdr and answer what the Lead does next"
 
@@ -65,7 +66,7 @@ and gate.command of the config, maxWorkers and inFlight. next, in order, with th
  - at wait, park and done, never at act, the steps for each Worker of this Lead, in the order hc ls lists
    them, each do step opening with <name> (<address>):
    blocked: hc read <address> --lines 40, then tell the dev what it asks; never answer the dialog;
-   error, or finished with no verdict: hc read <address> --lines 40, then tell the dev;
+   error, or finished before a verdict of done or park: hc read <address> --lines 40, then tell the dev;
    live, its turn ended (done or idle), with a verdict other than wait: read the Recap it sent, on every
    call while its terminal lives;
    its turn ended with the verdict wait: no step, as the Worker runs its wait and wakes itself;
