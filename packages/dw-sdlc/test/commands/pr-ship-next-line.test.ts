@@ -49,6 +49,21 @@ describe("dw-sdlc pr ship ends its plain line with the steps of next", () => {
     assert.equal(line, `park ready-to-merge: pr.merge is ask: the merge is the dev's — dev: ${MERGE}`)
   })
 
+  it("marks a do step dev when the dev's judgement is the step", () => {
+    const failing: Context = { ...PASSING, state: "FAILURE" }
+    const red = (oid: string) => ({ oid, checks: [failing] })
+    const { status, line } = plain({ ...GREEN, checks: [failing], history: [red("a1"), red("a2")] })
+    assert.equal(status, 30)
+    assert.ok(line.startsWith("park ci-limit: CI failed on 3 heads in a row"), line)
+    assert.ok(
+      line.endsWith(
+        " — dev: fix the failing checks under details.checks yourself, then push" +
+          ' — dev: say "merge without CI" to merge on a Gate mark, past the failing CI'
+      ),
+      line
+    )
+  })
+
   it("ends an answer with an empty next on its reason", () => {
     const { status, line } = plain({ ...GREEN, state: "CLOSED" })
     assert.equal(status, 30)
