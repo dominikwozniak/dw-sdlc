@@ -34,4 +34,4 @@ review shows the frame it runs with. `sdlc-sessions` cannot run without `sdlc`, 
 already says.
 
 It supersedes nothing: ADR 0014 stays accepted, since the session skills still ship apart from `sdlc`.
-It only ends the plugin's own copy of the package, which ADR 0014 and ADR 0008 name.
+The package ships in `sdlc` alone, where ADR 0014 has the doctor report a copy in `sdlc-sessions` too.

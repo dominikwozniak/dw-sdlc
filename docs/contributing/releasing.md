@@ -13,8 +13,7 @@ see the change in the next session without a bump.
 
 `sdlc-sessions` releases the same way, on a version of its own, in a `chore: release sdlc-sessions x.y.z`
 commit. A pull request that changes both plugins bumps both in one commit, `chore: release sdlc x.y.z and
-sdlc-sessions x.y.z`. `sdlc-sessions` carries no package, so a change to the package reaches it through
-`sdlc` and needs no bump of its own.
+sdlc-sessions x.y.z`.
 
 | doctor line | names                                                                        |
 | ----------- | ---------------------------------------------------------------------------- |

@@ -444,21 +444,21 @@ to commit. The setup never writes the Agent map, `AGENTS.md`, or its `CLAUDE.md`
 `/sdlc-doctor` runs `dw-sdlc doctor`, and the setup runs it last. It installs nothing, prints one line
 per machine check, and exits 1 on a FAIL. INFO marks a check that does not apply here. From a terminal,
 `node <plugin root>/dw-sdlc/src/cli.ts doctor`, where `claude plugin list --json` names the plugin root
-as the `installPath` of `sdlc@dw-sdlc`: the plugin's `bin/` is on `PATH` only in a session.
+as the `installPath` of `sdlc@dw-sdlc`.
 
-| line               | checks                                                                                              | when it is not there                                                                   |
-| ------------------ | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `jq`               | `jq` on PATH                                                                                        | FAIL: every guard passes every call                                                    |
-| `plugin`           | `sdlc@dw-sdlc` installed and enabled                                                                | FAIL, with the install command                                                         |
-| `package`          | the `dw-sdlc` the plugin links against the one the repository's `package.json` pins                 | WARN `drift:`, naming `claude plugin update sdlc@dw-sdlc` or the pin; INFO with no pin |
-| `bin`              | the `dw-sdlc` first on `PATH` against the plugin's `bin/dw-sdlc`                                    | WARN when another comes first, such as a global install; INFO with no plugin or no bin |
-| `sessions`         | [`sdlc-sessions`](../sdlc-sessions/README.md) installed and enabled                                 | INFO when not installed, WARN when disabled; never a FAIL                              |
-| `hc`               | herdr's `hc`, which a Lead starts its Workers through, in the agent's login shell                   | WARN with `sdlc-sessions` enabled, INFO without it                                     |
-| `rtk`              | rtk not wired by hand beside the plugin's hook; misbehaving filters excluded (`find` below 0.46.0)  | FAIL when wired by hand, WARN for a missing exclusion; PASS with no rtk                |
-| `safe chain`       | [Safe Chain](https://github.com/AikidoSec/safe-chain), Aikido's npm blocklist, with `npm` behind it | WARN: the agent's shell reaches the registry without the blocklist                     |
-| `pnpm release age` | pnpm's global `minimumReleaseAge` at 10080 minutes, 7 days, or more                                 | WARN, with the `pnpm config set --global` line                                         |
-| `commit signing`   | `commit.gpgsign` true in the global git config                                                      | WARN: commits go out unsigned                                                          |
-| `config`           | the resolved config of the repository holding `--root` or the current directory                     | FAIL on an invalid layer, each problem named, and the commit rules off where none hold |
+| line               | checks                                                                                              | when it is not there                                                                          |
+| ------------------ | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `jq`               | `jq` on PATH                                                                                        | FAIL: every guard passes every call                                                           |
+| `plugin`           | `sdlc@dw-sdlc` installed and enabled                                                                | FAIL, with the install command                                                                |
+| `package`          | the `dw-sdlc` the plugin links against the one the repository's `package.json` pins                 | WARN `drift:`, naming `claude plugin update sdlc@dw-sdlc` or the pin; INFO with no pin        |
+| `bin`              | the `dw-sdlc` first on `PATH` against the plugin's `bin/dw-sdlc`                                    | WARN when another comes first or the plugin ships no bin; INFO with no plugin or no `dw-sdlc` |
+| `sessions`         | [`sdlc-sessions`](../sdlc-sessions/README.md) installed and enabled                                 | INFO when not installed, WARN when disabled; never a FAIL                                     |
+| `hc`               | herdr's `hc`, which a Lead starts its Workers through, in the agent's login shell                   | WARN with `sdlc-sessions` enabled, INFO without it                                            |
+| `rtk`              | rtk not wired by hand beside the plugin's hook; misbehaving filters excluded (`find` below 0.46.0)  | FAIL when wired by hand, WARN for a missing exclusion; PASS with no rtk                       |
+| `safe chain`       | [Safe Chain](https://github.com/AikidoSec/safe-chain), Aikido's npm blocklist, with `npm` behind it | WARN: the agent's shell reaches the registry without the blocklist                            |
+| `pnpm release age` | pnpm's global `minimumReleaseAge` at 10080 minutes, 7 days, or more                                 | WARN, with the `pnpm config set --global` line                                                |
+| `commit signing`   | `commit.gpgsign` true in the global git config                                                      | WARN: commits go out unsigned                                                                 |
+| `config`           | the resolved config of the repository holding `--root` or the current directory                     | FAIL on an invalid layer, each problem named, and the commit rules off where none hold        |
 
 Safe Chain, the release age and commit signing guard the supply chain and the history; the guards work
 without them. A `drift:` line means the hooks and skills run other code than the repository's Gate. A

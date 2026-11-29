@@ -34,4 +34,4 @@ artifact helper joins only when it helps run a session. Three shapes were reject
 behind it. Delegation written as prose alone failed in the dev's first Leads (#220): reports were lost
 for hours behind an open question, and Workers started on the wrong account.
 
-The plugin carries no copy of the package since [ADR 0033](0033-one-cli-on-path-for-both-plugins-and-a-skill-frame-copied-into-each-skill.md).
+The package ships in `sdlc` alone: [ADR 0033](0033-one-cli-on-path-for-both-plugins-and-a-skill-frame-copied-into-each-skill.md).
