@@ -197,13 +197,14 @@ describe("diagnose", () => {
     assert.equal(update.level, "WARN")
     assert.equal(
       update.detail,
-      "drift: the plugin runs dw-sdlc 0.2.0 and the repository pins 0.3.0, so its hooks and skills run other code than the Gate. claude plugin update sdlc@dw-sdlc"
+      "drift: the plugin runs dw-sdlc 0.2.0 and the repository pins 0.3.0, so its hooks and skills run other code than the Gate"
     )
+    assert.equal(update.remedy, "claude plugin update sdlc@dw-sdlc")
     const ahead = withFile(HEALTHY, `${ROOT}/package.json`, JSON.stringify({ devDependencies: { "dw-sdlc": "0.1.0" } }))
     const pin = line(diagnose({ root: ROOT, home: HOME, probe: fake(ahead), config: CONFIG }), "package")
     assert.equal(pin.level, "WARN")
     assert.match(pin.detail, /^drift: the plugin runs dw-sdlc 0\.2\.0 and the repository pins 0\.1\.0/)
-    assert.match(pin.detail, /pnpm add --save-dev --save-exact dw-sdlc@0\.2\.0$/)
+    assert.equal(pin.remedy, "pnpm add --save-dev --save-exact dw-sdlc@0.2.0")
   })
 
   it("package: a catalog pin, and workspace: or a range read from the installed copy", () => {
@@ -232,7 +233,8 @@ describe("diagnose", () => {
     )
     const missing = line(diagnose({ root: ROOT, home: HOME, probe: fake(workspace), config: CONFIG }), "package")
     assert.equal(missing.level, "WARN")
-    assert.equal(missing.detail, "the repository pins dw-sdlc workspace:*, not installed: pnpm install")
+    assert.equal(missing.detail, "the repository pins dw-sdlc workspace:*, not installed")
+    assert.equal(missing.remedy, "pnpm install")
   })
 
   it("package: no pin, no repository, or a plugin without the package", () => {
@@ -272,10 +274,8 @@ describe("diagnose", () => {
     it("is INFO when absent, or when claude plugin list does not answer: a machine may go without it", () => {
       const absent = sessions(listing(SDLC_ENTRY))
       assert.equal(absent.level, "INFO")
-      assert.equal(
-        absent.detail,
-        "no sdlc-sessions@dw-sdlc, so no /sdlc-recap, /sdlc-kickoff or /sdlc-delegate. claude plugin install sdlc-sessions@dw-sdlc --scope user"
-      )
+      assert.equal(absent.detail, "no sdlc-sessions@dw-sdlc, so no /sdlc-recap, /sdlc-kickoff or /sdlc-delegate")
+      assert.equal(absent.remedy, "claude plugin install sdlc-sessions@dw-sdlc --scope user")
       const silent = sessions(withCommand(HEALTHY, "claude plugin list --json", undefined))
       assert.equal(silent.level, "INFO")
       assert.equal(silent.detail, "claude plugin list did not answer")
@@ -284,7 +284,8 @@ describe("diagnose", () => {
     it("warns when disabled, naming the command that enables it", () => {
       const check = sessions(listing(SDLC_ENTRY, { ...SESSIONS_ENTRY, enabled: false }))
       assert.equal(check.level, "WARN")
-      assert.equal(check.detail, "0.3.0 installed but disabled. claude plugin enable sdlc-sessions@dw-sdlc")
+      assert.equal(check.detail, "0.3.0 installed but disabled")
+      assert.equal(check.remedy, "claude plugin enable sdlc-sessions@dw-sdlc")
     })
 
     it("reports no drift: the one copy of the package is the one sdlc runs", () => {
@@ -307,7 +308,7 @@ describe("diagnose", () => {
       const check = binLine({ ...HEALTHY, which: { "dw-sdlc": "/usr/local/bin/dw-sdlc" } })
       assert.equal(check.level, "WARN")
       assert.match(check.detail, /^\/usr\/local\/bin\/dw-sdlc comes first on PATH, not the plugin's /)
-      assert.match(check.detail, /Remove the global one, or update it to the plugin's version$/)
+      assert.equal(check.remedy, "remove the global one, or update it to the plugin's version")
     })
 
     it("is INFO with no dw-sdlc on PATH or no sdlc plugin running, and warns on a plugin without bin/", () => {
@@ -316,12 +317,13 @@ describe("diagnose", () => {
       assert.equal(binLine(unlisted).level, "INFO")
       const old = binLine({ ...HEALTHY, real: {} })
       assert.equal(old.level, "WARN")
-      assert.match(old.detail, /ships no bin\/dw-sdlc\. claude plugin update sdlc@dw-sdlc$/)
+      assert.match(old.detail, /ships no bin\/dw-sdlc$/)
+      assert.equal(old.remedy, "claude plugin update sdlc@dw-sdlc")
     })
   })
 
   describe("hc", () => {
-    const NO_HC = "no hc on PATH, so no /sdlc-delegate: install herdr to run Workers"
+    const NO_HC = { detail: "no hc on PATH, so no /sdlc-delegate", remedy: "install herdr to run Workers" }
 
     it("passes with its path on the agent's PATH", () => {
       assert.deepEqual(hc(HEALTHY), {
@@ -332,7 +334,7 @@ describe("diagnose", () => {
     })
 
     it("warns when absent and sdlc-sessions is enabled: /sdlc-delegate has nothing to start Workers with", () => {
-      assert.deepEqual(hc(withoutHc(HEALTHY)), { name: "hc", level: "WARN", detail: NO_HC })
+      assert.deepEqual(hc(withoutHc(HEALTHY)), { name: "hc", level: "WARN", ...NO_HC })
     })
 
     it("is INFO when absent and sdlc-sessions is off: a machine with only the guards goes without herdr", () => {
@@ -340,7 +342,7 @@ describe("diagnose", () => {
       const disabled = withoutHc(listing(SDLC_ENTRY, { ...SESSIONS_ENTRY, enabled: false }))
       const silent = withoutHc(withCommand(HEALTHY, "claude plugin list --json", undefined))
       for (const machine of [notInstalled, disabled, silent]) {
-        assert.deepEqual(hc(machine), { name: "hc", level: "INFO", detail: NO_HC })
+        assert.deepEqual(hc(machine), { name: "hc", level: "INFO", ...NO_HC })
       }
     })
   })
@@ -355,7 +357,7 @@ describe("diagnose", () => {
     const check = line(checks, "jq")
     assert.equal(check.level, "FAIL")
     assert.match(check.detail, /every guard is silent/)
-    assert.match(check.detail, /https:\/\/jqlang\.org\/download\//)
+    assert.match(check.remedy ?? "", /https:\/\/jqlang\.org\/download\//)
   })
 
   it("the plugin absent, disabled or another version", () => {
@@ -369,7 +371,7 @@ describe("diagnose", () => {
     })
     const check = line(diagnose({ root: ROOT, home: HOME, probe: fake(disabled), config: CONFIG }), "plugin")
     assert.equal(check.level, "FAIL", "a disabled plugin guards nothing")
-    assert.match(check.detail, /claude plugin enable/)
+    assert.equal(check.remedy, "claude plugin enable sdlc@dw-sdlc")
     const fromGit = withFile(
       HEALTHY,
       `${HOME}/.claude/plugins/known_marketplaces.json`,
@@ -439,7 +441,8 @@ describe("diagnose", () => {
     const stale = withFile(HEALTHY, "/src/dw-sdlc/plugins/sdlc/hooks/rtk-rewrite.sh", undefined)
     const old = line(diagnose({ root: ROOT, home: HOME, probe: fake(stale), config: CONFIG }), "rtk")
     assert.equal(old.level, "WARN", "a plugin without the hook rewrites nothing")
-    assert.match(old.detail, /claude plugin update; nothing rewrites/)
+    assert.match(old.detail, /hooks\/rtk-rewrite\.sh; nothing rewrites/)
+    assert.equal(old.remedy, "claude plugin update sdlc@dw-sdlc")
     const interim = line(
       diagnose({
         root: ROOT,
@@ -498,7 +501,7 @@ describe("diagnose", () => {
     const absent = withShell(withShell(HEALTHY, "command -v safe-chain", ""), "command -v npm", "/usr/bin/npm")
     const check = line(diagnose({ root: ROOT, home: HOME, probe: fake(absent), config: CONFIG }), "safe chain")
     assert.equal(check.level, "WARN")
-    assert.match(check.detail, /AikidoSec/)
+    assert.match(check.remedy ?? "", /AikidoSec/)
     const noShim = withShell(HEALTHY, "command -v npm", "/usr/bin/npm")
     const shimless = line(diagnose({ root: ROOT, home: HOME, probe: fake(noShim), config: CONFIG }), "safe chain")
     assert.equal(shimless.level, "WARN")
@@ -542,7 +545,7 @@ describe("diagnose", () => {
     const off = withCommand(HEALTHY, "git config --global commit.gpgsign", { status: 1, stdout: "" })
     const check = line(diagnose({ root: ROOT, home: HOME, probe: fake(off), config: CONFIG }), "commit signing")
     assert.equal(check.level, "WARN")
-    assert.match(check.detail, /git config --global commit.gpgsign true/)
+    assert.equal(check.remedy, "git config --global commit.gpgsign true")
   })
 
   it("Claude's config dir is $CLAUDE_CONFIG_DIR when set, else ~/.claude", () => {
@@ -694,7 +697,7 @@ describe("the doctor command", () => {
       chmodSync(join(global, "dw-sdlc"), 0o755)
       const verdict = doctorOn(`${global}:${pluginBin}:/usr/bin:/bin`)
       assert.match(verdict.stdout, new RegExp(`^WARN {2}bin {15}${global}/dw-sdlc comes first on PATH`, "m"))
-      assert.match(verdict.stdout, /Remove the global one, or update it to the plugin's version$/m)
+      assert.match(verdict.stdout, / — remove the global one, or update it to the plugin's version$/m)
       assert.doesNotMatch(verdict.stdout, /^FAIL {2}bin/m)
     })
 
