@@ -337,7 +337,11 @@
       "name": "dw-sdlc pr context",
       "group": "tools",
       "summary": "Reads what a pull request's title and body need: convention, templates, base, Primitives block, branch and open PR.",
-      "code": ["packages/dw-sdlc/src/commands/pr-context.ts", "packages/dw-sdlc/src/pr/templates.ts"],
+      "code": [
+        "packages/dw-sdlc/src/commands/pr-context.ts",
+        "packages/dw-sdlc/src/pr/open-pull-request.ts",
+        "packages/dw-sdlc/src/pr/templates.ts"
+      ],
       "docs": ["plugins/sdlc/README.md#opening-a-pull-request", "AGENTS.md#commands"]
     },
     {

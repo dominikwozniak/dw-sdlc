@@ -9,7 +9,7 @@ import { CannotRun, readArgs, usageError } from "../cannot-run.ts"
 import { SLOW_LIMIT_MS } from "../exec.ts"
 import { asked, git, must } from "../git.ts"
 import { type NextStep, stepsEnding } from "../next-step.ts"
-import { openPullRequest } from "../pr/open-pull-request.ts"
+import { openPullRequest, type PullRequest } from "../pr/open-pull-request.ts"
 import { baseOf, gh, said } from "../pr/read.ts"
 
 export const summary = "rename, push and open a pull request, or edit the open one"
@@ -23,6 +23,7 @@ Makes the one write a pull request needs, for the checked-out branch, in this or
               <file>, with --draft when given; <base> is baseBranch of the config, else the default branch gh names
   edit        with one open: gh pr edit <n> --title <title> --body-file <file>; --draft changes nothing there
 --title and --body-file are required: the title and the file holding the body, which must exist before anything runs.
+It reads first, the open pull request and the base, so a read that fails leaves the branch as it was.
 
 One line for the branch, one for the pull request, ending with the next steps, each marked agent or dev. With
 --json one document: { details, next }. details holds branch (name, and renamedFrom when it was renamed), pushed
@@ -119,7 +120,10 @@ function createdNumber(stdout: string, branch: string): { number: number; url: s
 
 type Opened = { number: number; url: string; action: "created" | "edited"; draft: boolean }
 
-function create(branch: string, base: string, cli: Cli, performed: string[]): Opened {
+const GH_REMEDY = "check gh auth status and the network, then call again"
+
+/** What `gh pr create` printed. */
+function create(branch: string, base: string, cli: Cli): string {
   const created = gh([
     "pr",
     "create",
@@ -134,22 +138,15 @@ function create(branch: string, base: string, cli: Cli, performed: string[]): Op
     ...(cli.draft ? ["--draft"] : [])
   ])
   if (created.status !== 0) {
-    throw new CannotRun(
-      `gh pr create failed: ${said(created.stderr)}`,
-      "check gh auth status and the network, then call again"
-    )
+    throw new CannotRun(`gh pr create failed: ${said(created.stderr)}`, GH_REMEDY)
   }
-  performed.push("gh pr create")
-  return { ...createdNumber(created.stdout, branch), action: "created", draft: cli.draft }
+  return created.stdout
 }
 
-function edit(number: number, url: string, draft: boolean, cli: Cli): Opened {
+function edit({ number, url, draft }: PullRequest, cli: Cli): Opened {
   const edited = gh(["pr", "edit", String(number), "--title", cli.title, "--body-file", cli.bodyFile])
   if (edited.status !== 0) {
-    throw new CannotRun(
-      `gh pr edit ${number} failed: ${said(edited.stderr)}`,
-      "check gh auth status and the network, then call again"
-    )
+    throw new CannotRun(`gh pr edit ${number} failed: ${said(edited.stderr)}`, GH_REMEDY)
   }
   return { number, url, action: "edited", draft }
 }
@@ -189,8 +186,12 @@ export function run(argv: string[]): number {
     throw new CannotRun(`--body-file ${cli.bodyFile} is not a file`, "write the body to a file, then call again")
   }
 
-  const performed: string[] = []
+  // Every read comes before the first write, so a read that fails leaves the branch as it was.
   const branch = cli.branch ?? current
+  const open = openPullRequest(branch)
+  const base = open === null ? baseOf(resolveConfig(root).config.baseBranch) : ""
+
+  const performed: string[] = []
   stopping(performed, () => {
     if (branch !== current) {
       rename(root, current, branch)
@@ -200,12 +201,13 @@ export function run(argv: string[]): number {
     performed.push(`git push -u origin ${branch}`)
   })
 
-  const pullRequest = stopping(performed, () => {
-    const open = openPullRequest(branch)
+  const pullRequest = stopping(performed, (): Opened => {
     if (open !== null) {
-      return edit(open.number, open.url, open.draft, cli)
+      return edit(open, cli)
     }
-    return create(branch, baseOf(resolveConfig(root).config.baseBranch), cli, performed)
+    const printed = create(branch, base, cli)
+    performed.push("gh pr create")
+    return { ...createdNumber(printed, branch), action: "created", draft: cli.draft }
   })
 
   const answer: Answer = {

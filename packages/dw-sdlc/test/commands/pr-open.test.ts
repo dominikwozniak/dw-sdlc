@@ -272,7 +272,10 @@ describe("dw-sdlc pr open", () => {
       const stop = stopped(run)
       assert.match(stop.error, /git push/)
       assert.deepEqual(stop.performed, ["git branch -m worktree-worker-1-x x"])
-      assert.deepEqual(run.calls, [])
+      assert.deepEqual(run.calls, [
+        `${LIST} x --state open --json number,url,title,isDraft`,
+        "repo view --json defaultBranchRef"
+      ])
     })
 
     it("stops when gh pr create fails, listing the push", () => {
@@ -289,13 +292,22 @@ describe("dw-sdlc pr open", () => {
       assert.deepEqual(stop.performed, ["git push -u origin feat/example"])
     })
 
-    it("stops when gh pr list fails or prints no list", () => {
-      const { root, body } = checkout()
-      assert.match(
-        stopped(open(root, body, ["--json"], { list: { exit: 1, stderr: "no auth\n" } })).error,
-        /gh pr list failed: no auth/
-      )
+    it("stops before any write when gh pr list fails or prints no list", () => {
+      const { root, bare, body } = checkout()
+      const failed = stopped(open(root, body, ["--json"], { list: { exit: 1, stderr: "no auth\n" } }))
+      assert.match(failed.error, /gh pr list failed: no auth/)
+      assert.deepEqual(failed.performed, [])
       assert.match(stopped(open(root, body, ["--json"], { list: { stdout: "{}" } })).error, /not a list/)
+      assert.deepEqual(heads(bare), ["main"])
+    })
+
+    it("stops before the rename and the push when gh cannot name the base", () => {
+      const { root, bare, body } = checkout({}, "worktree-worker-1-x")
+      const stop = stopped(open(root, body, ["--branch", "x", "--json"], { base: { exit: 1, stderr: "no repo\n" } }))
+      assert.match(stop.error, /gh repo view failed: no repo/)
+      assert.deepEqual(stop.performed, [])
+      assert.equal(branchOf(root), "worktree-worker-1-x")
+      assert.deepEqual(heads(bare), ["main"])
     })
 
     it("stops when gh pr create names no pull request, saying the pull request may exist", () => {
