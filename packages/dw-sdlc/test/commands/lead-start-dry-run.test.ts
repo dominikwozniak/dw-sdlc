@@ -165,16 +165,27 @@ describe("dw-sdlc lead start --dry-run", () => {
     )
   })
 
-  it("exits 2 for a bad argument or a ticket that gives no name, even as a dry run", () => {
+  it("exits 2 for a bad argument, a spec it cannot read or a bad name, even as a dry run", () => {
     const bad = start(["fable", "--dry-run", "--json"], scenario())
     assert.equal(bad.status, 2)
     assert.match(JSON.parse(bad.stdout).error, /the first ticket is an issue/)
 
-    const unread = start(["#326", "--dry-run", "--json"], scenario(), {
-      gh: { "issue view": { stderr: "not found", exit: 1 } }
-    })
-    assert.equal(unread.status, 2)
-    assert.match(JSON.parse(unread.stdout).error, /gh cannot read issue #326/)
-    assert.deepEqual(unread.hc, [])
+    const spec = start(["missing.md", "--dry-run", "--json"], scenario())
+    assert.equal(spec.status, 2)
+    assert.match(JSON.parse(spec.stdout).error, /cannot read the spec missing\.md/)
+  })
+
+  it("still answers canStart when gh cannot read the issue's title, with no name and the problem", () => {
+    const unread = { "issue view": { stderr: "not found", exit: 1 } }
+    const run = dry(["#326"], scenario(), { gh: unread })
+    assert.equal(run.answer.details.canStart, true)
+    assert.equal(run.answer.details.name, undefined)
+    assert.equal(run.answer.details.prompt, PROMPT)
+    assert.match(String(run.answer.details.nameProblem), /gh cannot read issue #326: not found/)
+    assert.deepEqual(run.answer.next, [{ by: "agent", run: "dw-sdlc lead start '#326' --json" }])
+
+    const cannot = dry(["#326"], scenario(), { gh: unread, env: { HC_TERMINAL_ID: "" } })
+    assert.equal(cannot.answer.details.canStart, false)
+    assert.match(String(cannot.answer.details.reason), /outside herdr/)
   })
 })

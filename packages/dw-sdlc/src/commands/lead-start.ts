@@ -55,7 +55,8 @@ One line, or one JSON document with --json. A real start answers { name, address
 delivered, reason?, tab, next }.
 
 Exit 0 started and delivered, or the dry run answered; 1 started but not delivered; 2 when it cannot run, and
-for a bad argument or a ticket that gives no name, also under --dry-run.
+for a bad argument, also under --dry-run, where an issue whose title gh cannot read still answers canStart, with
+no name and the problem in details.nameProblem.
 Under --json exit 2 prints { error, remedy, performed } on stdout; performed is empty, except when hc run
 answered no address: it lists that hc run, for a terminal may stand, so check hc ls before a retry.`
 
@@ -166,30 +167,10 @@ function lineStep(first: First | undefined): NextStep {
   }
 }
 
-/** What a start sends and where: the Lead's name and its first message. */
+/** The Lead's name and its first message. */
 type Named = { name: string; prompt: string }
 
-/** The dry run: starts nothing, answers whether a Lead can start, its name and the config a Brief rests on. */
-function dryRun(cli: Cli, checkout: string, named: Named | undefined): number {
-  const reason = whyNot(checkout)
-  const startLine = ["dw-sdlc", "lead", "start", ...cli.words, ...(cli.name === undefined ? [] : ["--name", cli.name])]
-  const startStep: NextStep[] = named === undefined ? [] : [{ by: "agent", run: shellLine([...startLine, "--json"]) }]
-  const next: NextStep[] = reason === undefined ? startStep : [lineStep(cli.first)]
-  if (cli.json) {
-    const details = {
-      canStart: reason === undefined,
-      ...(reason === undefined ? {} : { reason }),
-      ...named,
-      ...sessionConfig(checkout)
-    }
-    process.stdout.write(`${JSON.stringify({ details, next }, null, 2)}\n`)
-  } else {
-    const who = named?.name ?? "a Lead"
-    const can = `can start ${who}${named === undefined ? "" : `: ${named.prompt}`}`
-    process.stdout.write(`${reason === undefined ? can : `cannot start ${who}: ${reason}`}${stepsEnding(next)}\n`)
-  }
-  return 0
-}
+const promptOf = (words: string[]): string => `/sdlc-delegate ${words.join(" ")}`
 
 /** The Lead's name and first message from the first ticket, read with gh or from the spec; undefined with no ticket. */
 function namedOf({ first, name: given, words }: Cli): Named | undefined {
@@ -200,7 +181,47 @@ function namedOf({ first, name: given, words }: Cli): Named | undefined {
   if (!NAME.test(name)) {
     throw new CannotRun(`${JSON.stringify(name)} is no Lead name`, "name the Lead with --name")
   }
-  return { name, prompt: `/sdlc-delegate ${words.join(" ")}` }
+  return { name, prompt: promptOf(words) }
+}
+
+/**
+ * The dry run's name: an issue whose title gh cannot read gives no name and its problem, so that canStart is
+ * still answered; a spec or a name that is bad is a bad argument.
+ */
+function dryNamed(cli: Cli): { named: Named | undefined; nameProblem?: string } {
+  try {
+    return { named: namedOf(cli) }
+  } catch (error) {
+    if (error instanceof CannotRun && cli.first?.kind === "issue" && cli.name === undefined) {
+      return { named: undefined, nameProblem: error.message }
+    }
+    throw error
+  }
+}
+
+/** The dry run: starts nothing, answers whether a Lead can start, its name and the config a Brief rests on. */
+function dryRun(cli: Cli, checkout: string): number {
+  const { named, nameProblem } = dryNamed(cli)
+  const reason = whyNot(checkout)
+  const startLine = ["dw-sdlc", "lead", "start", ...cli.words, ...(cli.name === undefined ? [] : ["--name", cli.name])]
+  const startStep: NextStep[] =
+    cli.first === undefined ? [] : [{ by: "agent", run: shellLine([...startLine, "--json"]) }]
+  const next: NextStep[] = reason === undefined ? startStep : [lineStep(cli.first)]
+  if (cli.json) {
+    const details = {
+      canStart: reason === undefined,
+      ...(reason === undefined ? {} : { reason }),
+      ...named,
+      ...(nameProblem === undefined ? {} : { prompt: promptOf(cli.words), nameProblem }),
+      ...sessionConfig(checkout)
+    }
+    process.stdout.write(`${JSON.stringify({ details, next }, null, 2)}\n`)
+  } else {
+    const who = named?.name ?? "a Lead"
+    const can = `can start ${who}${named === undefined ? "" : `: ${named.prompt}`}`
+    process.stdout.write(`${reason === undefined ? can : `cannot start ${who}: ${reason}`}${stepsEnding(next)}\n`)
+  }
+  return 0
 }
 
 async function start(cli: Cli, checkout: string, { name, prompt }: Named): Promise<number> {
@@ -242,10 +263,10 @@ export async function run(argv: string[]): Promise<number> {
     return 0
   }
   const checkout = repositoryRoot(process.cwd())
-  const named = namedOf(cli)
   if (cli.dryRun) {
-    return dryRun(cli, checkout, named)
+    return dryRun(cli, checkout)
   }
+  const named = namedOf(cli)
   if (named === undefined) {
     throw usageError("give the tickets the Lead takes, such as '#525' or a path", USAGE)
   }
