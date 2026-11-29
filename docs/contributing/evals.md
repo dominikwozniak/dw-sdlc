@@ -6,7 +6,7 @@ skill changes.
 - **`/skill-creator`.** Four skills keep their evals this way, each under its own `evals/`:
   `sdlc-pr-open`, `sdlc-recap`, `sdlc-kickoff` and `sdlc-delegate`. `evals.json` holds the behaviours, and
   `trigger.json` the queries that must start the skill and the near misses that must not.
-- **`claude plugin eval`.** One suite of this kind, [the `sdlc-research` trigger suite](#the-claude-plugin-eval-route),
+- **`claude plugin eval`.** The first suite of this kind, [the `sdlc-research` trigger suite](#the-claude-plugin-eval-route),
   lives in the plugin's own `evals/` directory.
 
 ## The `claude plugin eval` route
@@ -50,12 +50,11 @@ runs one case once while a prompt is being worded.
 
 A positive case ends with `error: exit 1: Reached maximum number of turns (3)`: the run stops
 at its turn limit after the skill loads. The grader has already scored the `Skill` call, so the case
-still passes. The run writes `evals/results/`, which stays
-uncommitted, and publishes its report to claude.ai, private to the dev, unless `--no-publish` is set.
+still passes. The run writes `evals/results/`, which is never
+committed, and publishes its report to claude.ai, private to the dev, unless `--no-publish` is set.
 
 Every case must pass at the threshold of 1.0. A case that fails by noise gets reworded, never a lower
-threshold. Put the pass count and the command in the pull request body of a change to the skill's
-description or to the suite.
+threshold.
 
 ## The skills of `sdlc`
 
