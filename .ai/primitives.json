@@ -425,7 +425,7 @@
       "id": "skills.frame",
       "name": "Skill frame",
       "group": "skills",
-      "summary": "What every skill says the same way, written once; pnpm skill-frame:write copies its sections into each skill.",
+      "summary": "What the skills say the same way, written once; pnpm skill-frame:write copies it into each skill's block.",
       "code": ["plugins/skill-frame.md", "plugins/skill-frame.ts"],
       "docs": ["plugins/skill-frame.md"]
     },

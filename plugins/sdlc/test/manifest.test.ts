@@ -7,7 +7,7 @@ import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "n
 import { join, relative } from "node:path"
 import { describe, it } from "node:test"
 
-import { frameSections, renderSkill } from "../../skill-frame.ts"
+import { blockNames, frameSections, renderSkill, skillFiles } from "../../skill-frame.ts"
 
 const PLUGIN_ROOT = join(import.meta.dirname, "..")
 const REPO_ROOT = join(PLUGIN_ROOT, "..", "..")
@@ -94,9 +94,9 @@ function shipSkill(): string {
   return readFileSync(join(PLUGIN_ROOT, "skills", "sdlc-pr-ship", "SKILL.md"), "utf8")
 }
 
-/** The sections of the Skill frame a skill's block names. */
+/** The sections of the Skill frame a skill's first block names. */
 function frameNames(text: string): string[] {
-  return /^<!-- skill-frame:start (\S+) -->$/m.exec(text)?.[1]?.split(",") ?? []
+  return blockNames(text)[0] ?? []
 }
 
 /** A skill's text without its Skill frame block, the part the skill writes itself. */
@@ -106,14 +106,6 @@ function ownText(text: string): string {
 
 const FRAME_FILE = join(REPO_ROOT, "plugins", "skill-frame.md")
 const FRAME = frameSections(readFileSync(FRAME_FILE, "utf8"))
-
-/** Every SKILL.md of both plugins. */
-function everySkill(): string[] {
-  const plugins = join(REPO_ROOT, "plugins")
-  return ["sdlc", "sdlc-sessions"].flatMap((plugin) =>
-    readdirSync(join(plugins, plugin, "skills")).map((name) => join(plugins, plugin, "skills", name, "SKILL.md"))
-  )
-}
 
 describe("the sdlc plugin", () => {
   const manifest = readJson(join(PLUGIN_ROOT, ".claude-plugin", "plugin.json"))
@@ -423,7 +415,7 @@ describe("the sdlc plugin", () => {
       const text = readFileSync(join(PLUGIN_ROOT, "skills", name, "SKILL.md"), "utf8")
       const headings = [...text.matchAll(/^## (.+)$/gm)].map((match) => match[1])
       assert.equal(headings.at(-1), "The answer", `${name} ends in ## The answer`)
-      assert.equal(text.match(/^<!-- skill-frame:start /gm)?.length, 1, `${name} holds one frame block`)
+      assert.equal(blockNames(text).length, 1, `${name} holds one frame block`)
       assert.ok(frameNames(text).includes("next"), `${name} carries the frame's Next line`)
       assert.ok(frameNames(text).includes("invoker"), `${name} carries the frame's invokers`)
       const answer = text.slice(text.lastIndexOf("## The answer"))
@@ -468,12 +460,11 @@ describe("the Skill frame", () => {
   })
 
   it("is copied into every SKILL.md of both plugins as its block names it, never edited by hand", () => {
-    for (const path of everySkill()) {
-      const text = readFileSync(path, "utf8")
+    for (const path of skillFiles(REPO_ROOT)) {
+      const text = readFileSync(join(REPO_ROOT, path), "utf8")
       const rendered = renderSkill(text, FRAME)
-      const where = relative(REPO_ROOT, path)
       assert.deepEqual(
-        rendered.problems.map(({ line, message }) => `${where}:${line}: ${message}`),
+        rendered.problems.map(({ line, message }) => `${path}:${line}: ${message}`),
         [],
         "edit plugins/skill-frame.md, never a copy, then run pnpm skill-frame:write"
       )
