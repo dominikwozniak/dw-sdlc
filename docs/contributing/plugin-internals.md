@@ -20,7 +20,8 @@ Paths are relative to `plugins/sdlc/`.
 | `hooks/schema.jq`, `hooks/config.jq`                 | the config contract in jq: schema validation and the local-over-committed-over-inferred merge, as `src/agentic-config.ts` does |
 | `hooks/bash-guard.sh`                                | the dispatcher, below                                                                                                          |
 | `hooks/<guard>.sh`                                   | one guard each, as the README's [Guards](../../plugins/sdlc/README.md#guards) lists                                            |
-| `hooks/session-start.sh`, `hooks/references-sync.sh` | the two session hooks                                                                                                          |
+| `hooks/session-start.sh`, `hooks/references-sync.sh` | the two `SessionStart` hooks                                                                                                   |
+| `hooks/worker-resume.sh`                             | the `UserPromptSubmit` hook: runs `dw-sdlc worker resume`, which clears a resumed Worker's `done` or `park` verdict            |
 | `hooks/rtk-rewrite.sh`                               | no guard: it rewrites a command through `rtk` to trim its output                                                               |
 | `hooks/commit-msg.sh`                                | a git hook, not a Claude Code one                                                                                              |
 | `bin/dw-sdlc`                                        | the package CLI, which Claude Code puts on the Bash tool's `PATH`: the one `dw-sdlc` both plugins' skills run                  |
@@ -44,6 +45,9 @@ config as failures of its report instead, exit 2 as well. `src/git.ts` runs the 
 never in the repository a git hook's `GIT_DIR` names, and words what went wrong in git's own line; only the
 doctor's `git config --global` and the patch-id pipeline of `src/landed.ts` run outside it. `src/agentic-config.ts` resolves the layers, `src/json-schema.ts` is the
 dependency-free schema validator, and `src/pr/` holds the read and the decision of the Ship script.
+A command a skill calls answers `next` under `--json`, the Next steps of `src/next-step.ts` in order, each
+the agent's or the dev's, and its plain answer ends with them. A skill follows them and keeps only the
+calls the CLI cannot make ([ADR 0035](../adr/0035-a-skill-follows-its-commands-next-steps-the-cli-holds-every-mechanical-one.md)).
 For References, `src/references-key.ts` parses `.ai/references.json`, `src/pins.ts` resolves a ref's
 `{name}`, `src/router-block.ts` writes the Router's block, and `templates/router.md` is the Router the
 setup writes. The schemas are under `config/`.

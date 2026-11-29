@@ -38,8 +38,7 @@ A command segment's shell words with the quotes gone and quoted prose dropped.
 
 **Word walker**:
 The one reader of a shell command the Bash guards share, written in bash: it walks the Scan by its words to
-find each Command position and the Plain words after it, with no shell parser behind it. A spelling it does not
-read and only a deliberate evasion writes is a Known limit.
+find each Command position and the Plain words after it, with no shell parser behind it.
 _Avoid_: parser
 
 ### Config
@@ -76,7 +75,7 @@ A branch the agent never pushes to, forced or not, nor commits on if the repo sa
 **Landed branch**:
 A local branch whose work is on origin's base: its tip is there, or it changes something and a base commit since it
 forked holds its tree or its whole diff's patch-id, as a squash merge leaves them.
-_Avoid_: merged branch, which git's `--merged` keeps for a tip the base contains
+_Avoid_: merged branch (git's `--merged`)
 
 **Sweep**:
 The removal from this machine of what finished work leaves behind and holds nothing to lose: a Landed branch, a
@@ -87,12 +86,7 @@ _Avoid_: clean (git's deletes untracked files), prune, cleanup, tidy
 **Action**:
 The one thing a pull request needs next, as the ship script decides it: performed by the script, handed
 to the agent or left to the dev. Waiting and parking are Actions too.
-_Avoid_: Step (a toolchain command the Gate runs; Next step is one entry of the answer), Verdict, GitHub Actions (the CI)
-
-**Next step**:
-One entry of the `next` list a Ship script answer carries: an exact command or one line of judgement, and
-whose it is, the agent's or the dev's. The agent takes its own in order and prints the dev's.
-_Avoid_: Step (a toolchain command the Gate runs), command
+_Avoid_: Step (a toolchain command the Gate runs), Verdict, GitHub Actions (the CI)
 
 **CI limit**:
 The number of heads in a row whose CI failed after which the Ship script parks, and the next step is the dev's.
@@ -116,7 +110,7 @@ _Avoid_: nit, smell (a judgement call the agent may decline), issue (a GitHub Is
 **Coding standards**:
 The judgement-call rules a Review holds a change to, in `CODING_STANDARDS.md`. A mechanical rule is a
 Check instead.
-_Avoid_: review checklist, REVIEW.md, rules
+_Avoid_: review checklist, rules
 
 ### Sessions
 
@@ -129,6 +123,12 @@ _Avoid_: orchestrator (the skill understands it and answers with Lead)
 A session that carries one Brief to its end itself, reporting to its Lead when it has one; it starts no other session.
 _Avoid_: subagent (a helper inside one session), child, agent
 
+**Delegation**:
+The tickets one Lead hands to Workers, from its first plan to the combined Recap. A ticket in it is
+started, ready, queued behind another or skipped; a started one is in flight until its Worker's Recap
+reports its end.
+_Avoid_: batch, plan (the plan is what the Lead shows the dev)
+
 **Brief**:
 What a Worker starts from: the goal, a pointer to its source rather than a retelling, what it may write,
 what it must not do, the proof it is done, where it reports, and the model and effort it runs on.
@@ -137,11 +137,9 @@ _Avoid_: prompt, task, handoff (carries the conversation; a Brief points at a so
 **Start line**:
 What the dev pastes to start a Worker or a Lead in a session of its own: a shell command, its Brief or first
 message quoted, or that message and a session name.
-_Avoid_: kickoff line
 
 **Way out**:
 One of the three ways a session kicking off new work hands its Brief on: a new Lead, an issue, a start line.
-_Avoid_: option, exit
 
 **Recap**:
 What a session tells a dev who did not follow it: where its work stands in Action words, what happened, what
@@ -153,15 +151,15 @@ _Avoid_: status report, handoff (context for the next agent)
 **Check**:
 One unit that judges the state of the working tree and answers with an exit code, a line naming the
 remedy and, on request, machine-readable output: a module the package ships or a repository's own script.
-_Avoid_: Step (a toolchain command the Gate runs first), rule, test (proves behaviour, not the tree)
+_Avoid_: Step (a toolchain command), rule, test (proves behaviour)
 
 **Step**:
 One toolchain command the Gate runs before its Checks, such as lint or the tests; the first to fail ends the Gate.
-_Avoid_: Check (which judges the tree and runs on after another fails), Next step (an entry of a Ship script answer)
+_Avoid_: Check (which judges the tree and runs on after another fails), Next step (an entry of a command's answer)
 
 **Gate**:
 The Steps and then the Checks a change must pass, run by one command, locally and in CI.
-_Avoid_: quality gate, CI (which runs it), lint (one part of a Step)
+_Avoid_: quality gate, CI (which runs it), lint
 
 **Hint**:
 One line a Step carries that names what to try when it fails.
@@ -169,7 +167,6 @@ _Avoid_: remedy (the line a Check prints)
 
 **Disable directive**:
 A comment that turns a lint rule or a type check off for the code it marks.
-_Avoid_: suppression
 
 **Drift**:
 A file a Step creates, changes or deletes while the Gate runs, such as a stale generated file; never an edit made before the run.
@@ -217,6 +214,11 @@ What every skill of the plugins says the same way, written once: who invoked it,
 words it glosses. Each skill carries a copy of the parts it needs.
 _Avoid_: shared file, rules, preamble
 
+**Next step**:
+One thing a command's answer hands on, in order: an exact command, or one line of judgement on the
+answer's data, marked as the agent's or the dev's.
+_Avoid_: Step (a toolchain command the Gate runs), Action (what a pull request needs next), instruction
+
 ### Research
 
 **Reference**:
@@ -226,7 +228,7 @@ _Avoid_: vendored repo
 **Router**:
 The file an agent reads first under a repository's References: the rules for reading them and a
 table of each one's `dir` and `when` that the setup writes from their list.
-_Avoid_: manifest, index, Task Router (the Agent map's table)
+_Avoid_: manifest, Task Router (the Agent map's table)
 
 **Sync**:
 Bringing every Reference a repository declares to its ref: a missing one cloned, an existing one moved.

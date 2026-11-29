@@ -129,7 +129,11 @@
       "group": "hooks",
       "summary": "On each message to a Worker, clears the done or park verdict its last Recap left, so it counts in flight again.",
       "code": ["plugins/sdlc/hooks/worker-resume.sh"],
-      "docs": ["docs/overview.md#how-a-lead-runs-workers"]
+      "docs": [
+        "plugins/sdlc/README.md#session-start",
+        "docs/overview.md#how-a-lead-runs-workers",
+        "docs/adr/0034-a-lead-reads-its-delegation-from-github-and-herdr-on-every-wake.md"
+      ]
     },
     {
       "id": "hooks.references-sync",
@@ -420,7 +424,12 @@
         "packages/dw-sdlc/src/worker-name.ts",
         "packages/dw-sdlc/src/worker/"
       ],
-      "docs": ["docs/overview.md#how-a-lead-runs-workers", "GLOSSARY.md", "AGENTS.md#commands"]
+      "docs": [
+        "docs/overview.md#how-a-lead-runs-workers",
+        "docs/adr/0034-a-lead-reads-its-delegation-from-github-and-herdr-on-every-wake.md",
+        "GLOSSARY.md",
+        "AGENTS.md#commands"
+      ]
     },
     {
       "id": "tools.lead",
@@ -464,7 +473,11 @@
       "group": "skills",
       "summary": "Makes a session a Lead on the dev's word: it follows worker plan to start Workers in herdr and read their Recaps.",
       "code": ["plugins/sdlc-sessions/skills/sdlc-delegate/"],
-      "docs": ["plugins/sdlc-sessions/README.md#the-lead", "GLOSSARY.md"]
+      "docs": [
+        "plugins/sdlc-sessions/README.md#the-lead",
+        "docs/adr/0034-a-lead-reads-its-delegation-from-github-and-herdr-on-every-wake.md",
+        "GLOSSARY.md"
+      ]
     },
     {
       "id": "skills.session",
@@ -492,7 +505,8 @@
         "plugins/skill-frame.md",
         "docs/contributing/plugin-internals.md#the-skill-frame",
         "GLOSSARY.md",
-        "docs/adr/0033-one-cli-on-path-for-both-plugins-and-a-skill-frame-copied-into-each-skill.md"
+        "docs/adr/0033-one-cli-on-path-for-both-plugins-and-a-skill-frame-copied-into-each-skill.md",
+        "docs/adr/0035-a-skill-follows-its-commands-next-steps-the-cli-holds-every-mechanical-one.md"
       ]
     },
     {

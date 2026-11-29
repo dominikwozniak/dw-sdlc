@@ -10,7 +10,7 @@ is built and released is under [`contributing/`](contributing/development.md).
 | part                                             | runs when                                     | started by                              | detail                                                                   |
 | ------------------------------------------------ | --------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------ |
 | the guards                                       | on every Bash command, file tool and Grep     | Claude Code, as hooks                   | [How a guard judges a call](#how-a-guard-judges-a-call)                  |
-| the session hooks                                | when a session starts                         | Claude Code, as hooks                   | [plugin README](../plugins/sdlc/README.md#session-start)                 |
+| the session hooks                                | when a session starts or a Worker resumes     | Claude Code, as hooks                   | [plugin README](../plugins/sdlc/README.md#session-start)                 |
 | the `commit-msg` hook                            | on a commit typed in a terminal               | git, once a repository wires it         | [plugin README](../plugins/sdlc/README.md#commit-hook)                   |
 | the Gate, `pnpm check`                           | before a change lands, locally and in CI      | you, a Brief's Proof, CI                | [How the Gate runs](#how-the-gate-runs)                                  |
 | `/sdlc-setup`, `/sdlc-doctor`                    | once per repository and machine, then at will | you                                     | [Adopting it](#adopting-it-in-your-repository)                           |
@@ -355,23 +355,33 @@ What the skill does at each step is in the plugin README's
 
 A Lead is a session that hands Briefs to Workers, each a Claude Code session in its own herdr terminal
 and worktree. The commands run only in a terminal herdr started: `$HC_TERMINAL_ID` is the Lead's
-address.
+address. The Lead keeps no queue in its context. `worker plan` reads the Delegation from GitHub and herdr
+on every call, and the skill follows its Next steps
+([ADR 0034](adr/0034-a-lead-reads-its-delegation-from-github-and-herdr-on-every-wake.md)).
 
-| command                                          | what it does                                                                                                                                    |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dw-sdlc worker start --brief <file> --name <n>` | starts a Worker in the background with the Brief as its first message, three at most by default                                                 |
-| `dw-sdlc worker ls`                              | lists the Lead's Workers: name, state, status, folder                                                                                           |
-| `dw-sdlc worker report --to <lead> --recap <f>`  | sends a Worker's Recap to its Lead, retried while the Lead sits on a dialog, and leaves its verdict, `done` or `park`, on the Worker's terminal |
-| `dw-sdlc lead start --name <n> --prompt <msg>`   | starts a new Lead, from a Recap or `/sdlc-kickoff`                                                                                              |
+| command                                         | what it does                                                                                               |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `dw-sdlc worker plan [<tickets>]`               | answers each ticket's state, the starts within the limit and what each Worker needs                        |
+| `dw-sdlc worker start --brief <file>`           | starts a Worker with the Brief as its first message, three in flight at most by default                    |
+| `dw-sdlc worker line --brief <file>`            | builds the line the dev pastes to start a Worker outside herdr                                             |
+| `dw-sdlc worker ls`                             | lists the Lead's Workers: name, state, status, folder                                                      |
+| `dw-sdlc worker report --to <lead> --recap <f>` | sends a Worker's Recap to its Lead, retried while the Lead sits on a dialog, and sets the Worker's verdict |
+| `dw-sdlc worker resume`                         | clears a `done` or `park` verdict when a message resumes the Worker; the `worker-resume.sh` hook runs it   |
+| `dw-sdlc lead start <tickets> [--dry-run]`      | names a Lead from the tickets and starts it with `/sdlc-delegate <tickets>`, or says whether it can        |
+| `dw-sdlc session name <topic> --role <r>`       | names this session in herdr                                                                                |
 
+- **The Delegation lives on herdr labels.** The Lead's terminal holds `dw-sdlc.tickets` and
+  `dw-sdlc.max-workers`, each Worker's `dw-sdlc.ticket` and `dw-sdlc.verdict`. A Worker is in flight until
+  its verdict reads `done` or `park`, and a message to it clears that verdict.
+- **A Worker at a CI wait wakes itself.** It runs `pr ship --wait` in the background, so the Lead keeps no timer.
 - **A Worker starts from origin's tip.** `worker start` fetches origin's default branch first, since
   Claude Code branches the worktree from a cached `origin/<default>` it refetches only once a day.
 - **herdr's `done` means a turn ended, not the task.** The Worker's Recap says whether the task is done.
 - **A new Lead comes from a Recap or a kickoff.** `dw-sdlc recap --json` lists the open `ready-for-agent`
-  issues with no assignee and no open blocker. On the dev's "go", `lead start` runs `/sdlc-delegate`
-  with the next one and the Recap's `worker` follow-ups. A Brief goes to GitHub as an issue under
+  issues with no assignee and no open blocker as `candidates`. On the dev's "go", `lead start` starts a
+  Lead on the next one and the Recap's `worker` follow-ups. A Brief goes to GitHub as an issue under
   `footprint: github`, and stays a file under `.git/dw-sdlc/briefs/` in the common git dir under `local`.
-  On "start", `/sdlc-kickoff` runs it with the work it kicked off. The session that started it can close.
+  On "start", `/sdlc-kickoff` does the same with the work it kicked off. The session that started it can close.
 
 Every flag and exit code is in each command's `--help`. How a Lead plans and gathers its Workers is in
 the [`sdlc-sessions` README](../plugins/sdlc-sessions/README.md#the-lead).
@@ -401,7 +411,8 @@ could still be committed.
 
 - A Worker that has reported its end, a Recap of `done` or `park` through `worker report`, is stopped
   and removed with its worktree. One whose turn ended with no such report, as at a grilling round or
-  a wait, is kept like one at work.
+  a wait, is kept like one at work, and so is one a message resumed since: the `worker-resume.sh` hook
+  of `sdlc` clears its verdict.
 - A finished Worker is removed.
 - Another session's terminal keeps its worktree. The Sweep names it, with `hc kill` for the dev.
 - The Sweep's own terminal is never stopped.
@@ -417,19 +428,21 @@ JSON items and exit codes are in `dw-sdlc sweep --help`.
 Each choice below is a one-paragraph decision record in `adr/`; every other record is in
 [`adr/`](adr/).
 
-| choice                                                         | because                                                                                     | record                                                                                        |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| it extends the engineering skills and replaces none            | they plan, build and review; dw-sdlc adds the guards, the Gate and the delivery             | [0019](adr/0019-dw-sdlc-extends-the-engineering-skills.md)                                    |
-| one plugin, not hooks copied into every repository             | copies drift; a plugin gives one shared library and one line to enable                      | [0001](adr/0001-guards-ship-from-this-marketplace.md)                                         |
-| the guards, the Sync and the `sdlc` skills are that one plugin | one `enabledPlugins` line and one version cover a machine                                   | [0010](adr/0010-one-sdlc-plugin-carries-guards-sync-and-gate.md)                              |
-| the session helpers are a plugin of their own                  | they are work the dev starts, not protection; they depend on `sdlc`                         | [0014](adr/0014-session-helpers-ship-as-sdlc-sessions-beside-sdlc.md)                         |
-| one `dw-sdlc` on `PATH` and one Skill frame in every skill     | two package copies drift; a rule written in each skill drifts too                           | [0033](adr/0033-one-cli-on-path-for-both-plugins-and-a-skill-frame-copied-into-each-skill.md) |
-| policy is a validated config file, not prose                   | a JSON file against a schema is checked before it is trusted                                | [0002](adr/0002-agent-rules-are-a-validated-config-file.md)                                   |
-| an invalid layer runs the strictest set                        | a typo must never quietly loosen a guard                                                    | [0003](adr/0003-invalid-config-layer-runs-strictest.md)                                       |
-| a lease push passes, a bare force push is refused              | feature branches get rebased; protected branches take pull requests                         | [0004](adr/0004-lease-push-passes-bare-force-refused.md)                                      |
-| env access is a list in the config, git as the fallback        | some repositories track `.env` on purpose                                                   | [0005](adr/0005-env-access-is-a-list-in-the-config.md)                                        |
-| the Review is a skill before the Ship script, not inside it    | each rule a Review loop needs asks for the next; the script merges on CI and threads alone  | [0031](adr/0031-the-review-leaves-the-ship-script.md)                                         |
-| the Ship script waits under `--wait`, the skill runs it once   | the dev should not retype the command while CI runs; the script holds every limit           | [0029](adr/0029-the-ship-script-waits-under-wait-and-the-skill-runs-it-in-the-background.md)  |
-| a kickoff hands its work to a new Lead                         | the session that kicks work off is near its end; the Lead carries the work to merged        | [0021](adr/0021-a-session-that-starts-work-hands-it-to-a-new-lead.md)                         |
-| a Brief routes by its kind; the dev can name a ticket          | size does not tell a mechanical bump from a risky change; one Lead then serves every ticket | [0027](adr/0027-a-brief-routes-by-its-kind-and-the-dev-can-name-one-ticket.md)                |
-| the package stays plain TypeScript, not Effect                 | the plugin runs the source with no `node_modules`; the package has no dependency            | [0024](adr/0024-the-package-stays-plain-typescript-not-effect.md)                             |
+| choice                                                         | because                                                                                     | record                                                                                         |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| it extends the engineering skills and replaces none            | they plan, build and review; dw-sdlc adds the guards, the Gate and the delivery             | [0019](adr/0019-dw-sdlc-extends-the-engineering-skills.md)                                     |
+| one plugin, not hooks copied into every repository             | copies drift; a plugin gives one shared library and one line to enable                      | [0001](adr/0001-guards-ship-from-this-marketplace.md)                                          |
+| the guards, the Sync and the `sdlc` skills are that one plugin | one `enabledPlugins` line and one version cover a machine                                   | [0010](adr/0010-one-sdlc-plugin-carries-guards-sync-and-gate.md)                               |
+| the session helpers are a plugin of their own                  | they are work the dev starts, not protection; they depend on `sdlc`                         | [0014](adr/0014-session-helpers-ship-as-sdlc-sessions-beside-sdlc.md)                          |
+| one `dw-sdlc` on `PATH` and one Skill frame in every skill     | two package copies drift; a rule written in each skill drifts too                           | [0033](adr/0033-one-cli-on-path-for-both-plugins-and-a-skill-frame-copied-into-each-skill.md)  |
+| policy is a validated config file, not prose                   | a JSON file against a schema is checked before it is trusted                                | [0002](adr/0002-agent-rules-are-a-validated-config-file.md)                                    |
+| an invalid layer runs the strictest set                        | a typo must never quietly loosen a guard                                                    | [0003](adr/0003-invalid-config-layer-runs-strictest.md)                                        |
+| a lease push passes, a bare force push is refused              | feature branches get rebased; protected branches take pull requests                         | [0004](adr/0004-lease-push-passes-bare-force-refused.md)                                       |
+| env access is a list in the config, git as the fallback        | some repositories track `.env` on purpose                                                   | [0005](adr/0005-env-access-is-a-list-in-the-config.md)                                         |
+| the Review is a skill before the Ship script, not inside it    | each rule a Review loop needs asks for the next; the script merges on CI and threads alone  | [0031](adr/0031-the-review-leaves-the-ship-script.md)                                          |
+| the Ship script waits under `--wait`, the skill runs it once   | the dev should not retype the command while CI runs; the script holds every limit           | [0029](adr/0029-the-ship-script-waits-under-wait-and-the-skill-runs-it-in-the-background.md)   |
+| a Lead reads its Delegation on every wake                      | a compaction loses a queue the Lead holds; GitHub and herdr hold the facts                  | [0034](adr/0034-a-lead-reads-its-delegation-from-github-and-herdr-on-every-wake.md)            |
+| a skill follows its command's Next steps                       | procedure in prose drifts from `--help`; the CLI holds each mechanical step                 | [0035](adr/0035-a-skill-follows-its-commands-next-steps-the-cli-holds-every-mechanical-one.md) |
+| a kickoff hands its work to a new Lead                         | the session that kicks work off is near its end; the Lead carries the work to merged        | [0021](adr/0021-a-session-that-starts-work-hands-it-to-a-new-lead.md)                          |
+| a Brief routes by its kind; the dev can name a ticket          | size does not tell a mechanical bump from a risky change; one Lead then serves every ticket | [0027](adr/0027-a-brief-routes-by-its-kind-and-the-dev-can-name-one-ticket.md)                 |
+| the package stays plain TypeScript, not Effect                 | the plugin runs the source with no `node_modules`; the package has no dependency            | [0024](adr/0024-the-package-stays-plain-typescript-not-effect.md)                              |

@@ -26,9 +26,11 @@ session named Lead knows it coordinates and does not code.
   the current work and the answer shows it. Outside herdr it refuses, as `/sdlc-delegate` does.
 - **No arguments.** `/sdlc-session` alone prints a table of subcommand, what it does and when to use it,
   with examples. The plugin README carries the same.
-- **The bin.** `dw-sdlc session name <name> --role lead|worker` sets the labels `role=<role>` and
-  `name=<name>` on `$HC_TERMINAL_ID` with `hc label`, then renames the tab that holds it with `nameTab`
-  (`packages/dw-sdlc/src/worker/tabs.ts`). `dw-sdlc session ls` reads `hc ls --json` once for every live
+- **The bin.** `dw-sdlc session name <topic> --role lead|worker` builds the name: the role's prefix when
+  the topic lacks it, lowercase, cut to 32 characters. It sets the labels `role=<role>` and `name=<name>`
+  on `$HC_TERMINAL_ID` with `hc label`, then renames the tab that holds it with `nameTab`
+  (`packages/dw-sdlc/src/worker/tabs.ts`), and answers `{ details: { name, previous, renamed }, next }`,
+  with `renamed` false when herdr already holds the name. `dw-sdlc session ls` reads `hc ls --json` once for every live
   terminal and once for each role label, since `hc ls` prints no labels. The section Naming the Lead of
   `sdlc-delegate` calls `session name`; delegate names only on the dev's word and keeps a name the
   session already holds.
