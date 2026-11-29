@@ -12,7 +12,7 @@ import { type NextStep, stepsEnding } from "../next-step.ts"
 import { parseReferences, REFERENCES_FILE, type Reference } from "../references-key.ts"
 import { type Step, stepLines } from "../setup-writer.ts"
 import { shellLine } from "../shell-line.ts"
-import { ROUTER, setup, source } from "./references-setup.ts"
+import { ROUTER, ROUTER_LINK, setup, source } from "./references-setup.ts"
 import { failedLine, heldMessage, type Synced, syncUnderLock } from "./references-sync.ts"
 
 export const summary = "land one Reference: its entry, the Router's table and its clone"
@@ -111,6 +111,13 @@ function validate(root: string, raw: unknown): { entry: Reference; references: R
   if (entry === undefined) {
     throw new Error("the parser returned no entry")
   }
+  const path = join(root, REFERENCES_FILE)
+  if (existsSync(path) && appendItem(readFileSync(path, "utf8"), "references", written(entry)) === undefined) {
+    throw new CannotRun(
+      `${REFERENCES_FILE}: cannot find its references list`,
+      "fix it by hand, then call again; nothing was written"
+    )
+  }
   return { entry, references: parsed.references }
 }
 
@@ -147,7 +154,7 @@ function rootPointsAtRouter(root: string): boolean {
   if (file === undefined) {
     return false
   }
-  const routers = [ROUTER, ROUTER.replace("AGENTS.md", "CLAUDE.md")]
+  const routers = [ROUTER, ROUTER_LINK]
   return readFileSync(join(root, file), "utf8")
     .split("\n")
     .some((line) => routers.some((router) => line.includes(router)))
@@ -181,6 +188,7 @@ export async function run(argv: string[]): Promise<number> {
   const files = land(root, entry)
   const synced = await syncEntry(root, entry)
 
+  const landed = "line" in synced
   const changed = files.filter((step) => step.outcome === "wrote").map((step) => step.file)
   const next: NextStep[] = []
   if (!rootPointsAtRouter(root)) {
@@ -189,27 +197,27 @@ export async function run(argv: string[]): Promise<number> {
       do: "propose a row for the root agent instructions from details.whens; write it after a yes"
     })
   }
-  if ("line" in synced) {
+  if (landed) {
     next.push({ by: "dev", run: shellLine(["git", "add", ...changed]) })
   }
-  const last = "line" in synced ? synced.line : failedLine(synced)
+  const last = landed ? synced.line : failedLine(synced)
 
   if (cli.json) {
     const document = {
       dir: entry.dir,
-      synced: "line" in synced,
-      ...("reason" in synced ? { reason: synced.reason } : {}),
+      synced: landed,
+      ...(landed ? {} : { reason: synced.reason }),
       details: {
         entry: written(entry),
         files,
-        ...("line" in synced ? { sync: synced.line } : {}),
+        ...(landed ? { sync: synced.line } : {}),
         changed,
         whens: references.map((reference) => reference.when)
       },
       next
     }
     process.stdout.write(`${JSON.stringify(document, null, 2)}\n`)
-    if ("reason" in synced) {
+    if (!landed) {
       console.error(last)
     }
   } else {
@@ -217,11 +225,11 @@ export async function run(argv: string[]): Promise<number> {
       console.log(line)
     }
     const ending = `${last}${stepsEnding(next)}`
-    if ("line" in synced) {
+    if (landed) {
       console.log(ending)
     } else {
       console.error(ending)
     }
   }
-  return "line" in synced ? 0 : 1
+  return landed ? 0 : 1
 }

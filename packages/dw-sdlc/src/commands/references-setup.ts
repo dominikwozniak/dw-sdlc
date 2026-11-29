@@ -22,7 +22,7 @@ import { type Change, type Step, stepLines, Writer } from "../setup-writer.ts"
 
 export const ROUTER = "references/AGENTS.md"
 /** A symlink to the Router, so Claude Code loads it. */
-const ROUTER_LINK = "references/CLAUDE.md"
+export const ROUTER_LINK = "references/CLAUDE.md"
 const SETTINGS = ".claude/settings.json"
 const IGNORE = ".gitignore"
 const TEMPLATE = join(import.meta.dirname, "..", "..", "templates", "router.md")
