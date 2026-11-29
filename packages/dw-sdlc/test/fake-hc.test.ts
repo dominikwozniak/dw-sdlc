@@ -1,5 +1,6 @@
 // The fake hc and herdr-app the Worker commands' tests put first on PATH: replies served in order or
-// repeated, a call past the last reply or with no scenario failing loudly, every call logged per tool.
+// repeated, a call past the last reply or with no scenario failing loudly, every call logged per tool, and
+// the labels an `hc label` sets or removes reported by a later `hc get` of that terminal.
 
 import assert from "node:assert/strict"
 import { existsSync } from "node:fs"
@@ -7,7 +8,7 @@ import { join } from "node:path"
 import { describe, it } from "node:test"
 
 import { runCommand, scratch } from "./harness.ts"
-import { fakeHerdr } from "./hc-harness.ts"
+import { fakeHerdr, terminal } from "./hc-harness.ts"
 
 describe("the fake hc", () => {
   it("serves a list in order, repeats a lone reply, prefers a two-word key, and logs each call per tool", () => {
@@ -47,5 +48,22 @@ describe("the fake hc", () => {
     const failed = runCommand("hc", ["kill", "t2"], cwd, herdr.env)
     assert.equal(failed.status, 99)
     assert.match(failed.stderr, /fake hc: false failed/)
+  })
+
+  it("reports the labels hc label set or removed in a later hc get of that terminal, and of no other", () => {
+    const herdr = fakeHerdr({
+      hc: {
+        get: terminal("t0", { labels: { role: "worker", "dw-sdlc.verdict": "done" } }),
+        label: [{}, { exit: 1, stderr: "refused\n" }]
+      }
+    })
+    const cwd = scratch("fake-hc-labels")
+    const labels = (address: string): unknown =>
+      (JSON.parse(runCommand("hc", ["get", address, "--json"], cwd, herdr.env).stdout) as { labels: unknown }).labels
+    assert.equal(runCommand("hc", ["label", "t2", "dw-sdlc.verdict=", "dw-sdlc.ticket=#9"], cwd, herdr.env).status, 0)
+    assert.deepEqual(labels("t2"), { role: "worker", "dw-sdlc.ticket": "#9" })
+    assert.deepEqual(labels("t3"), { role: "worker", "dw-sdlc.verdict": "done" })
+    assert.equal(runCommand("hc", ["label", "t2", "role="], cwd, herdr.env).status, 1)
+    assert.deepEqual(labels("t2"), { role: "worker", "dw-sdlc.ticket": "#9" }, "a refused label changes nothing")
   })
 })

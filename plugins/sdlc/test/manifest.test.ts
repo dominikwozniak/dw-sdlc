@@ -21,7 +21,9 @@ const WIRED: Wiring[] = [
   { event: "PreToolUse", matcher: "Read|Edit|Write|MultiEdit|NotebookEdit|Grep", script: "block-env-access.sh" },
   { event: "SessionStart", matcher: "startup|resume|clear|compact|fork", script: "session-start.sh" },
   { event: "SessionStart", matcher: "startup", script: "references-sync.sh" },
-  { event: "PostToolUse", matcher: "Write", script: "large-file-guard.sh" }
+  { event: "PostToolUse", matcher: "Write", script: "large-file-guard.sh" },
+  // UserPromptSubmit takes no matcher: it runs on every message.
+  { event: "UserPromptSubmit", matcher: "", script: "worker-resume.sh" }
 ]
 /** The guards the dispatcher spawns for a Bash call, beside the one the manifest wires for the file tools. */
 const DISPATCHED = [
@@ -77,12 +79,14 @@ function wiring(manifest: unknown): Wiring[] {
   for (const [event, groups] of Object.entries(manifest.hooks)) {
     assert.ok(Array.isArray(groups), `${event} holds a list`)
     for (const group of groups) {
-      assert.ok(isObject(group) && typeof group.matcher === "string" && Array.isArray(group.hooks))
+      assert.ok(isObject(group) && Array.isArray(group.hooks))
+      const matcher = group.matcher ?? ""
+      assert.ok(typeof matcher === "string", `${event} has a matcher of text, or none`)
       for (const hook of group.hooks) {
         assert.ok(isObject(hook) && hook.type === "command" && typeof hook.command === "string")
         const script = /^"\$\{CLAUDE_PLUGIN_ROOT\}\/hooks\/([\w-]+\.sh)"$/.exec(hook.command)?.[1]
         assert.ok(script !== undefined, `${hook.command} runs a script under hooks/`)
-        rows.push({ event, matcher: group.matcher, script })
+        rows.push({ event, matcher, script })
       }
     }
   }

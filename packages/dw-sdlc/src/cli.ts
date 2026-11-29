@@ -22,6 +22,7 @@ import * as setup from "./commands/setup.ts"
 import * as sweep from "./commands/sweep.ts"
 import * as workerLs from "./commands/worker-ls.ts"
 import * as workerReport from "./commands/worker-report.ts"
+import * as workerResume from "./commands/worker-resume.ts"
 import * as workerStart from "./commands/worker-start.ts"
 
 /** `run` takes the arguments after the subcommand's name and returns the exit code, or throws `CannotRun`. */
@@ -45,6 +46,7 @@ const COMMANDS = new Map<string, Command>([
   ["worker start", workerStart],
   ["worker ls", workerLs],
   ["worker report", workerReport],
+  ["worker resume", workerResume],
   ["lead start", leadStart],
   ["session name", sessionName],
   ["session ls", sessionLs]

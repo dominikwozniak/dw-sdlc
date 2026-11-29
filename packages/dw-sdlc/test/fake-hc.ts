@@ -1,9 +1,9 @@
-// A stand-in for `hc` and for `herdr-app` on a test's PATH, run as `fake-hc.ts <dir> <tool> <args...>`: it
-// appends the args to `<dir>/<tool>.jsonl` and answers from the tool's table in `<dir>/scenario.json`.
-// A call is answered by its first two words, else by its first; a list of replies is served in order.
+// A stand-in for `hc` and `herdr-app` on a test's PATH, run as `fake-hc.ts <dir> <tool> <args...>`: it logs
+// the args to `<dir>/<tool>.jsonl` and answers from `<dir>/scenario.json` by a call's first two words, else
+// its first, a list served in order. An `hc label` that exits 0 shows in later `hc get`s of that terminal.
 
 import { spawnSync } from "node:child_process"
-import { appendFileSync, existsSync, readFileSync } from "node:fs"
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 
 import type { Reply, Scenario } from "./hc-harness.ts"
@@ -51,6 +51,35 @@ if (reply.run !== undefined) {
       stderr: `fake ${tool}: ${reply.run.join(" ")} failed: ${ran.stderr}${ran.error?.message ?? ""}\n`
     }
   }
+}
+
+/** The labels each `hc label` set on a terminal, by address: a value, or null for one it removed. */
+type Changed = Record<string, Record<string, string | null>>
+
+const LABELS = join(dir, "labels.json")
+const changed = (existsSync(LABELS) ? JSON.parse(readFileSync(LABELS, "utf8")) : {}) as Changed
+const [verb, address = ""] = args
+if (tool === "hc" && verb === "label" && (reply.exit ?? 0) === 0) {
+  const set = { ...changed[address] }
+  for (const pair of args.slice(2)) {
+    const at = pair.indexOf("=")
+    set[pair.slice(0, at)] = pair.slice(at + 1) || null
+  }
+  changed[address] = set
+  writeFileSync(LABELS, JSON.stringify(changed))
+}
+const kept = changed[address]
+if (tool === "hc" && verb === "get" && kept !== undefined && reply.stdout !== undefined) {
+  const shown = JSON.parse(reply.stdout) as { labels?: Record<string, string> }
+  const labels: Record<string, string> = { ...shown.labels }
+  for (const [label, value] of Object.entries(kept)) {
+    if (value === null) {
+      delete labels[label]
+    } else {
+      labels[label] = value
+    }
+  }
+  reply = { ...reply, stdout: JSON.stringify({ ...shown, labels }) }
 }
 process.stdout.write(reply.stdout ?? "")
 process.stderr.write(reply.stderr ?? "")

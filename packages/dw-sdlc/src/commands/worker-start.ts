@@ -8,7 +8,7 @@ import { resolve } from "node:path"
 import { repositoryRoot, resolveConfig, WORKER_EFFORTS } from "../agentic-config.ts"
 import { CannotRun, messageOf, readArgs, usageError } from "../cannot-run.ts"
 import type { NextStep } from "../next-step.ts"
-import { isLive, readTerminal, wholeNumber, type Worker, workersOf } from "../worker/herdr.ts"
+import { hasEnded, isLive, readTerminal, wholeNumber, type Worker, workersOf } from "../worker/herdr.ts"
 import { launch, NAME, startingCaller, TAB_WAIT, undelivered } from "../worker/launch.ts"
 import { freshenOrigin } from "../worker/origin.ts"
 
@@ -47,7 +47,8 @@ fetch fails the command starts no Worker and exits 2.
 It refuses outside herdr ($HC_TERMINAL_ID unset), in a Worker (the caller's terminal carries the label
 role=worker), in a linked worktree, and when the Lead already has three Workers in flight. A Worker is in
 flight while its terminal is live and its label dw-sdlc.verdict, which worker report sets, reads neither
-done nor park; one that reported its end and waits for the Sweep is not counted. --max-workers <n> raises
+done nor park; one that reported its end and waits for the Sweep is not counted, and one a message resumed
+since, which clears that label (dw-sdlc worker resume), is counted again. --max-workers <n> raises
 the three, only on the dev's word. Each refusal is exit 2 with a remedy. The name is 1-32 of a-z, 0-9, - and
 _; it names the worktree too.
 
@@ -64,8 +65,6 @@ const DEFAULT_MAX_WORKERS = 3
 const DEFAULT_WAIT = 30
 /** The label that says which ticket a Worker carries. */
 const TICKET_LABEL = "dw-sdlc.ticket"
-/** The verdicts of a Recap that end a Worker, as the Sweep reads them. */
-const ENDED = new Set(["done", "park"])
 /** The Brief's last `Model and effort: `<model>`, `<effort>`: <reason>` line. */
 const MODEL_LINE = /^Model and effort:\s*`([^`\n]*)`\s*,\s*`([^`\n]*)`/gm
 
@@ -195,7 +194,7 @@ function modelOf(
 function inFlight(live: Worker[]): number {
   return live.filter((worker) => {
     const reading = readTerminal(worker.address)
-    return !("gone" in reading) && !ENDED.has(reading.verdict ?? "")
+    return !("gone" in reading) && !hasEnded(reading.verdict)
   }).length
 }
 

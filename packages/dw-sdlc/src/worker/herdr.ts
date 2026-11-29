@@ -23,6 +23,17 @@ const FINISHED = 11
 /** The label `worker report` sets on a Worker's own terminal: the first word of the Recap it delivered. */
 export const VERDICT_LABEL = "dw-sdlc.verdict"
 
+/**
+ * The verdicts that end a Worker: the Sweep may stop it and `worker start` no longer counts it. A turn ends
+ * on every round of a grilling and at each wait, so only a Recap of done or park says the work has ended.
+ */
+const ENDED_VERDICTS: ReadonlySet<string> = new Set(["done", "park"])
+
+/** Whether a Worker whose verdict label reads `verdict` has ended; one with no label has not. */
+export function hasEnded(verdict: string | undefined): boolean {
+  return verdict !== undefined && ENDED_VERDICTS.has(verdict)
+}
+
 /** A terminal as `hc ls --json` lists it. */
 export type Listed = {
   address: string

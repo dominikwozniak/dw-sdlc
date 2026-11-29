@@ -1,6 +1,6 @@
-// The herdr module's second adapter: a fake `hc` and a fake `herdr-app` first on PATH, answering from a
-// scenario and logging every call, as the fake `gh` of the Ship script does, for the bin spawned or for the
-// module called in this process; and the builders for the JSON herdr prints.
+// The herdr module's second adapter: a fake `hc` and `herdr-app` first on PATH, answering from a scenario and
+// logging every call, as the Ship script's fake `gh` does, for the bin spawned or the module called in this
+// process, `hc label` showing in later `hc get`s; and the builders for the JSON herdr prints.
 
 import { chmodSync, existsSync, readFileSync } from "node:fs"
 import { delimiter, join } from "node:path"

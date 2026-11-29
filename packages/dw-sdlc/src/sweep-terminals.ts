@@ -7,6 +7,7 @@ import { CannotRun } from "./cannot-run.ts"
 import { shellLine } from "./shell-line.ts"
 import { worktreesOf } from "./sweep-trees.ts"
 import {
+  hasEnded,
   isLive,
   listTerminals,
   readTerminal,
@@ -43,9 +44,6 @@ const AT_WORK: Record<string, string> = {
   blocked: "blocked, waiting for the dev",
   unknown: "yet to report"
 }
-
-/** The verdicts of a Recap that end a Worker; a turn ends on every round of a grilling and at each wait. */
-const ENDED = new Set(["done", "park"])
 
 /** The address of the terminal the Sweep runs in, or undefined outside herdr. */
 export function sweepingTerminal(): string | undefined {
@@ -161,7 +159,7 @@ export function atWork({ status, verdict }: Located): string | undefined {
   if (working !== undefined) {
     return working
   }
-  return verdict !== undefined && ENDED.has(verdict) ? undefined : `${status}, its end not reported`
+  return hasEnded(verdict) ? undefined : `${status}, its end not reported`
 }
 
 /** What the terminals in a worktree keep it for, or null when only Workers that reported their end are in it. */
