@@ -16,10 +16,11 @@ describe("the worker commands' usage", () => {
       run.stdout,
       /^ {2}worker resume {2,}clear this Worker's done or park verdict as a message resumes it$/m
     )
+    assert.match(run.stdout, /^ {2}worker line {2,}build the line that starts a Worker on a Brief in a new terminal$/m)
   })
 
   it("prints each command's options outside herdr", () => {
-    for (const command of ["start", "ls", "report", "resume"]) {
+    for (const command of ["start", "line", "ls", "report", "resume"]) {
       const run = runBin(["worker", command, "--help"], repo(), { HC_TERMINAL_ID: "" })
       assert.equal(run.status, 0, `${command}: ${run.stderr}`)
       assert.match(run.stdout, new RegExp(`^Usage: dw-sdlc worker ${command}`))
