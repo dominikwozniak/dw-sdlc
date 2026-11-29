@@ -20,6 +20,16 @@ const BLOCKED = 9
 /** `hc kill`'s exit when the terminal finished before the stop. */
 const FINISHED = 11
 
+/** The most Workers in flight at once, until the dev says more. */
+export const DEFAULT_MAX_WORKERS = 3
+
+/** The label `worker start --ticket` sets on a Worker's terminal: the ticket it carries, `#12` or a file's path. */
+export const TICKET_LABEL = "dw-sdlc.ticket"
+/** The label of the Lead's terminal that holds its Delegation's tickets, as `worker plan` writes them. */
+export const TICKETS_LABEL = "dw-sdlc.tickets"
+/** The label of the Lead's terminal that holds the dev's limit of Workers in flight. */
+export const MAX_WORKERS_LABEL = "dw-sdlc.max-workers"
+
 /** The label `worker report` sets on a Worker's own terminal: the first word of the Recap it delivered. */
 export const VERDICT_LABEL = "dw-sdlc.verdict"
 
@@ -71,6 +81,8 @@ export type Reading = {
   pid: number | undefined
   /** Its `dw-sdlc.verdict` label: the verdict of the Recap its Worker last delivered. */
   verdict: string | undefined
+  /** Every label it carries that holds a string. */
+  labels: Record<string, string>
 }
 
 /** What one call answered: its JSON object, or why there is none. */
@@ -139,7 +151,12 @@ function readingOf({ name, state, status, labels, first_message: first, foregrou
       isObject(first) && typeof first.sent === "boolean" ? { sent: first.sent, reason: word(first.reason) } : undefined,
     folder: word(program.cwd),
     pid: typeof program.pid === "number" ? program.pid : undefined,
-    verdict: isObject(labels) ? word(labels[VERDICT_LABEL]) : undefined
+    verdict: isObject(labels) ? word(labels[VERDICT_LABEL]) : undefined,
+    labels: isObject(labels)
+      ? Object.fromEntries(
+          Object.entries(labels).filter((entry): entry is [string, string] => typeof entry[1] === "string")
+        )
+      : {}
   }
 }
 
