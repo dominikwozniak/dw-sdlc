@@ -72,7 +72,8 @@ Then, by `status`:
 
 - `act`: call the plan again. When the last step was that call, its answer is the next one.
 - `wait`: tell the dev in a few lines what the steps showed, then end your turn. A Worker's report, a note
-  from herdr or the dev's words wakes you, and the next call answers it.
+  from herdr or the dev's words wakes you, and the next call answers it. A Worker at a wait runs the wait
+  itself and wakes itself: its wait line gets no step.
 - `park`, `done`: stop.
 
 After a `worker start` that exits other than 0, start nothing more: the same fault would reach every
@@ -120,9 +121,8 @@ The dev's own words come with these: answer them in plain text, then end your tu
 - Never answer a Worker's question that lies outside its Brief: the decision is the dev's.
 - The dev may answer a Worker in its own terminal. Its next Recap says what the dev decided; take that as
   the dev's word.
-- `hc wait` only for a short, bounded wait on the dev's word, never past `--timeout 180`. A Worker that
-  waits, on CI or anything else, runs the wait itself and wakes itself; its wait line asks nothing of you.
-  Never poll `gh` in a loop; one read to check a claim is fine.
+- `hc wait` only for a short, bounded wait on the dev's word, never past `--timeout 180`. Never poll `gh`
+  in a loop; one read to check a claim is fine.
 - Never `hc send --force` and never press keys in a Worker's terminal: typing into a blocked one answers
   its dialog.
 - Never remove a Worker's terminal or worktree yourself, by `hc kill`, `hc rm` or a worktree removal. The
@@ -140,7 +140,7 @@ Once every Worker has reported its end, the Recap carries the Sweep follow-up th
 The dev's "go" runs `/sdlc-sweep`, which stops and removes the terminals of this Lead's Workers whose
 `dw-sdlc.verdict` label reads `done` or `park`, the label `worker report` sets with a Recap, and clears
 their worktrees, which lets the Lead close. A Worker still working or blocked stays, and so does one whose
-turn ended with no Recap, as at a wait, and a finished Worker whose worktree the Sweep keeps, such as one
+last report was a wait line or that sent none, and a finished Worker whose worktree the Sweep keeps, such as one
 with uncommitted files. After the Sweep, report what it kept, and name each Worker that stays under
 Waiting on.
 
