@@ -525,12 +525,8 @@
       "id": "distribution.sessions-plugin",
       "name": "sdlc-sessions plugin",
       "group": "distribution",
-      "summary": "The session helpers' manifest, README and package link; it depends on sdlc, on a version of its own.",
-      "code": [
-        "plugins/sdlc-sessions/.claude-plugin/plugin.json",
-        "plugins/sdlc-sessions/README.md",
-        "plugins/sdlc-sessions/dw-sdlc"
-      ],
+      "summary": "The session helpers' manifest and README; it runs the CLI of sdlc, depends on it, and has a version of its own.",
+      "code": ["plugins/sdlc-sessions/.claude-plugin/plugin.json", "plugins/sdlc-sessions/README.md"],
       "docs": [
         "plugins/sdlc-sessions/README.md#install",
         "docs/contributing/releasing.md#releasing-the-plugin",

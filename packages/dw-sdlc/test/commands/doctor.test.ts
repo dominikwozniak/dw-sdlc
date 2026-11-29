@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { chmodSync, mkdirSync, symlinkSync } from "node:fs"
 import { join } from "node:path"
 import { describe, it } from "node:test"
 
@@ -18,6 +19,10 @@ type Fake = {
   commands?: Record<string, { status?: number; stdout?: string }>
   files?: Record<string, string>
   shell?: Record<string, string>
+  /** The real path a command resolves to on PATH; a command not listed is not on it. */
+  which?: Record<string, string>
+  /** The paths that exist, each by its real path; a path not listed is absent. */
+  real?: Record<string, string>
 }
 
 /** A probe answering from canned data: a command not listed fails, a file not listed is absent. */
@@ -33,6 +38,12 @@ function fake(data: Fake): Probe {
     },
     read(path) {
       return data.files?.[path]
+    },
+    which(command) {
+      return data.which?.[command]
+    },
+    real(path) {
+      return data.real?.[path]
     },
     shell(script) {
       return data.shell?.[script] ?? ""
@@ -55,7 +66,6 @@ const SESSIONS_ENTRY = {
   enabled: true,
   installPath: "/cache/sdlc-sessions/0.3.0"
 }
-const SESSIONS_COPY = "/src/dw-sdlc/plugins/sdlc-sessions/dw-sdlc/package.json"
 
 const HEALTHY: Fake = {
   commands: {
@@ -80,7 +90,6 @@ const HEALTHY: Fake = {
     [`${HOME}/.claude/settings.json`]: "{}",
     "/src/dw-sdlc/plugins/sdlc/hooks/rtk-rewrite.sh": "#!/bin/bash\n",
     "/src/dw-sdlc/plugins/sdlc/dw-sdlc/package.json": JSON.stringify({ name: "dw-sdlc", version: "0.2.0" }),
-    [SESSIONS_COPY]: JSON.stringify({ name: "dw-sdlc", version: "0.2.0" }),
     [`${ROOT}/package.json`]: JSON.stringify({ devDependencies: { "dw-sdlc": "0.2.0" } }),
     [`${HOME}/.claude/plugins/known_marketplaces.json`]: JSON.stringify({
       "dw-sdlc": { source: { source: "directory", path: "/src/dw-sdlc" }, installLocation: "/src/dw-sdlc" }
@@ -93,7 +102,9 @@ const HEALTHY: Fake = {
     "command -v npm": "/home/t/.safe-chain/shims/npm",
     "command -v pnpm": "/usr/bin/pnpm",
     "command -v hc": "/home/t/.local/bin/hc"
-  }
+  },
+  which: { "dw-sdlc": "/src/dw-sdlc/plugins/sdlc/bin/dw-sdlc" },
+  real: { "/src/dw-sdlc/plugins/sdlc/bin/dw-sdlc": "/src/dw-sdlc/plugins/sdlc/bin/dw-sdlc" }
 }
 
 function withCommand(base: Fake, key: string, value: { status?: number; stdout?: string } | undefined): Fake {
@@ -134,6 +145,10 @@ function listing(...entries: object[]): Fake {
   return withCommand(HEALTHY, "claude plugin list --json", { stdout: JSON.stringify(entries) })
 }
 
+function binLine(machine: Fake): Check {
+  return line(diagnose({ root: ROOT, home: HOME, probe: fake(machine), config: CONFIG }), "bin")
+}
+
 function hc(machine: Fake): Check {
   return line(diagnose({ root: ROOT, home: HOME, probe: fake(machine), config: CONFIG }), "hc")
 }
@@ -151,7 +166,19 @@ describe("diagnose", () => {
     const checks = diagnose({ root: ROOT, home: HOME, probe: fake(HEALTHY), config: CONFIG })
     assert.deepEqual(
       checks.map((check) => check.name),
-      ["jq", "plugin", "package", "sessions", "hc", "rtk", "safe chain", "pnpm release age", "commit signing", "config"]
+      [
+        "jq",
+        "plugin",
+        "package",
+        "bin",
+        "sessions",
+        "hc",
+        "rtk",
+        "safe chain",
+        "pnpm release age",
+        "commit signing",
+        "config"
+      ]
     )
     assert.deepEqual(new Set(checks.map((check) => check.level)), new Set(["PASS"]))
     assert.match(line(checks, "jq").detail, /jq-1\.8\.2/)
@@ -236,10 +263,10 @@ describe("diagnose", () => {
   })
 
   describe("sessions", () => {
-    it("passes with its version and its copy of the package", () => {
+    it("passes with its version", () => {
       const check = sessions(HEALTHY)
       assert.equal(check.level, "PASS")
-      assert.equal(check.detail, "0.3.0 enabled, on dw-sdlc 0.2.0")
+      assert.equal(check.detail, "0.3.0 enabled")
     })
 
     it("is INFO when absent, or when claude plugin list does not answer: a machine may go without it", () => {
@@ -260,41 +287,36 @@ describe("diagnose", () => {
       assert.equal(check.detail, "0.3.0 installed but disabled. claude plugin enable sdlc-sessions@dw-sdlc")
     })
 
-    it("warns when it carries no copy of the package", () => {
-      const check = sessions(withFile(HEALTHY, SESSIONS_COPY, undefined))
+    it("reports no drift: the one copy of the package is the one sdlc runs", () => {
+      const check = sessions(HEALTHY)
+      assert.equal(check.level, "PASS")
+      assert.doesNotMatch(check.detail, /drift|dw-sdlc/)
+    })
+  })
+
+  describe("bin", () => {
+    const PLUGIN_BIN = "/src/dw-sdlc/plugins/sdlc/bin/dw-sdlc"
+
+    it("passes when the plugin's bin comes first on PATH", () => {
+      const check = binLine(HEALTHY)
+      assert.equal(check.level, "PASS")
+      assert.equal(check.detail, `${PLUGIN_BIN} comes first on PATH`)
+    })
+
+    it("warns, with its remedy, when another dw-sdlc comes first", () => {
+      const check = binLine({ ...HEALTHY, which: { "dw-sdlc": "/usr/local/bin/dw-sdlc" } })
       assert.equal(check.level, "WARN")
-      assert.match(check.detail, /carries no dw-sdlc: an install from GitHub needs packages in its --sparse set/)
+      assert.match(check.detail, /^\/usr\/local\/bin\/dw-sdlc comes first on PATH, not the plugin's /)
+      assert.match(check.detail, /Remove the global one, or update it to the plugin's version$/)
     })
 
-    it("names the drift of its copy and the plugin that is behind", () => {
-      const behind = sessions(withFile(HEALTHY, SESSIONS_COPY, JSON.stringify({ version: "0.1.0" })))
-      assert.equal(behind.level, "WARN")
-      assert.equal(
-        behind.detail,
-        "drift: sdlc-sessions runs dw-sdlc 0.1.0 and sdlc runs 0.2.0. claude plugin update sdlc-sessions@dw-sdlc"
-      )
-      const ahead = sessions(withFile(HEALTHY, SESSIONS_COPY, JSON.stringify({ version: "0.3.0" })))
-      assert.equal(
-        ahead.detail,
-        "drift: sdlc-sessions runs dw-sdlc 0.3.0 and sdlc runs 0.2.0. claude plugin update sdlc@dw-sdlc"
-      )
-    })
-
-    it("reads a snapshot install at its installPath", () => {
-      const fromGit = withFile(
-        withFile(
-          withFile(
-            HEALTHY,
-            `${HOME}/.claude/plugins/known_marketplaces.json`,
-            JSON.stringify({ "dw-sdlc": { source: { source: "github", repo: "dominikwozniak/dw-sdlc" } } })
-          ),
-          "/cache/sdlc/0.1.0/dw-sdlc/package.json",
-          JSON.stringify({ version: "0.2.0" })
-        ),
-        "/cache/sdlc-sessions/0.3.0/dw-sdlc/package.json",
-        JSON.stringify({ version: "0.2.0" })
-      )
-      assert.equal(sessions(fromGit).level, "PASS")
+    it("is INFO with no dw-sdlc on PATH or no sdlc plugin running, and warns on a plugin without bin/", () => {
+      assert.equal(binLine({ ...HEALTHY, which: {} }).level, "INFO")
+      const unlisted = withFile(listing(), `${HOME}/.claude/plugins/known_marketplaces.json`, undefined)
+      assert.equal(binLine(unlisted).level, "INFO")
+      const old = binLine({ ...HEALTHY, real: {} })
+      assert.equal(old.level, "WARN")
+      assert.match(old.detail, /ships no bin\/dw-sdlc\. claude plugin update sdlc@dw-sdlc$/)
     })
   })
 
@@ -630,6 +652,20 @@ describe("render", () => {
 // The real probes, kept fast and machine-independent: no claude, rtk or pnpm on PATH, a plain login shell.
 const BARE_MACHINE = { PATH: "/usr/bin:/bin", SHELL: "/bin/sh" }
 
+/** A home whose marketplace runs the plugin live from this checkout, so its bin/ is the one held against. */
+function homeRunningThisCheckout(): string {
+  const home = scratch("home")
+  writeJson(join(home, ".claude", "plugins", "known_marketplaces.json"), {
+    "dw-sdlc": { source: { source: "directory", path: REPO_ROOT } }
+  })
+  return home
+}
+
+function doctorOn(path: string): ReturnType<typeof runBin> {
+  const args = ["doctor", "--root", scratch("doctor-bare"), "--home", homeRunningThisCheckout()]
+  return runBin(args, REPO_ROOT, { ...BARE_MACHINE, PATH: path })
+}
+
 describe("the doctor command", () => {
   it("--root inside a repository diagnoses the repository's top level", () => {
     const root = initRepo(scratch("doctor"))
@@ -647,6 +683,28 @@ describe("the doctor command", () => {
     const verdict = runBin(["doctor", "--root", root, "--home", scratch("home")], REPO_ROOT, BARE_MACHINE)
     assert.match(verdict.stdout, /^PASS {2}config {12}commit conventional, footprint github$/m)
     assert.doesNotMatch(verdict.stdout, /^FAIL {2}config/m)
+  })
+
+  describe("the bin line, with a dw-sdlc spawned ahead on PATH", () => {
+    const pluginBin = join(REPO_ROOT, "plugins", "sdlc", "bin")
+
+    it("warns with the remedy when another dw-sdlc comes first, and never fails", () => {
+      const global = scratch("global-bin")
+      write(join(global, "dw-sdlc"), "#!/bin/sh\n")
+      chmodSync(join(global, "dw-sdlc"), 0o755)
+      const verdict = doctorOn(`${global}:${pluginBin}:/usr/bin:/bin`)
+      assert.match(verdict.stdout, new RegExp(`^WARN {2}bin {15}${global}/dw-sdlc comes first on PATH`, "m"))
+      assert.match(verdict.stdout, /Remove the global one, or update it to the plugin's version$/m)
+      assert.doesNotMatch(verdict.stdout, /^FAIL {2}bin/m)
+    })
+
+    it("passes when the plugin's own comes first, behind a link too", () => {
+      assert.match(doctorOn(`${pluginBin}:/usr/bin:/bin`).stdout, /^PASS {2}bin /m)
+      const linked = scratch("linked-bin")
+      mkdirSync(linked, { recursive: true })
+      symlinkSync(join(pluginBin, "dw-sdlc"), join(linked, "dw-sdlc"))
+      assert.match(doctorOn(`${linked}:/usr/bin:/bin`).stdout, /^PASS {2}bin /m)
+    })
   })
 
   it("--root outside any repository judges no config", () => {

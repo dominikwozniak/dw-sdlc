@@ -1,5 +1,5 @@
 // The doctor's lines on the plugins: `sdlc` installed and enabled, the package it links against the one the
-// repository pins, and the optional `sdlc-sessions` with its own copy of the package.
+// repository pins, the `dw-sdlc` that comes first on PATH, and the optional `sdlc-sessions`.
 
 import { join } from "node:path"
 
@@ -11,7 +11,7 @@ import { EXACT_VERSION, parseCatalog, parsePins } from "./pins.ts"
 const MARKETPLACE = "dw-sdlc"
 const PLUGIN = "sdlc"
 const PLUGIN_ID = `${PLUGIN}@${MARKETPLACE}`
-/** The plugin of the session helpers: optional, and it links a copy of the package of its own. */
+/** The plugin of the session helpers: optional, and it runs the CLI of `sdlc`. */
 const SESSIONS = "sdlc-sessions"
 const SESSIONS_ID = `${SESSIONS}@${MARKETPLACE}`
 const PACKAGE = "dw-sdlc"
@@ -51,13 +51,13 @@ function listedPlugins(probe: Probe): Record<string, unknown>[] | undefined {
   return Array.isArray(list) ? list.filter(isObject) : undefined
 }
 
-/** The directory `plugin` runs from on this machine: the checkout of a directory marketplace, else the installed snapshot. */
-export function runningPluginRoot(probe: Probe, claude: string, plugin: string = PLUGIN): string | undefined {
+/** The directory the `sdlc` plugin runs from on this machine: the checkout of a directory marketplace, else the installed snapshot. */
+export function runningPluginRoot(probe: Probe, claude: string): string | undefined {
   const checkout = liveCheckout(probe, claude)
   if (checkout !== undefined) {
-    return join(checkout, "plugins", plugin)
+    return join(checkout, "plugins", PLUGIN)
   }
-  const entry = listedPlugins(probe)?.find((item) => item.id === `${plugin}@${MARKETPLACE}`)
+  const entry = listedPlugins(probe)?.find((item) => item.id === PLUGIN_ID)
   return entry !== undefined && typeof entry.installPath === "string" ? entry.installPath : undefined
 }
 
@@ -148,10 +148,44 @@ export function sessionsEnabled(probe: Probe): boolean {
 }
 
 /**
- * `sdlc-sessions`, which a machine may go without, so it never fails. Its copy of the package against
- * the sdlc plugin's copy: the `package` line holds that one to the repository's pin.
+ * The `dw-sdlc` that a bare command runs, against the one in the `sdlc` plugin's `bin/`: Claude Code adds
+ * that directory after the user's own PATH, so a global install ahead of it wins. It never fails.
  */
-export function checkSessions(probe: Probe, claude: string): Check {
+export function checkBin(probe: Probe, claude: string): Check {
+  const name = "bin"
+  const plugin = runningPluginRoot(probe, claude)
+  if (plugin === undefined) {
+    return { name, level: "INFO", detail: `no ${PLUGIN_ID} runs here to hold the dw-sdlc on PATH against` }
+  }
+  const shipped = join(plugin, "bin", PACKAGE)
+  const expected = probe.real(shipped)
+  if (expected === undefined) {
+    return {
+      name,
+      level: "WARN",
+      detail: `the plugin at ${plugin} ships no bin/${PACKAGE}. claude plugin update ${PLUGIN_ID}`
+    }
+  }
+  const first = probe.which(PACKAGE)
+  if (first === undefined) {
+    return {
+      name,
+      level: "INFO",
+      detail: `no ${PACKAGE} on this PATH; Claude Code adds the plugin's ${shipped} to its Bash tool`
+    }
+  }
+  if (first !== expected) {
+    return {
+      name,
+      level: "WARN",
+      detail: `${first} comes first on PATH, not the plugin's ${shipped}, so a skill runs other code than the plugin ships. Remove the global one, or update it to the plugin's version`
+    }
+  }
+  return { name, level: "PASS", detail: `${shipped} comes first on PATH` }
+}
+
+/** `sdlc-sessions`, which a machine may go without, so it never fails: whether it is installed and enabled. */
+export function checkSessions(probe: Probe): Check {
   const name = "sessions"
   const list = listedPlugins(probe)
   const entry = list?.find((item) => item.id === SESSIONS_ID)
@@ -166,26 +200,7 @@ export function checkSessions(probe: Probe, claude: string): Check {
   if (entry.enabled !== true) {
     return { name, level: "WARN", detail: `${version} installed but disabled. claude plugin enable ${SESSIONS_ID}` }
   }
-  const root = runningPluginRoot(probe, claude, SESSIONS)
-  const copy = root === undefined ? undefined : manifestVersion(probe, join(root, PACKAGE))
-  if (copy === undefined) {
-    return {
-      name,
-      level: "WARN",
-      detail: `${version} carries no ${PACKAGE}: an install from GitHub needs packages in its --sparse set`
-    }
-  }
-  const guards = runningPluginRoot(probe, claude)
-  const other = guards === undefined ? undefined : manifestVersion(probe, join(guards, PACKAGE))
-  if (other !== undefined && other !== copy) {
-    const behind = versionBefore(copy, other) ? SESSIONS_ID : PLUGIN_ID
-    return {
-      name,
-      level: "WARN",
-      detail: `drift: ${SESSIONS} runs ${PACKAGE} ${copy} and ${PLUGIN} runs ${other}. claude plugin update ${behind}`
-    }
-  }
-  return { name, level: "PASS", detail: `${version} enabled, on ${PACKAGE} ${copy}` }
+  return { name, level: "PASS", detail: `${version} enabled` }
 }
 
 export function versionBefore(version: string, threshold: string): boolean {
