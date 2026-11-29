@@ -4,9 +4,9 @@ status: accepted
 
 # A skill follows its command's Next steps; the CLI holds every mechanical one
 
-The skills of `sdlc` and `sdlc-sessions` carried their procedures as prose: which command to run after
-which, which flag a state needs, how a name is built, which `Next:` a result gives. The agent re-derived
-each from text on every run, and the prose restated `--help` and drifted from the code.
+A skill that carries its procedure as prose makes the agent re-derive it from text on every run: which
+command to run after which, which flag a state needs, how a name is built, which `Next:` a result gives.
+The prose restates `--help` and drifts from the code.
 
 Every command a skill calls answers, under `--json`, with `next`: the Next steps in order, each the
 agent's or the dev's, an exact command or one line of judgement on the answer's `details`. A command

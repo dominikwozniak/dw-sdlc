@@ -4,10 +4,10 @@ status: accepted
 
 # A Lead reads its Delegation from GitHub and herdr on every wake
 
-A Lead held its queue in its own context: which tickets it was given, which Worker carries which, which
+A queue in the Lead's own context holds which tickets it was given, which Worker carries which, which
 Workers have ended, and which queued ticket each end frees. A compaction can lose that, and every wake
-rebuilt it by hand from `worker ls`, the Recaps and `gh`. The Lead also kept a timer to wake a Worker that
-waited, and computed the limit on Workers in flight itself.
+rebuilds it by hand from `worker ls`, the Recaps and `gh`. A Lead with its own timer and its own count of
+Workers in flight adds two more things to lose.
 
 `dw-sdlc worker plan` is idempotent, and the Lead calls it at the start and on every wake. It reads the
 Delegation from these labels, which herdr holds on terminals:
@@ -18,12 +18,13 @@ Delegation from these labels, which herdr holds on terminals:
   sets it on the dev's word, and a bare plan reads it. Without it the limit is three.
 - `dw-sdlc.ticket` on each Worker's terminal, set by `worker start --ticket`: the ticket it carries.
 - `dw-sdlc.verdict` on each Worker's terminal, set by `worker report` from its Recap's first word. A Worker
-  has ended at `done` or `park`. A wait line or a question leaves it in flight. The label clears when a
-  message resumes the Worker: the `UserPromptSubmit` hook of `sdlc` runs `dw-sdlc worker resume`, which
-  removes a `done` or `park` verdict, so the Worker counts in flight again until its next Recap.
+  has ended at `done` or `park`. A wait line or a question leaves it in flight.
+  The label clears when a message resumes the Worker. The `UserPromptSubmit` hook of `sdlc` runs
+  `dw-sdlc worker resume`, which removes a `done` or `park` verdict. The Worker counts in flight again
+  until its next Recap.
 
 The plan joins the labels with each issue's state and `blockedBy`. It answers each ticket's state and the
-`next` steps: the starts within the limit, and the reads a blocked or failed Worker needs. `worker start`
+Next steps: the starts within the limit, and the reads a blocked or failed Worker needs. `worker start`
 counts the Workers in flight itself from the same labels, so the Lead computes no limit. A Worker at a wait
 runs `pr ship --wait` in the background and wakes itself, so the Lead keeps no timer.
 

@@ -6,8 +6,8 @@ The plugin of [dw-sdlc](../../README.md) that holds an agent session to a reposi
 - the session hooks, which report what a checkout lacks, bring its [References](#references) to their ref
   and keep a resumed Worker in flight;
 - seven skills, which set a repository up, check a machine, add a Reference, open a pull request, ship it,
-  sweep what landed and fan out subagents to research. Each follows the Next steps of its command and
-  carries a copy of the [Skill frame](../../docs/contributing/plugin-internals.md#the-skill-frame);
+  sweep what landed and fan out subagents to research. All but the last follow their commands' Next
+  steps, and each carries a copy of the [Skill frame](../../docs/contributing/plugin-internals.md#the-skill-frame);
 - `bin/dw-sdlc`, the package CLI on the Bash tool's `PATH`.
 
 The rules come from the repository's `.ai/agentic.config.json`, a machine's own
@@ -442,9 +442,9 @@ to commit. The setup never writes the Agent map, `AGENTS.md`, or its `CLAUDE.md`
 
 ## Doctor
 
-`/sdlc-doctor` runs `dw-sdlc doctor --json`, and the setup runs it last. It installs nothing, answers one
+`/sdlc-doctor` runs `dw-sdlc doctor --json`, and the setup runs it last. It installs nothing and answers one
 line per machine check, `{ level, check, text, remedy? }`, and exits 1 on a FAIL. INFO marks a check that
-does not apply here. `next` is the first FAIL's remedy, the dev's to run. From a terminal,
+does not apply. `next` is the first FAIL's remedy, yours to run. From a terminal,
 `node <plugin root>/dw-sdlc/src/cli.ts doctor`, the root being the `installPath` of `sdlc@dw-sdlc` in
 `claude plugin list --json`.
 
@@ -480,8 +480,7 @@ A layer is invalid, too, when the hooks cannot validate it against the schema be
 marketplace added without `packages` in its `--sparse` set lacks that file, and the report says so.
 
 `hooks/worker-resume.sh`, the `UserPromptSubmit` hook, runs `dw-sdlc worker resume` on each message in a
-herdr terminal. It clears the `done` or `park` verdict a Worker's Recap left, so the Sweep keeps it
-([ADR 0034](../../docs/adr/0034-a-lead-reads-its-delegation-from-github-and-herdr-on-every-wake.md)).
+herdr terminal. It clears the `done` or `park` verdict a Worker's Recap left, so the Sweep keeps it ([ADR 0034](../../docs/adr/0034-a-lead-reads-its-delegation-from-github-and-herdr-on-every-wake.md)).
 
 ## References
 
@@ -550,8 +549,8 @@ deleted. One Sync runs in a checkout at a time; `references sync --help` says ho
 inspect` reads the repository through a scout clone it deletes and answers the draft of the entry. The
 skill judges the licence, `only`, `skip`, `what` and `when`; `dw-sdlc references add` lands the entry,
 rewrites the Router's table and syncs its `dir`. A link to a folder on GitHub, such as
-`https://github.com/cursor/plugins/tree/main/pstack`, becomes the ref and the first `only` path. Nothing
-is committed.
+`https://github.com/cursor/plugins/tree/main/pstack`, becomes the ref and the first `only` path.
+Nothing is committed.
 
 `references add` runs the References setup first, `dw-sdlc references setup [--check]`:
 
