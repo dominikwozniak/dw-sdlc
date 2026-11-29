@@ -108,7 +108,7 @@ describe("dw-sdlc worker plan: skips and order", () => {
     assert.equal(ticketOf(run, "#5").reason, "blocked by #90, open and outside the set")
   })
 
-  it("skips a ticket blocked by an open ticket of the set that is skipped itself", () => {
+  it("queues a ticket behind an open ticket of the set that is skipped itself, and parks", () => {
     const run = delegation({
       issues: [
         { number: 7, labels: ["needs-info"] },
@@ -116,9 +116,8 @@ describe("dw-sdlc worker plan: skips and order", () => {
         { number: 9, blockedBy: [{ number: 8 }] }
       ]
     }).plan(["#7", "#8", "#9", "--json"])
-    assert.deepEqual(states(run), ["#7 skipped", "#8 skipped", "#9 skipped"])
-    assert.equal(ticketOf(run, "#8").reason, "blocked by #7, which is skipped")
-    assert.equal(ticketOf(run, "#9").reason, "blocked by #8, which is skipped")
+    assert.deepEqual(states(run), ["#7 skipped", "#8 queued behind #7", "#9 queued behind #8"])
+    assert.equal(run.status, 30)
   })
 
   it("orders the tickets by blockedBy within the set and queues one behind its open blocker", () => {

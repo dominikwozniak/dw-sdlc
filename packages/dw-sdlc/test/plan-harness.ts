@@ -65,6 +65,7 @@ export type Setup = {
   label?: Response
 }
 
+// `any` because a test reads the answer by path, as the agent reads it, and asserts each value it takes.
 export type Planned = Run & { json: () => Record<string, any> }
 
 export type Delegation = {

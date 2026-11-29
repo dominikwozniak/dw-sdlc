@@ -6,7 +6,16 @@ import { repositoryRoot, resolveConfig } from "../agentic-config.ts"
 import { badEffort, badModel, modelOf, readBrief } from "../brief-model.ts"
 import { CannotRun, readArgs, usageError } from "../cannot-run.ts"
 import type { NextStep } from "../next-step.ts"
-import { hasEnded, isLive, readTerminal, TICKET_LABEL, wholeNumber, type Worker, workersOf } from "../worker/herdr.ts"
+import {
+  DEFAULT_MAX_WORKERS,
+  hasEnded,
+  isLive,
+  readTerminal,
+  TICKET_LABEL,
+  wholeNumber,
+  type Worker,
+  workersOf
+} from "../worker/herdr.ts"
 import { launch, NAME, startingCaller, TAB_WAIT, undelivered } from "../worker/launch.ts"
 import { freshenOrigin } from "../worker/origin.ts"
 
@@ -59,7 +68,6 @@ run, a failed fetch included. Under --json exit 2 prints { error, remedy, perfor
 is empty, except when hc run answered no address: it lists that hc run, for a terminal may stand, so check
 hc ls before a retry.`
 
-const DEFAULT_MAX_WORKERS = 3
 const DEFAULT_WAIT = 30
 
 type Cli = {

@@ -20,6 +20,9 @@ const BLOCKED = 9
 /** `hc kill`'s exit when the terminal finished before the stop. */
 const FINISHED = 11
 
+/** The most Workers in flight at once, until the dev says more. */
+export const DEFAULT_MAX_WORKERS = 3
+
 /** The label `worker start --ticket` sets on a Worker's terminal: the ticket it carries, `#12` or a file's path. */
 export const TICKET_LABEL = "dw-sdlc.ticket"
 /** The label of the Lead's terminal that holds its Delegation's tickets, as `worker plan` writes them. */

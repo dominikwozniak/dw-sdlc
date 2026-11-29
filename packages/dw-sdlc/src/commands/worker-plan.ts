@@ -10,6 +10,7 @@ import { stepsEnding } from "../next-step.ts"
 import { sessionConfig } from "../session-config.ts"
 import { type Item, labelOf, merge, parseArgument, parseLabel, wordOf } from "../worker/delegation-items.ts"
 import {
+  DEFAULT_MAX_WORKERS,
   labelTerminal,
   MAX_WORKERS_LABEL,
   readTerminal,
@@ -47,9 +48,9 @@ terminal is live and its label dw-sdlc.verdict reads neither done nor park.
 
 Each issue is read with gh issue view <n> --json number,title,state,labels,subIssues,blockedBy. An issue with
 open sub-issues turns into its sub-issues, read the same way, which take its word. A ticket is skipped, with a
-reason, when it is closed, labelled ready-for-human or needs-info, blocked by an open issue outside the set, or
-blocked by a ticket of the set that is skipped. blockedBy within the set orders the tickets. Each ticket is
-started, ready, queued behind #<n>, or skipped.
+reason, when it is closed, labelled ready-for-human or needs-info, or blocked by an open issue outside the
+set. blockedBy within the set orders the tickets, and a ticket behind an open blocker of the set waits. Each
+ticket is started, ready, queued behind #<n>, or skipped.
 
 Each Worker is named worker-<n>-<slug>, the slug the first words of the title, as worker line names it, or
 worker-<slug> from a Brief file's name; its Brief is <the temporary folder>/<name>.md.
@@ -75,7 +76,6 @@ Exit 0 done, 10 act, 20 wait, 30 park, 2 when it cannot run. Under --json exit 2
 { error, remedy, performed } on stdout; performed is empty, as the call started nothing.`
 
 const EXIT: Record<Status, number> = { done: 0, act: 10, wait: 20, park: 30 }
-const DEFAULT_MAX_WORKERS = 3
 
 type Cli = { help: false; items: Item[]; max: number | undefined; json: boolean }
 
