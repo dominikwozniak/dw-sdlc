@@ -45,7 +45,13 @@ claude plugin eval . --ablation none --threshold 1.0
 ```
 
 The default is 3 runs per case, so the suite makes 18 real model calls, each counted against the plan's
-usage or the API bill. `--case <name> --runs 1` runs one case once while a prompt is being worded.
+usage or the API bill; a full run costs about $1.40 and takes about 3 minutes. `--case <name> --runs 1`
+runs one case once while a prompt is being worded.
+
+A positive case ends with `error: exit 1: Reached maximum number of turns (3)`: the run stops
+at its turn limit after the skill loads. The grader has already scored the `Skill` call, so the case
+still passes. The run writes `evals/results/`, which stays
+uncommitted, and publishes its report to claude.ai, private to the dev, unless `--no-publish` is set.
 
 Every case must pass at the threshold of 1.0. A case that fails by noise gets reworded, never a lower
 threshold. Put the pass count and the command in the pull request body of a change to the skill's
