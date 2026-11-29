@@ -226,7 +226,7 @@ describe("dw-sdlc worker plan: the status", () => {
     assert.equal(run.status, 30)
   })
 
-  it("is done, exit 0, when every ticket ended and the queue is empty, and ends on the combined Recap and the Sweep", () => {
+  it("is done, exit 0, when every ticket ended and the queue is empty, and ends on the reads, the combined Recap and the Sweep", () => {
     const scene = delegation({
       issues: [
         { number: 1, state: "CLOSED" },
@@ -234,8 +234,8 @@ describe("dw-sdlc worker plan: the status", () => {
         { number: 3, state: "CLOSED" }
       ],
       workers: [
-        worker(1, "#1", { verdict: "done" }),
-        worker(2, "#2", { verdict: "park" }),
+        worker(1, "#1", { status: "done", verdict: "done" }),
+        worker(2, "#2", { state: "finished", verdict: "park" }),
         worker(3, "#3", { state: "finished" })
       ]
     })
@@ -243,6 +243,9 @@ describe("dw-sdlc worker plan: the status", () => {
     assert.equal(run.status, 0, run.stderr)
     assert.equal(run.json().status, "done")
     assert.deepEqual(nextOf(run), [
+      { by: "agent", do: "worker-1-piece-1 (t11): read the Recap it sent" },
+      { by: "agent", run: "hc read t13 --lines 40" },
+      { by: "agent", do: "worker-3-piece-3 (t13): tell the dev" },
       { by: "agent", do: "give the combined Recap from dw-sdlc recap --json" },
       { by: "dev", run: "/sdlc-sweep" }
     ])
@@ -331,6 +334,12 @@ describe("dw-sdlc worker plan --help", () => {
       "wait when Workers are in flight",
       "park when nothing",
       "done when every ticket",
+      "at wait, park and done, never at act, the steps for each Worker",
+      "blocked: hc read <address> --lines 40",
+      "error, or finished with no verdict",
+      "read the Recap it sent",
+      "its turn ended with the verdict wait: no step",
+      "its turn ended with no report",
       "Exit 0 done, 10 act, 20 wait, 30 park, 2"
     ]) {
       assert.ok(text.includes(words), `--help lacks ${JSON.stringify(words)}`)

@@ -1,5 +1,6 @@
 // What a Lead does next with its Delegation, decided from the tickets as GitHub holds them and the Workers as
-// herdr holds them: each ticket's state, the order, the starts within the limit, and who holds the next move.
+// herdr holds them: each ticket's state, the order, the starts within the limit, the steps for each Worker, and
+// who holds the next move.
 
 import { join } from "node:path"
 
@@ -11,17 +12,9 @@ import { type Word } from "./delegation-items.ts"
 import { hasEnded } from "./herdr.ts"
 import { NAME } from "./launch.ts"
 import { type Ticket } from "./tickets.ts"
+import { type WorkerFact, workerSteps } from "./worker-steps.ts"
 
-/** A Worker of the Lead as the plan reads it. */
-export type WorkerFact = {
-  address: string
-  /** Whether herdr still runs its terminal. */
-  live: boolean
-  /** The ticket it carries: its label `dw-sdlc.ticket`. */
-  ticket: string | undefined
-  /** Its label `dw-sdlc.verdict`. */
-  verdict: string | undefined
-}
+export type { WorkerFact } from "./worker-steps.ts"
 
 export type Status = "act" | "wait" | "park" | "done"
 
@@ -174,10 +167,13 @@ export function plan(facts: Facts): Plan {
 
   const queued = rows.some((row) => row.state.startsWith("queued"))
   const began = rows.some((row) => row.state === "started")
-  let status: Status
   if (starts.length > 0) {
-    status = "act"
-  } else if (inFlight > 0) {
+    return { status: "act", tickets: rows, inFlight, next }
+  }
+  // The reads ride on wait, park and done, never on act: there the Lead starts first and calls the plan again.
+  next.push(...workers.flatMap(workerSteps))
+  let status: Status
+  if (inFlight > 0) {
     status = "wait"
   } else if (queued || !began) {
     status = "park"

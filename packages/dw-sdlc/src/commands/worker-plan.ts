@@ -62,7 +62,16 @@ and gate.command of the config, maxWorkers and inFlight. next, in order, with th
    Brief is to be written for a ticket with no word, write the Brief for <source> to <path> unless it exists,
    dw-sdlc worker start --brief <path> --name <name> --ticket <source> --json, then dw-sdlc worker plan --json;
  - afterwards every ready start within the limit, the write step only for a Brief that does not exist yet;
- - at done, give the combined Recap from dw-sdlc recap --json, then the dev's /sdlc-sweep.
+ - at wait, park and done, never at act, the steps for each Worker of this Lead, in the order hc ls lists
+   them, each do step opening with <name> (<address>):
+   blocked: hc read <address> --lines 40, then tell the dev what it asks; never answer the dialog;
+   error, or finished with no verdict: hc read <address> --lines 40, then tell the dev;
+   live, its turn ended (done or idle), with a verdict other than wait: read the Recap it sent, on every
+   call while its terminal lives;
+   its turn ended with the verdict wait: no step, as the Worker runs its wait and wakes itself;
+   its turn ended with no report: read its screen; a grilling round waits on the dev in its terminal,
+   relay none;
+ - at done, after those, give the combined Recap from dw-sdlc recap --json, then the dev's /sdlc-sweep.
 The plain answer lists the tickets and ends with the status and the steps of next, each marked agent or dev.
 
 status is act when next holds a start; wait when Workers are in flight and nothing starts; park when nothing
@@ -137,7 +146,9 @@ function workerFacts(leadId: string): WorkerFact[] {
       : [
           {
             address: worker.address,
+            name: worker.name,
             live: worker.state === "live",
+            status: worker.status,
             ticket: reading.labels[TICKET_LABEL],
             verdict: reading.verdict
           }
