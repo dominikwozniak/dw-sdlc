@@ -1,11 +1,13 @@
 // `dw-sdlc pr context`: reads what the title and the body of a pull request need, so `sdlc-pr-open` reads the
 // config through no other command and runs no git to build the Primitives block.
 
-import { findRepository, resolveConfig } from "../agentic-config.ts"
+import { findRepository, type Footprint, resolveConfig } from "../agentic-config.ts"
 import { CannotRun, readArgs } from "../cannot-run.ts"
-import { SLOW_LIMIT_MS, whyFailed, need } from "../exec.ts"
+import { SLOW_LIMIT_MS } from "../exec.ts"
 import { asked, git } from "../git.ts"
 import { type NextStep, stepsEnding } from "../next-step.ts"
+import { defaultBranch, gh, said } from "../pr/read.ts"
+import { boolean, integer, object, ReplyError, string } from "../pr/reply.ts"
 import { findTemplates, type Template } from "../pr/templates.ts"
 import { blockOf, primitivesDiff } from "../primitives-diff.ts"
 
@@ -14,7 +16,7 @@ export const summary =
 
 const USAGE = `Usage: dw-sdlc pr context [--json]
 
-Reads, for the checked-out branch, what its pull request's title and body need, and writes nothing:
+Reads, for the checked-out branch, what its pull request's title and body need. It writes nothing but the remote-tracking ref its fetch updates:
   commit      convention and pattern of the config, null for each one it does not set
   footprint   github or local
   base        baseBranch of the config, else the default branch gh names
@@ -33,7 +35,7 @@ One line a field, ending with the next steps, each marked agent or dev. With --j
 dw-sdlc pr open --title <title> --body-file <file> [--draft] [--branch <new>] --json, <title> its blank.
 
 Exit 0 with the answer, 2 when it cannot run: on a detached HEAD, with no origin, when the fetch or gh fails.
-Under --json exit 2 prints { error, remedy, performed } on stdout; performed is empty, as the call writes nothing.`
+Under --json exit 2 prints { error, remedy, performed } on stdout; performed is empty: the fetch alone is repeated safely.`
 
 type PullRequest = { number: number; url: string; title: string; draft: boolean }
 type Primitives = { block: string | null; reason?: string }
@@ -48,27 +50,12 @@ function parseCli(argv: string[]): Cli {
   return { help: values.help === true, json: values.json === true }
 }
 
-const GH = { missing: "install gh and log in with gh auth login", stalled: "check the network, then call again" }
-
-/** What `gh <args>` printed; its failure stops the command in gh's words. */
-function gh(args: string[]): string {
-  const called = need("gh", args, GH)
-  if (called.status !== 0) {
-    throw new CannotRun(`gh ${args.slice(0, 2).join(" ")}: ${whyFailed(called)}`, "run gh auth status, then call again")
-  }
-  return called.stdout.trim()
-}
-
 /** The base branch: `baseBranch` of the config, else the default branch gh names for the repository. */
 function baseOf(configured: string): string {
   if (configured !== "" && configured !== "auto") {
     return configured
   }
-  const name = gh(["repo", "view", "--json", "defaultBranchRef", "--jq", ".defaultBranchRef.name"])
-  if (name === "") {
-    throw new CannotRun("gh names no default branch for the repository", "set baseBranch in .ai/agentic.config.json")
-  }
-  return name
+  return defaultBranch()
 }
 
 function fetchBase(root: string, base: string): void {
@@ -84,16 +71,47 @@ function fetchBase(root: string, base: string): void {
   }
 }
 
-/** The pull request the branch has open on GitHub, null for none. */
-function openPullRequest(branch: string): PullRequest | null {
-  const text = gh(["pr", "list", "--head", branch, "--state", "open", "--json", "number,url,title,isDraft"])
-  const found: unknown = JSON.parse(text === "" ? "[]" : text)
-  const [first] = Array.isArray(found) ? found : []
+/** The first pull request of what `gh pr list` printed, null for none; a reply of another shape stops the command. */
+function parsePullRequest(reply: string): PullRequest | null {
+  let list: unknown
+  try {
+    list = JSON.parse(reply)
+  } catch {
+    throw new ReplyError("the reply of gh pr list is not JSON")
+  }
+  if (!Array.isArray(list)) {
+    throw new ReplyError("the reply of gh pr list is not a list")
+  }
+  const [first] = list
   if (first === undefined) {
     return null
   }
-  const { number, url, title, isDraft } = first as { number: number; url: string; title: string; isDraft: boolean }
-  return { number, url, title, draft: isDraft }
+  const node = object(first, "the first pull request")
+  return {
+    number: integer(node, "number"),
+    url: string(node, "url"),
+    title: string(node, "title"),
+    draft: boolean(node, "isDraft")
+  }
+}
+
+/** The pull request the branch has open on GitHub, null for none. */
+function openPullRequest(branch: string): PullRequest | null {
+  const listed = gh(["pr", "list", "--head", branch, "--state", "open", "--json", "number,url,title,isDraft"])
+  if (listed.status !== 0) {
+    throw new CannotRun(
+      `gh pr list failed: ${said(listed.stderr)}`,
+      "check gh auth status and the network, then call again"
+    )
+  }
+  try {
+    return parsePullRequest(listed.stdout)
+  } catch (error) {
+    if (error instanceof ReplyError) {
+      throw new CannotRun(`the reply does not parse: ${error.message}`, "report it with the output of gh --version")
+    }
+    throw error
+  }
 }
 
 /** The slug of a Worker's name: `worker-<issue>-<slug>` and `worker-<slug>` give `<slug>`. */
@@ -104,7 +122,7 @@ function slugOf(branch: string): string | undefined {
 }
 
 /** The rename candidate: a `worktree-<...>` branch under footprint local whose upstream is not `origin/<branch>`. */
-function renameOf(branch: string, upstream: string | null, footprint: string): string | undefined {
+function renameOf(branch: string, upstream: string | null, footprint: Footprint): string | undefined {
   if (footprint !== "local" || !branch.startsWith("worktree-") || upstream === `origin/${branch}`) {
     return undefined
   }
@@ -131,9 +149,9 @@ const NEXT: NextStep[] = [
   { by: "agent", run: "dw-sdlc pr open --title <title> --body-file <file> [--draft] [--branch <new>] --json" }
 ]
 
-type Context = {
+type PrContext = {
   commit: { convention: string | null; pattern: string | null }
-  footprint: string
+  footprint: Footprint
   base: string
   branch: { name: string; upstream: string | null; rename?: string }
   pullRequest: PullRequest | null
@@ -141,7 +159,7 @@ type Context = {
   primitives: Primitives
 }
 
-function plainLines({ commit, footprint, base, branch, pullRequest, templates, primitives }: Context): string[] {
+function plainLines({ commit, footprint, base, branch, pullRequest, templates, primitives }: PrContext): string[] {
   const { convention, pattern } = commit
   return [
     `branch ${branch.name}, ${branch.upstream === null ? "no upstream" : `upstream ${branch.upstream}`}, base ${base}`,
@@ -182,7 +200,7 @@ export function run(argv: string[]): number {
 
   const upstream = asked(root, ["rev-parse", "--abbrev-ref", "@{u}"]) ?? null
   const rename = renameOf(name, upstream, config.footprint)
-  const answer: Context = {
+  const answer: PrContext = {
     commit: { convention: config.commit.convention ?? null, pattern: config.commit.pattern ?? null },
     footprint: config.footprint,
     base,

@@ -17,7 +17,7 @@ const OPEN: Response = {
   stdout: JSON.stringify([{ number: 7, url: "https://github.com/o/r/pull/7", title: "feat: old", isDraft: true }])
 }
 const NONE: Response = { stdout: "[]" }
-const MAIN: Response = { stdout: "main\n" }
+const MAIN: Response = { stdout: JSON.stringify({ defaultBranchRef: { name: "main" } }) }
 
 type Files = Record<string, string | object>
 
@@ -86,7 +86,7 @@ describe("dw-sdlc pr context", () => {
     assert.deepEqual(details.branch, { name: "feat/example", upstream: "origin/main" })
     assert.deepEqual(next, NEXT)
     assert.deepEqual(run.calls, [
-      "repo view --json defaultBranchRef --jq .defaultBranchRef.name",
+      "repo view --json defaultBranchRef",
       "pr list --head feat/example --state open --json number,url,title,isDraft"
     ])
   })
@@ -320,6 +320,13 @@ describe("dw-sdlc pr context", () => {
       const run = context(root, ["--json"], { exit: 1, stderr: "gh: not logged in\n" })
       assert.equal(run.status, 2)
       assert.match(run.json?.error, /not logged in/)
+    })
+
+    it("stops when gh pr list answers a shape it does not read", () => {
+      const { root } = checkout({})
+      const run = context(root, ["--json"], { stdout: '[{ "number": "seven" }]' })
+      assert.equal(run.status, 2)
+      assert.match(run.json?.error, /number/)
     })
 
     it("stops on a flag it does not know, with the usage", () => {
