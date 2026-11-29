@@ -22,6 +22,9 @@ const SCHEMA = `../node_modules/${PACKAGE}/config/agentic.config.schema.json`
 
 const NOT_AN_OBJECT = "is not a JSON object; fix it by hand first"
 
+/** How the refusal of a new dependency opens: the one refusal a yes from the owner settles. */
+export const NEW_DEPENDENCY = `no ${PACKAGE} devDependency, and a new one needs your yes`
+
 /** `a`, `a and b`, `a, b and c`. */
 function list(items: string[]): string {
   return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`
@@ -50,7 +53,7 @@ export function withPackage(current: string, add: boolean, manager: NodePackageM
   const version = packageVersion()
   if (!add) {
     return {
-      refusal: `no ${PACKAGE} devDependency, and a new one needs your yes: --add-package pins ${PACKAGE} ${version}`
+      refusal: `${NEW_DEPENDENCY}: --add-package pins ${PACKAGE} ${version}`
     }
   }
   const { devDependencies = {} } = manifest

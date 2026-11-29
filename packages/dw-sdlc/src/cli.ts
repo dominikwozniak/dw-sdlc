@@ -61,6 +61,7 @@ const JSON_COMMANDS = new Set([
   "gate",
   "check",
   "doctor",
+  "setup",
   "primitives",
   "pr context",
   "pr open",

@@ -57,7 +57,7 @@ const SELF_STARTED_SKILL = "sdlc-pr-open"
 /** The skill the model starts when the dev asks for subagents in so many words, its description holding it there. */
 const ASK_STARTED_SKILL = "sdlc-research"
 /** The skills whose `Next:` is the first dev step of their command's last answer, not a closed list. */
-const FOLLOWS_NEXT = ["sdlc-pr-ship", "sdlc-references-add", "sdlc-pr-open"]
+const FOLLOWS_NEXT = ["sdlc-pr-ship", "sdlc-references-add", "sdlc-pr-open", "sdlc-setup"]
 const MODEL_REACHABLE = [WORKER_STARTED_SKILL, WORD_STARTED_SKILL, SELF_STARTED_SKILL, ASK_STARTED_SKILL]
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -424,6 +424,24 @@ describe("the sdlc plugin", () => {
     assert.match(text, /Run\s+one\s+only\s+when\s+the\s+dev\s+asks\s+for\s+that\s+line's\s+remedy/)
     assert.doesNotMatch(text, /The\s+closed\s+list:/, "the first FAIL's remedy comes from `next`")
     assert.doesNotMatch(text, /drift|`bin`|`sessions`|`hc`|`package`/, "the lines explain themselves")
+  })
+
+  it("has sdlc-setup run the dry run first, follow next, restate no flag of --help and read config only through next", () => {
+    const text = readFileSync(join(PLUGIN_ROOT, "skills", "sdlc-setup", "SKILL.md"), "utf8")
+    const own = ownText(text)
+    assert.deepEqual(frameNames(text), ["invoker", "next", "exit-2", "refusal", "dev-step", "words"])
+    assert.match(own, /^dw-sdlc setup --dry-run --json$/m)
+    assert.match(own, /Take\s+each\s+step\s+whose\s+`by`\s+is\s+`agent`,\s+in\s+order/)
+    assert.match(own, /Never\s+add\s+`--force`\s+on\s+your\s+own/)
+    assert.match(own, /never\s+edit\s+`enabledPlugins`\s+yourself/)
+    assert.match(own, /\*\*`file-size-ratchet`\*\*/)
+    assert.match(own, /pass\s+a\s+flag\s+only\s+for\s+what\s+the\s+argument\s+or\s+the\s+dev's\s+words\s+name/i)
+    assert.doesNotMatch(
+      own,
+      /--convention|--force-push|--commit-on-protected|--add-package|--home|--root|--dry-run\b(?!\s+--json)/,
+      "the flags are --help's"
+    )
+    assert.doesNotMatch(own, /dw-sdlc config|dw-sdlc doctor|The\s+closed\s+list:/, "the follow-ups come from `next`")
   })
 
   it("has sdlc-references-add follow inspect, then add, in at most 60 lines of its own, the frame aside, that run no git", () => {

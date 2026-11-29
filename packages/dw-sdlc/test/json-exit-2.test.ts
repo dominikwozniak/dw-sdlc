@@ -23,6 +23,7 @@ const STOPS: Stop[] = [
   { args: ["gate", "--root", "/no/such/directory"], ...NO_ROOT },
   { args: ["check", "primitives", "--root", "/no/such/directory"], ...NO_ROOT },
   { args: ["doctor", "--root", "/no/such/directory"], ...NO_ROOT },
+  { args: ["setup", "--root", "/no/such/directory"], ...NO_ROOT },
   { args: ["primitives", "--paths", "a.ts", "--root", "/no/such/directory"], ...NO_ROOT },
   { args: ["pr", "ship", "1", "2"], error: "name one pull request, not 2", remedy: null },
   { args: ["pr", "context"], error: `no git repository holds ${OUTSIDE_GIT}`, remedy: "run it from a checkout" },

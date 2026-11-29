@@ -20,6 +20,7 @@ import {
   STRICTNESS,
   inferConfig,
   mainCheckout,
+  type NodePackageManager,
   repositoryRoot,
   resolveConfig,
   schemaId,
@@ -28,7 +29,10 @@ import {
 import { readArgs, rootDir, usageError } from "../cannot-run.ts"
 import { gitDirs } from "../git.ts"
 import { isObject, type JsonObject, parseObject, render } from "../json-text.ts"
+import { stepsEnding } from "../next-step.ts"
+import { packageVersion } from "../package-version.ts"
 import { withGate, withPackage } from "../setup-gate.ts"
+import { setupNext } from "../setup-next.ts"
 import { GLOBAL_DENY, LEASE_RULE, RETIRED_DENY, repositoryDeny } from "../setup-rules.ts"
 import { keptWorker, pinnedWorker } from "../setup-worker.ts"
 import { type Step, stepLines, Writer } from "../setup-writer.ts"
@@ -58,7 +62,7 @@ export const summary =
 
 const USAGE = `Usage: dw-sdlc setup [--root <dir>] [--home <dir>]
        [--convention <preset>] [--force-push deny|ask|lease] [--commit-on-protected deny|allow]
-       [--add-package] [--force] [--dry-run]
+       [--add-package] [--force] [--dry-run] [--json]
   or:  pnpm guardrails:setup with the same flags, in a checkout of dw-sdlc
 
 Writes .ai/agentic.config.local.json from inference, excludes it in .git/info/exclude, generates
@@ -79,7 +83,25 @@ there as a devDependency, at the version running the setup; a new dependency nee
 so without the flag the file is refused. Once the package is there, .ai/agentic.config.json gains
 the gate key when it has none, and the file is created when absent. Both files go to the repository
 holding --root, a linked worktree included. The agent map is never written. Settings that still
-enable guardrails@dw-sdlc or references@dw-sdlc get a "by hand" line naming the enabledPlugins edit.`
+enable guardrails@dw-sdlc or references@dw-sdlc get a "by hand" line naming the enabledPlugins edit.
+
+The answer is one line a file, then next, the agent's steps in order. The plain answer ends with them, each
+marked agent or dev. With --json it is one document:
+  { dryRun, files: [{ file, outcome, detail? }], next: [{ by: "agent", run } | { by: "agent", do }] }
+  outcome  wrote (would write under --dry-run), unchanged, skipped, refused or by hand
+Run the dry run first; next is, by the answer it follows:
+  refused package.json, a new dependency  one step: ask the dev whether to pin dw-sdlc <version> as a
+                                          devDependency, a yes also adding the gate key, and on yes run the
+                                          dry run again with --add-package. Another file refused beside it
+                                          ends the run, and next is empty
+  any other refused                       empty: the run stops
+  a clean dry run                         the real run with the same flags and --json
+  a real run that wrote                   <manager> install when it wrote package.json, then dw-sdlc config,
+                                          then dw-sdlc doctor --json, then <manager> exec dw-sdlc gate when
+                                          it wrote the gate key; --root and --home go to config and doctor
+  a real run that wrote nothing           empty
+Exit 0 with no refused line, 1 with one, 2 when an argument is bad or --root names no directory. Under
+--json exit 2 prints { error, remedy, performed } on stdout.`
 
 function isConvention(value: string): value is CommitConvention {
   return COMMIT_CONVENTIONS.some((preset) => preset === value)
@@ -279,6 +301,11 @@ function repositoryFiles(root: string): { checkout: string; gitDir: string } {
   return { checkout: mainCheckout(root) ?? root, gitDir: gitDirs(root)?.commonDir ?? join(root, ".git") }
 }
 
+/** The package manager the repository holds its Node dependencies with; pnpm where it names none. */
+function nodeManager(root: string): NodePackageManager {
+  return resolveConfig(root).config.packageManagers.node ?? "pnpm"
+}
+
 export function setup(options: SetupOptions): Step[] {
   const writer = new Writer(options.dryRun)
   const root = repositoryRoot(options.root)
@@ -362,7 +389,7 @@ export function setup(options: SetupOptions): Step[] {
   // checkout, and stay on the branch the setup runs on.
   const manifestPath = join(root, "package.json")
   if (existsSync(manifestPath)) {
-    const manager = resolveConfig(root).config.packageManagers.node ?? "pnpm"
+    const manager = nodeManager(root)
     const pin = withPackage(readFileSync(manifestPath, "utf8"), options.addPackage === true, manager)
     writer.apply("package.json", manifestPath, pin)
     if (!("refusal" in pin)) {
@@ -391,7 +418,8 @@ export function run(argv: string[]): number {
         "commit-on-protected": { type: "string" },
         "add-package": { type: "boolean" },
         force: { type: "boolean" },
-        "dry-run": { type: "boolean" }
+        "dry-run": { type: "boolean" },
+        json: { type: "boolean" }
       }
     },
     USAGE
@@ -412,19 +440,44 @@ export function run(argv: string[]): number {
     const allowed = STRICTNESS.commitOnProtected.join(" or ")
     throw usageError(`--commit-on-protected must be ${allowed}, not '${commitOnProtected}'`, USAGE)
   }
+  const root = rootDir(values.root)
+  const dryRun = values["dry-run"] === true
   const steps = setup({
-    root: rootDir(values.root),
+    root,
     home: values.home ?? homedir(),
     claudeDir: values.home === undefined ? process.env.CLAUDE_CONFIG_DIR : undefined,
     force: values.force === true,
-    dryRun: values["dry-run"] === true,
+    dryRun,
     convention: values.convention,
     forcePush,
     commitOnProtected,
     addPackage: values["add-package"] === true
   })
-  for (const line of stepLines(steps, values["dry-run"] === true)) {
-    console.log(line)
+  const next = setupNext(steps, {
+    dryRun,
+    flags: [
+      ...(values.root === undefined ? [] : ["--root", values.root]),
+      ...(values.home === undefined ? [] : ["--home", values.home]),
+      ...(values.convention === undefined ? [] : ["--convention", values.convention]),
+      ...(forcePush === undefined ? [] : ["--force-push", forcePush]),
+      ...(commitOnProtected === undefined ? [] : ["--commit-on-protected", commitOnProtected]),
+      ...(values["add-package"] === true ? ["--add-package"] : []),
+      ...(values.force === true ? ["--force"] : [])
+    ],
+    root: values.root,
+    home: values.home,
+    manager: nodeManager(repositoryRoot(root)),
+    version: packageVersion()
+  })
+  if (values.json === true) {
+    console.log(JSON.stringify({ dryRun, files: steps, next }, null, 2))
+  } else {
+    for (const line of stepLines(steps, dryRun)) {
+      console.log(line)
+    }
+    if (next.length > 0) {
+      console.log(`next${stepsEnding(next)}`)
+    }
   }
   return steps.some((step) => step.outcome === "refused") ? 1 : 0
 }
