@@ -26,6 +26,11 @@ const STOPS: Stop[] = [
   { args: ["primitives", "--paths", "a.ts", "--root", "/no/such/directory"], ...NO_ROOT },
   { args: ["pr", "ship", "1", "2"], error: "name one pull request, not 2", remedy: null },
   { args: ["pr", "context"], error: `no git repository holds ${OUTSIDE_GIT}`, remedy: "run it from a checkout" },
+  {
+    args: ["pr", "open", "--title", "t", "--body-file", "/no/such/body.md"],
+    error: `no git repository holds ${OUTSIDE_GIT}`,
+    remedy: "run it from a checkout"
+  },
   { args: ["recap"], error: `no git repository holds ${OUTSIDE_GIT}`, remedy: "run it from a checkout" },
   { args: ["references", "add", "extra"], error: /Unexpected argument 'extra'/, remedy: null },
   { args: ["references", "inspect"], error: "no repository given", remedy: null },

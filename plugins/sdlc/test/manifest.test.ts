@@ -57,7 +57,7 @@ const SELF_STARTED_SKILL = "sdlc-pr-open"
 /** The skill the model starts when the dev asks for subagents in so many words, its description holding it there. */
 const ASK_STARTED_SKILL = "sdlc-research"
 /** The skills whose `Next:` is the first dev step of their command's last answer, not a closed list. */
-const FOLLOWS_NEXT = ["sdlc-pr-ship", "sdlc-references-add"]
+const FOLLOWS_NEXT = ["sdlc-pr-ship", "sdlc-references-add", "sdlc-pr-open"]
 const MODEL_REACHABLE = [WORKER_STARTED_SKILL, WORD_STARTED_SKILL, SELF_STARTED_SKILL, ASK_STARTED_SKILL]
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -436,6 +436,23 @@ describe("the sdlc plugin", () => {
     }
     assert.match(own, /^- \*\*The licence\*\*: .*SPDX id/m)
     assert.match(own, /the\s+licence\s+never\s+stops\s+the\s+run/)
+  })
+
+  it("has sdlc-pr-open follow pr context, then pr open, and keep only the writing: no push, rename, gh pr write or config read", () => {
+    const text = readFileSync(join(PLUGIN_ROOT, "skills", SELF_STARTED_SKILL, "SKILL.md"), "utf8")
+    const own = ownText(text)
+    assert.deepEqual(frameNames(text), ["invoker", "next", "exit-2", "refusal", "dev-step", "words"])
+    assert.match(own, /^dw-sdlc pr context --json$/m)
+    assert.doesNotMatch(
+      own,
+      /git push|git branch -m|gh pr create|gh pr edit|dw-sdlc config|dw-sdlc primitives|git fetch|gh repo view|@\{u\}/
+    )
+    for (const call of ["The title", "The template", "`--draft`", "`--branch <new>`"]) {
+      assert.ok(own.includes(`- **${call}.**`), `the judgement on ${call}`)
+    }
+    assert.match(own, /\*\*The `Closes` line\.\*\*/)
+    assert.match(own, /A\s+rewrite\s+keeps\s+the\s+`Closes`\s+line\s+of\s+the\s+body\s+it\s+replaces/)
+    assert.match(own, /the\s+ticket\s+key\s+before\s+it/)
   })
 
   it("ends each skill in The answer with a closed Next list, the shape of the line and who sees it in the frame", () => {
