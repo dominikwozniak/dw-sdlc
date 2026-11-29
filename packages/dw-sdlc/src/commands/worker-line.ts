@@ -4,8 +4,8 @@
 import { mainCheckout, repositoryRoot } from "../agentic-config.ts"
 import { badEffort, badModel, modelOf, readBrief } from "../brief-model.ts"
 import { CannotRun, readArgs, usageError } from "../cannot-run.ts"
+import { issueTitle } from "../issue-title.ts"
 import { type NextStep, stepsEnding } from "../next-step.ts"
-import { gh, said } from "../pr/read.ts"
 import { sessionConfig } from "../session-config.ts"
 import { shellLine } from "../shell-line.ts"
 import { briefWorkerName, issueWorkerName } from "../worker-name.ts"
@@ -104,31 +104,13 @@ function singleQuoted(text: string): string {
   return `'${text.replaceAll("'", `'\\''`)}'`
 }
 
-/** The title of issue `number`, read with gh. */
-function titleOf(number: number): string {
-  const read = gh(["issue", "view", String(number), "--json", "title"])
-  if (read.status !== 0) {
-    throw new CannotRun(
-      `gh cannot read issue #${number}: ${said(read.stderr)}`,
-      "check the number, or name the Worker with --name"
-    )
-  }
-  let title: unknown
-  try {
-    const reply: unknown = JSON.parse(read.stdout)
-    title = typeof reply === "object" && reply !== null && "title" in reply ? reply.title : undefined
-  } catch {
-    title = undefined
-  }
-  if (typeof title !== "string") {
-    throw new CannotRun(`gh answered no title for issue #${number}`, "name the Worker with --name")
-  }
-  return title
-}
-
 /** The Worker's name: `--name`, else from the issue's title, else from the Brief's file name. */
 function nameOf({ name, ticket, brief }: Cli): string {
-  const built = name ?? (ticket === undefined ? briefWorkerName(brief) : issueWorkerName(ticket, titleOf(ticket)))
+  const built =
+    name ??
+    (ticket === undefined
+      ? briefWorkerName(brief)
+      : issueWorkerName(ticket, issueTitle(ticket, "name the Worker with --name")))
   if (!NAME.test(built)) {
     throw new CannotRun(`${JSON.stringify(built)} is no Worker name`, "name the Worker with --name")
   }

@@ -411,6 +411,7 @@
         "packages/dw-sdlc/src/brief-model.ts",
         "packages/dw-sdlc/src/commands/worker-start.ts",
         "packages/dw-sdlc/src/commands/worker-line.ts",
+        "packages/dw-sdlc/src/issue-title.ts",
         "packages/dw-sdlc/src/commands/worker-ls.ts",
         "packages/dw-sdlc/src/commands/worker-report.ts",
         "packages/dw-sdlc/src/commands/worker-resume.ts",
@@ -423,8 +424,8 @@
       "id": "tools.lead",
       "name": "dw-sdlc lead start",
       "group": "tools",
-      "summary": "Starts the next session as a Lead in a herdr terminal; refuses in a Worker or a linked worktree.",
-      "code": ["packages/dw-sdlc/src/commands/lead-start.ts"],
+      "summary": "Names and starts the next Lead from tickets; --dry-run says whether one can. Refuses in a Worker or a linked worktree.",
+      "code": ["packages/dw-sdlc/src/commands/lead-start.ts", "packages/dw-sdlc/src/lead-tickets.ts"],
       "docs": [
         "docs/overview.md#how-a-lead-runs-workers",
         "plugins/sdlc-sessions/README.md#the-next-session",

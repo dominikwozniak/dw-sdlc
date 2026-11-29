@@ -44,7 +44,7 @@ const STOPS: Stop[] = [
   { args: ["worker", "start"], error: /--brief/, remedy: null },
   { args: ["worker", "line"], error: /--brief/, remedy: null },
   {
-    args: ["lead", "start", "--name", "lead-1-x", "--prompt", "go"],
+    args: ["lead", "start", "#1", "--name", "lead-1-x"],
     error: "outside herdr: $HC_TERMINAL_ID is not set",
     remedy: "run it in a terminal herdr started, where the Lead has an address"
   }
