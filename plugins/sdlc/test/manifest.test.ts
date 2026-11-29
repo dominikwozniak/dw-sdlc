@@ -327,12 +327,15 @@ describe("the sdlc plugin", () => {
     assert.match(adr, /\*\*Model-invocable\.\*\*/)
   })
 
-  it("runs the sweep as the bare dw-sdlc, and never a kept item's command", () => {
+  it("runs the sweep as the bare dw-sdlc, prints the dev's steps from next and builds no command or worktree check", () => {
     const text = readFileSync(join(PLUGIN_ROOT, "skills", WORD_STARTED_SKILL, "SKILL.md"), "utf8")
     assert.match(text, /^dw-sdlc sweep --json$/m)
     assert.doesNotMatch(text, /cli\.ts|from PATH|bare `dw-sdlc` command/)
     assert.doesNotMatch(text, /^\s*(?:dw-sdlc (?!sweep )|pnpm)/m)
-    assert.match(text, /Never run a kept item's command/)
+    assert.ok(frameNames(text).includes("dev-step"), "the dev's step is the frame's")
+    assert.match(text, /each\s+step\s+of\s+`next`,\s+in\s+order,\s+as\s+a\s+command\s+in\s+a\s+code\s+span/)
+    assert.match(text, /Nothing\s+is\s+swept\s+beyond\s+the\s+report/)
+    assert.doesNotMatch(ownText(text), /linked|`command`|git worktree|hc kill/)
   })
 
   it("has sdlc-sweep take dry-run as its argument, the dev's ask to look first", () => {
@@ -472,7 +475,7 @@ describe("the sdlc plugin", () => {
         assert.match(answer, /the\s+last\s+answer's\s+first\s+`by:\s+dev`\s+step/)
         continue
       }
-      if (name === DOCTOR_SKILL) {
+      if (name === DOCTOR_SKILL || name === WORD_STARTED_SKILL) {
         assert.match(answer, /`next`'s\s+first\s+`by:\s+dev`\s+step,\s+else\s+none/)
         continue
       }

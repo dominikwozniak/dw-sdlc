@@ -3,7 +3,7 @@
 
 import { findRepository, mainCheckout } from "../agentic-config.ts"
 import { CannotRun, readArgs, usageError } from "../cannot-run.ts"
-import { shellLine } from "../shell-line.ts"
+import { type NextStep, stepsEnding } from "../next-step.ts"
 import { judge } from "../sweep-plan.ts"
 import { apply, type Item, type Planned } from "../sweep-removal.ts"
 import { readTerminals, sweepingTerminal } from "../sweep-terminals.ts"
@@ -48,18 +48,35 @@ hc kill as the dev's command. Outside herdr no terminal is read, and the output 
 ends the Sweep with exit 2 before anything is removed.
 
 --dry-run removes and stops nothing and answers the same items. One line an item, or one document with --json:
-  { dryRun, terminalsRead, base, removed: [item], kept: [item] }, an item { kind, name, reason, command? },
-  kind branch, worktree, lock (a lifted one) or terminal, name its path or its address, command the one the
-  dev would run for a kept item.
+  { dryRun, terminalsRead, base, removed: [item], kept: [item], next }, an item { kind, name, reason,
+  command? }, kind branch, worktree, lock (a lifted one) or terminal, name its path or its address, command
+  the one the dev would run for a kept item.
+next holds one { by: "dev", run: <command> } for each kept item that has a command, in item order, and
+none for an item without one; the plain output ends with its steps, a line "next — dev: <command>" for
+the first and each further one after it, and with no line when next is empty.
 
 Exit 0 nothing is kept but the default, the base or a protected branch, 1 something else is, 2 when it
 cannot run: in a linked worktree, with no base to read, when the fetch fails or when hc fails in herdr.
-Under --json exit 2 prints { error, remedy, performed } on stdout; performed is empty, as exit 2 comes before
-anything is removed.`
+Under --json exit 2 prints { error, remedy, performed } on stdout, with no next; performed is empty, as exit 2
+comes before anything is removed. In a linked worktree the remedy is "run /sdlc-sweep from the main checkout".`
 
 type Shown = Item & { command?: string | null }
 
-type Sweep = { dryRun: boolean; terminalsRead: boolean; base: string; removed: Shown[]; kept: Shown[] }
+type Sweep = {
+  dryRun: boolean
+  terminalsRead: boolean
+  base: string
+  removed: Shown[]
+  kept: Shown[]
+  next: NextStep[]
+}
+
+/** One step for the dev per kept item that has a command, in item order. */
+function nextOf(kept: Shown[]): NextStep[] {
+  return kept.flatMap(({ command }) =>
+    command === null || command === undefined || command === "" ? [] : [{ by: "dev", run: command } as const]
+  )
+}
 
 /** The removed items as the Sweep tells them: a stale lock lifted comes just before its worktree. */
 function shownOf(removed: Planned[]): Shown[] {
@@ -80,7 +97,7 @@ function verbOf(kind: string, dryRun: boolean): string {
   return dryRun ? "would remove" : "removed"
 }
 
-function linesOf({ dryRun, terminalsRead, removed, kept }: Sweep): string {
+function linesOf({ dryRun, terminalsRead, removed, kept, next }: Sweep): string {
   const out = [
     ...removed.map(({ kind, name, reason }) => `${verbOf(kind, dryRun)} ${kind} ${name} — ${reason}`),
     ...kept.map(({ kind, name, reason, command }) => {
@@ -88,7 +105,8 @@ function linesOf({ dryRun, terminalsRead, removed, kept }: Sweep): string {
     })
   ]
   const note = terminalsRead ? [] : ["terminals not read — outside herdr, $HC_TERMINAL_ID is not set"]
-  return [...(out.length === 0 ? ["nothing to sweep"] : out), ...note].join("\n")
+  const steps = next.length === 0 ? [] : [`next${stepsEnding(next)}`]
+  return [...(out.length === 0 ? ["nothing to sweep"] : out), ...note, ...steps].join("\n")
 }
 
 function parseCli(argv: string[]): { help: boolean; json: boolean; dryRun: boolean } {
@@ -117,21 +135,20 @@ function sweep(json: boolean, dryRun: boolean): number {
   }
   const main = mainCheckout(root)
   if (main !== undefined) {
-    throw new CannotRun(
-      `${root} is a linked worktree`,
-      `run it from the main checkout: ${shellLine(["cd", main])} && dw-sdlc sweep`
-    )
+    throw new CannotRun(`${root} is a linked worktree`, "run /sdlc-sweep from the main checkout")
   }
   const own = sweepingTerminal()
   const terminals = own === undefined ? undefined : readTerminals(own)
   const judged = judge(root, terminals)
   const { base, removed, kept } = dryRun ? judged : apply(judged, root)
+  const keptShown: Shown[] = kept.map(({ kind, name, reason, command }) => ({ kind, name, reason, command }))
   const done: Sweep = {
     dryRun,
     terminalsRead: terminals !== undefined,
     base,
     removed: shownOf(removed),
-    kept: kept.map(({ kind, name, reason, command }) => ({ kind, name, reason, command }))
+    kept: keptShown,
+    next: nextOf(keptShown)
   }
   process.stdout.write(`${json ? JSON.stringify(done, null, 2) : linesOf(done)}\n`)
   return kept.some(({ dev }) => dev) ? 1 : 0

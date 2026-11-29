@@ -138,7 +138,8 @@ describe("the packed package", () => {
         "removed branch merged — Landed on origin/main",
         "kept branch main — the default branch",
         "kept branch never — its work is on no commit of origin/main since it forked; to remove it yourself: git branch -D never",
-        "terminals not read — outside herdr, $HC_TERMINAL_ID is not set"
+        "terminals not read — outside herdr, $HC_TERMINAL_ID is not set",
+        "next — dev: git branch -D never"
       ])
       assert.deepEqual(lines(git(clone, "for-each-ref", "--format=%(refname:short)", "refs/heads")), ["main", "never"])
     })
