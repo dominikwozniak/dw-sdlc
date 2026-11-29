@@ -44,20 +44,23 @@ and write no `Next:` line. The way past a refusal is the dev's to choose.
 
 ## Read the facts first
 
-From the repository, run:
+From the repository, run it with `--pr` once for each pull request the session touched besides the
+branch's own:
 
 ```bash
-dw-sdlc recap --json
+dw-sdlc recap --json [--pr <n>]
 ```
 
 Exit 0 means the session can be closed, 1 that it cannot. Both print a document. Its exit 2 has a rule
 of its own, since the Recap goes on: say what it printed in one line, and write the rest of the Recap
 without a close line, saying the state of the tree and the pull request is unverified.
 
-Check every "merged" or "green" you write live with `gh`, for each pull request the session touched,
-not only the current branch's: `gh pr view <n> --json state,mergedAt,statusCheckRollup`. Your memory of
-a pull request is older than the pull request. Word what you could not check as unchecked, and that
-includes the branch's pull request when `askedGh` is false.
+The document holds every fact the Recap rests on: `pullRequest` is the branch's own, `pullRequests` each
+one you named, with its `state`, `mergedAt` and checks, `sweep` what a Sweep would remove, `candidates`
+the issues the next session may start, and `details` the config a Brief needs. Your memory of a pull
+request is older than the pull request, so write "merged" or "green" only from these. Word what the
+document could not check as unchecked: a `pullRequests` entry with `unread`, a pull request you did not
+name, and the branch's own when `askedGh` is false.
 
 ## The shape
 
@@ -100,7 +103,8 @@ one line each, with why. A routine call no one would question does not belong he
 lists under `workers` is one, named with its status.
 
 Then the close line: `close.line` from the document, translated into the conversation's language and
-nothing added. Its reasons are facts; do not argue with them or soften them.
+nothing added. Its reasons are facts; do not argue with them or soften them. Under it, one line for each
+step of `next` but the Sweep, which is a follow-up below: the dev's command, as the document prints it.
 
 **Follow-ups.** Numbered across "This session" and "A new session", so that "2" names one. Each carries
 one recommended disposition, the lightest that closes it:
@@ -112,20 +116,13 @@ one recommended disposition, the lightest that closes it:
   handed to a new Lead when it goes out.
 - `drop`: not worth doing, and say why.
 
-In the main checkout, when `worktree.linked` is false, read a dry run of the Sweep too, and add the
-follow-up below. In a linked worktree, list none: the Sweep refuses there, so a Worker never offers it.
-
-```bash
-dw-sdlc sweep --dry-run --json
-```
-
-Exit 0 and exit 1 both print a document, and its `removed` is what a Sweep would remove. It fetches
-origin and changes nothing else. When `removed` is empty, list no follow-up. Otherwise list one, in "This
-session", with the disposition `now`: a Sweep, `/sdlc-sweep`, counting the items of `removed` by `kind`,
-such as "removes 3 branches, 2 worktrees and 1 terminal", a kind with none left out; a `lock` item is
-lifted with its worktree and adds nothing to the count. A Worker's terminal a Sweep would stop is what the close
-line's `workers` reason waits on: say that "go" clears it unless the Sweep keeps the worktree. Its exit 2
-has a rule of its own too: list none and say in one line that the Sweep could not be read, with its reason.
+`sweep` in the document is what a Sweep would remove, counted by `kind`. When it holds a count, list one
+follow-up, in "This session", with the disposition `now`: a Sweep, `/sdlc-sweep`, saying what it removes
+from those counts, such as "removes 3 branches, 2 worktrees and 1 terminal". A Worker's terminal a Sweep
+would stop is what the close line's `workers` reason waits on: say that "go" clears it unless the Sweep
+keeps the worktree. When `sweep` is empty, or null in a linked worktree where the Sweep refuses and a
+Worker never offers it, list none. When it is `unread`, list none and say in one line that the Sweep could
+not be read, with its reason.
 
 End this section with one line telling the dev that "go" carries out every recommendation, and that
 "go, but 2 issue" changes one. When a follow-up is `worker`, add that "go" files it and starts one new
@@ -135,8 +132,8 @@ template's Name rule says. Outside herdr,
 where `workers` is null, or in a linked worktree, say instead that "go" hands them its start line.
 
 **Next session.** Write it only when `close.verdict` is `yes`, or your verdict is `done` or `park`, and
-`next` in the document lists a candidate. Leave it out of a Recap a Brief asked for: a Worker's Lead names
-what comes next. `next` holds the startable issues, the sub-issues of the issue this session's pull
+`candidates` in the document lists one. Leave it out of a Recap a Brief asked for: a Worker's Lead names
+what comes next. `candidates` holds the startable issues, the sub-issues of the issue this session's pull
 request closes first. Pick one, since only you know the topic this session worked on, and write three
 lines:
 
@@ -147,7 +144,7 @@ lines:
   follow `#<n>` in the same Lead.
 
 End it with one line telling the dev that "go" starts that Lead in a herdr terminal of its own, and that
-"go, but #<m>" starts another of `next` instead. Outside herdr, where `workers` is null, or in a linked
+"go, but #<m>" starts another of `candidates` instead. Outside herdr, where `workers` is null, or in a linked
 worktree, say instead that "go" hands them the start line, since the command refuses there.
 
 ## Then stop
@@ -155,8 +152,8 @@ worktree, say instead that "go" hands them the start line, since the command ref
 The Recap changes nothing. Do not commit, push, file an issue or start anything in the same turn: the
 dev has not seen it yet. Their "go" carries out every recommended disposition in order, with any change
 they named; a question they did not answer stays open. A command the document names, such as deleting a
-branch, stays theirs to run. The Sweep follow-up is the exception: "go" on it runs `/sdlc-sweep`, which
-runs the Sweep and reports it.
+branch or a step of `next`, stays theirs to run. The Sweep follow-up is the exception: "go" on it runs
+`/sdlc-sweep`, which runs the Sweep and reports it.
 
 The new Lead is the other: "go" starts it last, after every follow-up, as the section The new
 Lead of `${CLAUDE_PLUGIN_ROOT}/templates/brief.md` says, and one Lead takes every ticket: the next session's
@@ -175,10 +172,11 @@ An `issue` or a `worker` follow-up goes out as a Brief, written by the rules of 
 session started from either has one shape. Each is filed with the Brief as its body, the way the template
 says for an issue, and a `worker` goes on to the new Lead. The `issue` of work that needs a grilling and may
 land as several pull requests is the one exception: its body holds its open questions and no Brief. Where this session cannot start a Lead, a
-`worker` goes back to the dev as the template's start line, unfiled. The config the template asks for
-comes from `dw-sdlc config`.
+`worker` goes back to the dev as the template's start line, unfiled. The config the template asks for is
+`details` of the document.
 
-Under `footprint` `local` in that config, "go" files no issue: each `issue` and `worker` follow-up is a Brief
-file, written as the template's section Footprint local says. The answer to "go" gives the path of each
-`issue`, and the new Lead takes each `worker` by its path, in the place of its issue. With no next session,
+Under `details.footprint` `local`, "go" files no issue: each `issue` and `worker` follow-up is a Brief
+file in `details.briefDir`, written as the template's section Footprint local says. The answer to "go"
+gives the path of each `issue`, and the new Lead takes each `worker` by its path, in the place of its
+issue. With no next session,
 the Lead's `--name` comes from the first `worker`'s Brief file, by the template's Name rule.

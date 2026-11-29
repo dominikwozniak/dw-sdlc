@@ -111,6 +111,8 @@ export type Pr = {
   repo: string
   number: number
   state: "OPEN" | "CLOSED" | "MERGED"
+  /** When it merged; null when left out. */
+  mergedAt?: string
   draft: boolean
   mergeable: string
   mergeStateStatus: string
@@ -231,6 +233,7 @@ export function pullRequestOf(pr: Pr): Record<string, unknown> {
     url: `https://github.com/${pr.repo}/pull/${pr.number}`,
     number: pr.number,
     state: pr.state,
+    mergedAt: pr.mergedAt ?? null,
     isDraft: pr.draft,
     mergeable: pr.mergeable,
     mergeStateStatus: pr.mergeStateStatus,

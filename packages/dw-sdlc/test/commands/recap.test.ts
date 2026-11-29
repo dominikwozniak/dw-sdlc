@@ -86,7 +86,7 @@ type Document = {
   workers: { name: string; address: string; state: string; status: string; folder: string }[] | null
   primitives: { id: string; class: string }[]
   close: { verdict: "yes" | "no"; line: string; reasons: Reason[] }
-  next: { number: number; title: string; url: string; parent: number | null }[] | null
+  candidates: { number: number; title: string; url: string; parent: number | null }[] | null
 }
 
 /** A clone of a bare repository, on main at one pushed commit. */
@@ -218,6 +218,14 @@ describe("dw-sdlc recap", () => {
       worktree: { linked: false, path: root },
       workers: null,
       primitives: [],
+      candidates: [],
+      pullRequests: [],
+      sweep: {},
+      details: {
+        footprint: "github",
+        worker: { command: "claude", model: "sonnet", effort: "high" },
+        gate: { command: null }
+      },
       next: [],
       close: {
         verdict: "yes",
@@ -250,7 +258,9 @@ describe("dw-sdlc recap", () => {
     assert.equal(status, 1)
     assert.equal(doc.upstream, "origin/main")
     assert.equal(doc.unpushed, 1)
-    assert.deepEqual(doc.close.reasons, [{ id: "unpushed", blocks: true, text: "1 commit not pushed to origin/main" }])
+    assert.deepEqual(doc.close.reasons, [
+      { id: "unpushed", blocks: true, text: "1 commit not pushed to origin/main", run: "git push" }
+    ])
   })
 
   it("a branch with no upstream and commits of its own: both reasons, in one line", () => {
@@ -891,8 +901,10 @@ describe("dw-sdlc recap", () => {
         "pull request: none",
         "worktree: main checkout",
         "workers: not in herdr",
-        "next: none",
-        "Close the session: no, because 1 commit on a branch with no upstream; 1 commit on top of main in no pull request",
+        "candidates: none",
+        "sweep: nothing to remove",
+        "details: footprint github, worker claude sonnet high, gate none",
+        "Close the session: no, because 1 commit on a branch with no upstream; 1 commit on top of main in no pull request — dev: git push -u origin feat",
         ""
       ].join("\n")
     )
@@ -924,7 +936,12 @@ describe("dw-sdlc recap", () => {
       const text = "2 live Workers: worker-9-demo (working), worker-10-other (blocked)"
       assert.deepEqual(doc.close.reasons, [{ id: "workers", blocks: true, text }])
       assert.equal(doc.close.line, `Close the session: no, because ${text}`)
-      assert.deepEqual(run.hc, [LIVE_WORKERS, ["get", "t4", "--json"], ["get", "t5", "--json"]])
+      // The Workers' read, then the Sweep's own read of the terminals.
+      const read = [
+        ["get", "t4", "--json"],
+        ["get", "t5", "--json"]
+      ]
+      assert.deepEqual(run.hc, [LIVE_WORKERS, ...read, ["ls", "--json", "--all", "--label", "role=worker"], ...read])
     })
 
     it("a Worker whose turn ended is still live: herdr's done is no Recap", () => {
@@ -948,7 +965,7 @@ describe("dw-sdlc recap", () => {
       assert.equal(status, 1)
       const rows = stdout.split("\n")
       assert.equal(rows[5], "workers: 1 live: worker-9-demo (working)")
-      assert.equal(rows[7], "Close the session: no, because 1 live Worker: worker-9-demo (working)")
+      assert.equal(rows[9], "Close the session: no, because 1 live Worker: worker-9-demo (working)")
       assert.equal(inHerdr(root, noPr, listing()).stdout.split("\n")[5], "workers: none live")
     })
 
@@ -1046,7 +1063,7 @@ describe("dw-sdlc recap, the next session", () => {
     const { status, doc, calls } = document(root, scenario)
     assert.equal(status, 0, JSON.stringify(doc.close))
     assert.deepEqual(
-      doc.next?.map(({ number, parent }) => [number, parent]),
+      doc.candidates?.map(({ number, parent }) => [number, parent]),
       [
         [326, 318],
         [294, null],
@@ -1055,7 +1072,7 @@ describe("dw-sdlc recap, the next session", () => {
       ],
       "an assigned, a blocked and the closed issue itself are no candidates"
     )
-    assert.deepEqual(doc.next?.[0], {
+    assert.deepEqual(doc.candidates?.[0], {
       number: 326,
       title: "guards: a payload the dispatcher cannot read is refused",
       url: "https://github.com/byarcadia-app/foundation/issues/326",
@@ -1078,15 +1095,15 @@ describe("dw-sdlc recap, the next session", () => {
 
   it("lists none when the backlog has none, and says so on its line", () => {
     const { root, scenario } = mergedOn(backlogOf([{ number: 307, assignees: 2 }], []))
-    assert.deepEqual(document(root, scenario).doc.next, [])
+    assert.deepEqual(document(root, scenario).doc.candidates, [])
     const { stdout } = recap(root, scenario)
-    assert.ok(stdout.split("\n").includes("next: none"), stdout)
+    assert.ok(stdout.split("\n").includes("candidates: none"), stdout)
   })
 
   it("names each candidate on its line, a sub-issue with the issue it belongs to", () => {
     const { root, scenario } = mergedOn(backlogOf([{ number: 294 }, { number: 326, parent: 318 }], [318]))
     const { stdout } = recap(root, scenario)
-    assert.ok(stdout.split("\n").includes("next: #326 (sub-issue of #318), #294"), stdout)
+    assert.ok(stdout.split("\n").includes("candidates: #326 (sub-issue of #318), #294"), stdout)
   })
 
   it("without a pull request reads the backlog of the repository gh resolves, in issue order", () => {
@@ -1094,7 +1111,7 @@ describe("dw-sdlc recap, the next session", () => {
     const backlog = backlogOf([{ number: 12 }, { number: 9, parent: 3 }])
     const { doc, calls } = document(root, { ...noPr, backlog })
     assert.deepEqual(
-      doc.next?.map(({ number }) => number),
+      doc.candidates?.map(({ number }) => number),
       [9, 12]
     )
     assert.deepEqual(calls.at(-1)?.slice(4), [
@@ -1114,7 +1131,7 @@ describe("dw-sdlc recap, the next session", () => {
     branch(root, 1)
     pauseRebase(root)
     const { doc, calls } = document(root, noPr)
-    assert.equal(doc.next, null)
+    assert.equal(doc.candidates, null)
     assert.deepEqual(calls, [])
   })
 
@@ -1127,12 +1144,12 @@ describe("dw-sdlc recap, the next session", () => {
       const { root, scenario } = mergedOn(failure)
       const json = document(root, scenario)
       assert.equal(json.status, 0, json.stderr)
-      assert.equal(json.doc.next, null)
+      assert.equal(json.doc.candidates, null)
       assert.equal(json.doc.close.verdict, "yes")
       assert.match(json.stderr, /dw-sdlc recap: warning: the backlog was not read: /)
       const { stdout } = recap(root, scenario)
       assert.ok(
-        stdout.split("\n").some((row) => row.startsWith("next: not read, ")),
+        stdout.split("\n").some((row) => row.startsWith("candidates: not read, ")),
         stdout
       )
     }

@@ -4,19 +4,23 @@
 import { findRepository, mainCheckout, resolveConfig } from "../agentic-config.ts"
 import { CannotRun, readArgs, usageError } from "../cannot-run.ts"
 import { asked, must } from "../git.ts"
+import { type NextStep, stepsEnding } from "../next-step.ts"
 import { pausedIn } from "../paused-operation.ts"
 import { type Answer, decide, declaredPolicy, labelOf, lineOf } from "../pr/decide.ts"
 import { gateMarks } from "../pr/gate-marks.ts"
-import { defaultBranch, ghReads, now } from "../pr/read.ts"
+import { defaultBranch, ghReads, namedProblem, now, type Reads } from "../pr/read.ts"
 import type { PrState } from "../pr/state.ts"
 import { holds } from "../pr/upstream.ts"
+import { candidatesLine, detailsLine, plural, primitivesLine, pullRequestsLines, sweepLine } from "../recap-lines.ts"
 import { type Candidate, type Next, READY_LABEL, readNext } from "../recap-next.ts"
 import { type Rolled, rollup } from "../recap-primitives.ts"
+import { type NamedPullRequest, namedPullRequests, type SweepCounts, sweepCounts, wouldRemove } from "../recap-reads.ts"
+import { type SessionConfig, sessionConfig } from "../session-config.ts"
 import { isLive, type Worker, workersOf, workingFolders } from "../worker/herdr.ts"
 
 export const summary = "the facts a Recap rests on, whether the session can be closed and what could come next"
 
-const USAGE = `Usage: dw-sdlc recap [--json]
+const USAGE = `Usage: dw-sdlc recap [--pr <n>]... [--json]
 
 Reads the current branch, its uncommitted changes, the commits that reach no remote, its pull request
 and whether the session sits in a linked worktree, and answers whether the session can be closed, with
@@ -44,15 +48,33 @@ with no catalogue. A catalogue it cannot read lists none, with a warning.
 A linked worktree is a reason beside the verdict, never against it: the session cannot remove the
 directory it runs in.
 
-Beside the verdict it lists the candidates for the next session: the open issues labelled
+Beside the verdict it lists the candidates for the next session, as candidates: the open issues labelled
 ${READY_LABEL} with no assignee and no open blocker, of the 100 opened first. The open sub-issues of an
 issue the branch's pull request closes come first, then the rest, each in issue order; an issue it closes
 is no candidate. Choosing one is the Recap's, never the command's. A backlog it cannot read lists none,
 with a warning, and leaves the verdict as it is.
 
-One line a fact, or one document with --json. Needs an authenticated gh and a remote it can read, and in
-herdr hc on PATH. A detached HEAD or a repository with no remote asks gh nothing, and the pull request
-fact says so; outside herdr the workers fact says so.
+--pr <n> names a pull request the session touched, once for each: its state, when it merged and its
+checks, as pullRequests, beside the branch's own pullRequest. One it cannot read says why and stops
+nothing.
+
+In the main checkout it reads what a Sweep would remove, as sweep: the counts by kind (branch, worktree,
+terminal), a lock counted with its worktree and a kind with none left out. It fetches origin, as the Sweep
+does, and removes nothing. In a linked worktree sweep is null, since the Sweep refuses there; one it cannot
+read is { unread: <reason> }.
+
+details holds what a Brief rests on: footprint, worker.command, worker.model, worker.effort and gate.command,
+with briefDir, <git common dir>/dw-sdlc/briefs, under footprint local. A repository with no config gets
+claude, sonnet, high and github.
+
+next holds the steps that are the dev's, the facts naming them: /sdlc-sweep when sweep would remove
+something, and the command a reason of the verdict names, such as git push.
+
+One line a fact, ending in the steps, or one document with --json:
+  { ...the facts, pullRequest, pullRequests, workers, primitives, close, candidates, sweep, details, next }.
+Needs an authenticated gh and a remote it can read, and in herdr hc on PATH. A detached HEAD or a
+repository with no remote asks gh nothing for the branch, and the pull request fact says so; outside
+herdr the workers fact says so.
 
 Exit 0 the session can be closed, 1 it cannot, 2 when it cannot run.
 Under --json exit 2 prints { error, remedy, performed } on stdout; performed is empty, as the call ran nothing.`
@@ -71,8 +93,8 @@ type ReasonId =
   | "worktree"
   | "clean"
 
-/** Why the verdict is what it is: `blocks` says the reason keeps the session open. */
-type Reason = { id: ReasonId; blocks: boolean; text: string }
+/** Why the verdict is what it is: `blocks` says the reason keeps the session open, `run` the dev's command that answers it. */
+type Reason = { id: ReasonId; blocks: boolean; text: string; run?: string }
 
 type Local = {
   /** Null on a detached HEAD. */
@@ -92,10 +114,6 @@ type Local = {
 
 /** The Ship script's answer on the branch's pull request, beside what identifies it. */
 type Shipped = { pr: PrState; answer: Answer }
-
-function plural(howMany: number, word: string): string {
-  return `${howMany} ${word}${howMany === 1 ? "" : "s"}`
-}
 
 function count(root: string, args: string[]): number {
   return Number(must(root, ["rev-list", "--count", ...args]))
@@ -151,11 +169,10 @@ function workersText(workers: Worker[]): string {
 }
 
 /** This checkout's pull request and the Action the Ship script's decision gives it, or null when it has none. */
-function readShipped(root: string): Shipped | null {
+function readShipped(root: string, reads: Reads): Shipped | null {
   // An invalid config layer resolves to ask, as in the Ship script.
-  const { config } = resolveConfig(root)
-  const policy = declaredPolicy(config)
-  const found = ghReads(config.footprint === "local" ? gateMarks(root) : null).checkout(root)
+  const policy = declaredPolicy(resolveConfig(root).config)
+  const found = reads.checkout(root)
   return "problem" in found ? null : { pr: found, answer: decide(found, now(), policy) }
 }
 
@@ -238,13 +255,14 @@ function aheadOf(root: string, branch: string, baseOf: () => string): Ahead | nu
   return { base, commits: count(root, ["HEAD", "--not", ...refs]) }
 }
 
-function unpushedReason({ branch, upstream, unpushed }: Local): Reason {
+function unpushedReason({ branch, upstream, unpushed }: Local, remote: string | null): Reason {
   const commits = plural(unpushed, "commit")
   if (upstream !== null) {
-    return { id: "unpushed", blocks: true, text: `${commits} not pushed to ${upstream}` }
+    return { id: "unpushed", blocks: true, text: `${commits} not pushed to ${upstream}`, run: "git push" }
   }
   const where = branch === null ? "on a detached HEAD, on no remote" : "on a branch with no upstream"
-  return { id: "no-upstream", blocks: true, text: `${commits} ${where}` }
+  const reason: Reason = { id: "no-upstream", blocks: true, text: `${commits} ${where}` }
+  return branch === null || remote === null ? reason : { ...reason, run: `git push -u ${remote} ${branch}` }
 }
 
 function pullRequestReason({ pr, answer }: Shipped): Reason {
@@ -271,10 +289,12 @@ type Facts = {
   askedGh: boolean
   workers: Worker[] | null
   /** The candidates for the next session, or why they are unread; null where gh was not asked. */
-  next: Next | null
+  candidates: Next | null
+  /** Where a push of a branch with no upstream goes: `origin`, else the first remote; null for none. */
+  remote: string | null
 }
 
-function reasonsOf(local: Local, { shipped, ahead, orphaned, askedGh, workers }: Facts): Reason[] {
+function reasonsOf(local: Local, { shipped, ahead, orphaned, askedGh, workers, remote }: Facts): Reason[] {
   const all: Reason[] = []
   if (local.paused !== null) {
     all.push({ id: "paused", blocks: true, text: `a ${local.paused} is paused` })
@@ -283,7 +303,7 @@ function reasonsOf(local: Local, { shipped, ahead, orphaned, askedGh, workers }:
     all.push({ id: "uncommitted", blocks: true, text: plural(local.uncommitted, "uncommitted change") })
   }
   if (local.unpushed > 0) {
-    all.push(unpushedReason(local))
+    all.push(unpushedReason(local, remote))
   }
   if (ahead !== null && ahead.commits > 0) {
     const text = `${plural(ahead.commits, "commit")} on top of ${ahead.base} in no pull request`
@@ -325,99 +345,143 @@ function workersLine(workers: Worker[] | null): string {
   return workers.length === 0 ? "none live" : `${workers.length} live: ${workersText(workers)}`
 }
 
-function nextLine(next: Next | null): string {
-  if (next === null) {
-    return "gh not asked"
-  }
-  if ("unread" in next) {
-    return `not read, ${next.unread}`
-  }
-  const named = next.candidates.map(
-    ({ number, parent }) => `#${number}${parent === null ? "" : ` (sub-issue of #${parent})`}`
+/** What the dev does next, each step one the facts name: a command a reason of the verdict names, then the Sweep. */
+function stepsOf(reasons: Reason[], sweep: SweepCounts): NextStep[] {
+  const named: NextStep[] = reasons.flatMap((reason) =>
+    reason.run === undefined ? [] : [{ by: "dev", run: reason.run }]
   )
-  return named.length === 0 ? "none" : named.join(", ")
+  return wouldRemove(sweep) ? [...named, { by: "dev", run: "/sdlc-sweep" }] : named
 }
 
-function primitivesLine(primitives: Rolled[]): string[] {
-  const named = primitives.map(({ id, class: kind }) => `${kind} ${id}`)
-  return named.length === 0 ? [] : [`primitives: ${named.join(", ")}`]
+/** What a Recap reads beside the checkout's own facts. */
+type Beside = {
+  sweep: SweepCounts
+  pullRequests: NamedPullRequest[]
+  details: SessionConfig
+  next: NextStep[]
 }
 
-function linesOf(local: Local, { shipped, askedGh, workers, next }: Facts, primitives: Rolled[], line: string): string {
+function linesOf(
+  local: Local,
+  { shipped, askedGh, workers, candidates }: Facts,
+  { sweep, pullRequests, details, next }: Beside,
+  primitives: Rolled[],
+  line: string
+): string {
   const none = askedGh ? "none" : "gh not asked"
   return [
     `branch: ${local.branch ?? "detached HEAD"}`,
     `uncommitted: ${local.uncommitted}`,
     `upstream: ${local.upstream ?? "none"}, ${local.unpushed} unpushed`,
     `pull request: ${shipped === null ? none : `${shipped.pr.url} ${lineOf(shipped.answer)}`}`,
+    ...pullRequestsLines(pullRequests),
     `worktree: ${local.worktree.linked ? `linked at ${local.worktree.path}` : "main checkout"}`,
     `workers: ${workersLine(workers)}`,
-    `next: ${nextLine(next)}`,
+    `candidates: ${candidatesLine(candidates)}`,
+    `sweep: ${sweepLine(sweep)}`,
+    detailsLine(details),
     ...primitivesLine(primitives),
-    line
+    `${line}${stepsEnding(next)}`
   ].join("\n")
 }
 
-function parseCli(argv: string[]): { help: boolean; json: boolean } {
+function parseCli(argv: string[]): { help: boolean; json: boolean; pullRequests: number[] } {
   const { values, positionals } = readArgs(
     {
       args: argv,
       allowPositionals: true,
-      options: { help: { type: "boolean", short: "h" }, json: { type: "boolean" } }
+      options: {
+        help: { type: "boolean", short: "h" },
+        json: { type: "boolean" },
+        pr: { type: "string", multiple: true }
+      }
     },
     USAGE
   )
   if (positionals.length > 0 && values.help !== true) {
     throw usageError(`it takes no argument, not ${JSON.stringify(positionals[0])}`, USAGE)
   }
-  return { help: values.help === true, json: values.json === true }
+  const named = values.pr ?? []
+  for (const number of named) {
+    const problem = namedProblem(number, undefined)
+    if (problem !== undefined) {
+      throw usageError(`--pr: ${problem}`, USAGE)
+    }
+  }
+  return { help: values.help === true, json: values.json === true, pullRequests: named.map(Number) }
 }
 
-function report(json: boolean): number {
+/** The remote a push of a new branch goes to: `origin`, else the first remote, null for none. */
+function pushRemote(root: string): string | null {
+  const remotes = remotesOf(root)
+  return remotes.includes("origin") ? "origin" : (remotes[0] ?? null)
+}
+
+function report(json: boolean, named: number[]): number {
   const root = findRepository(process.cwd())
   if (root === undefined) {
     throw new CannotRun(`no git repository holds ${process.cwd()}`, "run it from a checkout")
   }
   const read = readLocal(root)
   const { branch, head } = read
+  const details = sessionConfig(root)
+  const reads = ghReads(details.footprint === "local" ? gateMarks(root) : null)
   // A detached HEAD names no branch for gh to look up, and a repository with no remote has no GitHub.
   const asksGh = branch !== null && remotesOf(root).length > 0
-  const shipped = asksGh ? readShipped(root) : null
-  const held = shipped !== null && holds(shipped.pr, head)
-  const local = standing(root, read, shipped, held)
+  const shipped = asksGh ? readShipped(root, reads) : null
+  const heldHead = shipped !== null && holds(shipped.pr, head)
+  const local = standing(root, read, shipped, heldHead)
   // An open pull request can still take the head, and a commit-less repository has nothing to merge.
-  const nothingToMerge = held || shipped?.pr.state === "OPEN" || head === null
-  let named: string | undefined
-  const baseOf = () => (named ??= shipped?.pr.base ?? defaultBranch())
+  const nothingToMerge = heldHead || shipped?.pr.state === "OPEN" || head === null
+  let based: string | undefined
+  const baseOf = () => (based ??= shipped?.pr.base ?? defaultBranch())
   const ahead = asksGh && !nothingToMerge ? aheadOf(root, branch, baseOf) : null
   const facts: Facts = {
     shipped,
     ahead,
-    orphaned: orphanedOf(root, read, shipped, held),
+    orphaned: orphanedOf(root, read, shipped, heldHead),
     askedGh: asksGh,
     workers: liveWorkers(),
-    next: asksGh ? readNext(shipped === null ? null : shipped.pr) : null
+    candidates: asksGh ? readNext(shipped === null ? null : shipped.pr) : null,
+    remote: pushRemote(root)
   }
-  if (facts.next !== null && "unread" in facts.next) {
-    process.stderr.write(`dw-sdlc recap: warning: the backlog was not read: ${facts.next.unread}\n`)
+  if (facts.candidates !== null && "unread" in facts.candidates) {
+    process.stderr.write(`dw-sdlc recap: warning: the backlog was not read: ${facts.candidates.unread}\n`)
   }
   const rolled = asksGh ? rollup(root, branch, defaultBranch) : { primitives: [] }
   if ("unread" in rolled) {
     process.stderr.write(`dw-sdlc recap: warning: the Primitives were not read: ${rolled.unread}\n`)
   }
-  const next: Candidate[] | null = facts.next !== null && "candidates" in facts.next ? facts.next.candidates : null
+  const candidates: Candidate[] | null =
+    facts.candidates !== null && "candidates" in facts.candidates ? facts.candidates.candidates : null
   const close = closeOf(reasonsOf(local, facts))
   const pullRequest =
     shipped === null
       ? null
       : { url: shipped.pr.url, number: shipped.pr.number, state: shipped.pr.state, ...shipped.answer }
+  const pullRequests = namedPullRequests(reads, named)
+  // The Sweep's plan is read last: its fetch of origin must not move what the verdict above read.
+  const sweep = sweepCounts(root)
+  const beside: Beside = { sweep, pullRequests, details, next: stepsOf(close.reasons, sweep) }
   const output = json
     ? JSON.stringify(
-        { ...local, askedGh: asksGh, pullRequest, workers: facts.workers, primitives: rolled.primitives, close, next },
+        {
+          ...local,
+          askedGh: asksGh,
+          pullRequest,
+          pullRequests,
+          workers: facts.workers,
+          primitives: rolled.primitives,
+          close,
+          candidates,
+          sweep,
+          details,
+          next: beside.next
+        },
         null,
         2
       )
-    : linesOf(local, facts, rolled.primitives, close.line)
+    : linesOf(local, facts, beside, rolled.primitives, close.line)
   process.stdout.write(`${output}\n`)
   return close.verdict === "yes" ? 0 : 1
 }
@@ -428,5 +492,5 @@ export function run(argv: string[]): number {
     process.stdout.write(`${USAGE}\n`)
     return 0
   }
-  return report(cli.json)
+  return report(cli.json, cli.pullRequests)
 }

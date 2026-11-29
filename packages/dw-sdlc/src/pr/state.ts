@@ -39,7 +39,7 @@ const CONTEXT_FIELDS = `
 export const QUERY = `query($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) {
-      url number state isDraft mergeable mergeStateStatus reviewDecision headRefOid headRefName headRef { name } isCrossRepository baseRefName
+      url number state mergedAt isDraft mergeable mergeStateStatus reviewDecision headRefOid headRefName headRef { name } isCrossRepository baseRefName
       baseRefOid baseRef { target { oid } } viewerDidAuthor mergeCommit { oid }
       ready: timelineItems(last: 1, itemTypes: [READY_FOR_REVIEW_EVENT]) { nodes { ... on ReadyForReviewEvent { createdAt } } }
       latestReviews(first: 100) { nodes { state author { login } commit { oid } } }
@@ -92,6 +92,8 @@ export type PrState = {
   repo: string
   number: number
   state: (typeof STATES)[number]
+  /** When it merged; null for a pull request that never did. */
+  mergedAt: string | null
   draft: boolean
   mergeable: (typeof MERGEABLE)[number]
   /** BEHIND, BLOCKED, CLEAN, DIRTY, HAS_HOOKS, UNKNOWN or UNSTABLE, as GitHub reports it. */
@@ -291,6 +293,7 @@ export function parsePr(reply: string, repo: string): PrState {
     repo,
     number: integer(pr, "number"),
     state: oneOf(pr, "state", STATES),
+    mergedAt: timeOrNull(pr, "mergedAt"),
     draft: boolean(pr, "isDraft"),
     mergeable: oneOf(pr, "mergeable", MERGEABLE),
     mergeStateStatus: string(pr, "mergeStateStatus"),
