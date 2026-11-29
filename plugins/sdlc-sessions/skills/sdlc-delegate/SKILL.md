@@ -9,6 +9,18 @@ argument-hint: "[#issue[:model/effort] ... | spec path | split] [model or effort
 This session becomes a Lead: each Worker does its work in its own herdr terminal and reports back with a
 Recap. The dev talks to the Lead while the Workers run.
 
+The plan reads the Delegation from GitHub and herdr on every call and answers each ticket's state, the
+`status` and `next`, the steps the Lead takes now. It holds the queue, the starts and the limit, so this
+skill keeps none of them: it follows `next` and makes the calls the plan cannot. Call it with the tickets
+`$ARGUMENTS` names, each `#<n>` quoted as `"#<n>"`, and with any word of the dev on the model or effort:
+
+```bash
+dw-sdlc worker plan <tickets> --json
+```
+
+Add `--max-workers <n>` only on the dev's word, to raise the three. Every later call, on every wake, is the
+bare `dw-sdlc worker plan --json`; a ticket the dev adds later is one more call with that ticket.
+
 ## Every run
 
 <!-- skill-frame:start exit-2,refusal,words -->
@@ -33,133 +45,69 @@ and write no `Next:` line. The way past a refusal is the dev's to choose.
 
 <!-- skill-frame:end -->
 
-## Before anything
+## What to hand over
 
-From the repository, run each:
+Decide this before the first call:
 
-```bash
-dw-sdlc worker ls --json
-printenv HC_TERMINAL_ID
-```
-
-`HC_TERMINAL_ID` is this Lead's terminal, which every Brief names. The list is its Workers so far.
-
-A spec meant to land as one pull request belongs to `implement-spec`, of the engineering skills
-(`mattpocock/skills`), not here. After it, the dev runs `/sdlc-pr-ship <n>` and `/sdlc-sweep`. Where this
-session has no `implement-spec`, offer the spec whole to one Worker.
-
-## The tickets
-
-Turn the source into tickets, one Worker each:
-
-- **An issue.** Read it with `gh issue view <n> --json number,title,state,labels,subIssues,blockedBy`.
-  When it has open sub-issues, as a spec cut by `/to-tickets` of the engineering skills does, each open sub-issue is a ticket, read the
-  same way. Otherwise the issue is one ticket.
-- **A list of issues.** Each one is read as an issue.
-- **A spec in a file.** One ticket: one Worker takes it whole.
-- **A Brief file.** A path under `.git/dw-sdlc/briefs/`, which kickoff and a Recap write under footprint
-  `local`, as the template's section Footprint local says. One ticket: its Worker starts from that Brief, its
-  Questions and Report lines turned to the Lead form, and it has no `blockedBy`.
-- **Split.** `split`, or the dev asks to cut the current work: one ticket a piece, only when each piece is
+- **A spec meant to land as one pull request** belongs to `implement-spec`, of the engineering skills
+  (`mattpocock/skills`), not here. After it, the dev runs `/sdlc-pr-ship <n>` and `/sdlc-sweep`. Where this
+  session has no `implement-spec`, hand the spec whole to one Worker.
+- **Split.** `split`, or the dev asks to cut the current work: one piece a Worker, only when each piece is
   its own pull request that merges without the others, or read-only work that writes nothing. When the
   pieces must land in one diff, or edit the same files, refuse the split in one line, say why, and offer
-  the whole to one Worker.
-
-Skip a closed ticket, and one whose triage label says it needs a human or more information, such as
-`ready-for-human` or `needs-info`, the labels the engineering skills' `triage` sets.
-
-`blockedBy` orders the rest. A ticket whose blockers are all closed is ready now. One blocked by an open
-ticket of this set waits in the queue until every blocker is closed. One blocked by an open issue outside
-the set is skipped, since nothing here closes it. Tickets with no edge between them run in parallel even
-when they touch the same files: the later Worker rebases through `/sdlc-pr-ship`.
-
-A ticket may carry its own model and effort, as `#13:opus/medium`; the template's section The dev's word
-says how, and that a word with no ticket applies to every Worker. Read the ticket by its number alone, and
-the word after the colon as that Worker's routing.
+  the whole to one Worker. Otherwise write each piece as a Brief, as The Briefs under
+  [The calls the plan cannot make](#the-calls-the-plan-cannot-make) says, to
+  `$TMPDIR/worker-<slug>.md`, and hand each path to the plan as a ticket.
+- **A Brief file** under `.git/dw-sdlc/briefs/`, which kickoff and a Recap write under footprint `local`, is
+  a ticket as it stands. Its Worker starts from a copy at the path the plan names, its Questions and Report
+  lines turned to the Lead form; the file itself stays as it is.
 
 When it is unclear what to hand over, ask in plain text and end your turn.
 
-## The plan
+## Follow `next`
 
-Before any Worker starts, show the dev a table, a row a ticket: the ticket, its Worker's name, its model and
-effort with the row that chose them, and `now`, `queued behind #<n>` or `skipped`, with the reason. One
-ticket takes a line, not a table. Then go on to
-start them: invoking this skill is the dev's go, so the plan asks nothing.
+A next step is `run`, an exact command, or `do`, one line to carry out on the answer's `tickets` and
+`details`. Take each next step whose `by` is `agent`, in order; print each `by: "dev"` step as it stands.
+Then, by `status`:
 
-## The Briefs
+- `act`: call the plan again. When the last step was that call, its answer is the next one.
+- `wait`: tell the dev in a few lines what the steps showed, then end your turn. A Worker's report, a note
+  from herdr or the dev's words wakes you, and the next call answers it.
+- `park`, `done`: stop.
 
-Read `${CLAUDE_PLUGIN_ROOT}/templates/brief.md` and follow it. Route each Worker by its own ticket's kind,
-so two tickets of one delegation may run on different models and efforts. The config comes from
-`dw-sdlc config`. Write a Brief for every ticket marked `now` or
-queued, and none for a skipped one. Every Brief this skill writes:
+After a `worker start` that exits other than 0, start nothing more: the same fault would reach every
+Worker. On exit 1 take the steps of its own `next`.
 
-- takes the template's Lead form, naming `HC_TERMINAL_ID` in its Questions and Report lines;
-- in a split, names in Must not the paths the other pieces own;
-- for read-only work, says in Must not that it writes no file, and drops the Ship line.
+## The calls the plan cannot make
 
-Each Worker gets its own worktree, named after it, so the names differ. Write each Brief to a file outside
-the repository, such as `$TMPDIR/<name>.md`.
-
-## Start the Workers
-
-```bash
-dw-sdlc worker start --brief <file> --name <name> --model <model> --effort <effort> --json
-```
-
-- Exit 0: started, and the Worker took its Brief.
-- Exit 1: started, but the Brief is not confirmed. Run `hc read <address> --lines 60` and tell the dev. Never
-  send the Brief again or start the Worker twice.
-- Exit 2: nothing started. It refuses outside herdr, in a Worker and in a linked worktree.
-
-Start one ticket marked `now` first, alone. Exit 0 proves the command and the account, so start every
-other `now` ticket right after it; one whose model or effort differs is proven by its own start. On exit
-1 or 2 start nothing more: the same fault would reach every Worker.
-
-At most three Workers are in flight. A Worker is in flight from its start until its Recap reports its
-end: merged, parked for the dev, or done for read-only work. Its terminal often stays live after that, until
-the Sweep, and `worker start` counts the Workers in flight itself, so pass `--max-workers <n>` only on the
-dev's word, to raise the three. A ticket ready now beyond the three waits in
-the queue.
-
-Tell the dev in a few lines who started, on which model and effort, and which tickets wait in the queue
-and on what. For each Worker whose Brief grills the dev, say it grills them in its own terminal, with its
-address; do the same when one starts from the queue. Then end your turn. Each Worker's report wakes you; do not wait for it.
-
-## On every wake
-
-A Worker's report arrives as a message, `<hc from="t7 worker-...">`, holding a line or the path of its
-Recap. herdr also tells you when a Worker blocks, errors or exits, and the dev may write. Each time, run
-first:
-
-```bash
-dw-sdlc worker ls --json
-```
-
-- `blocked`: the Worker needs the dev, on a permission or a dialog. Read it with `hc read <address> --lines 40`
-  and tell the dev what it asks. Never answer the dialog yourself.
-- `error`, or `finished` with no Recap: read its screen and tell the dev.
-- `done`: a turn ended, not the task. Read the Recap it sent; with none, read its screen.
-
-A Worker whose Brief grills the dev ends a turn on each round of questions and sends no Recap. When a
-wake shows it `done` with its screen on a round, the round waits on the dev in that Worker's terminal,
-where you pointed them when it started: relay none of its rounds.
-
-Read each Recap whole. Its verdict decides:
-
-- `done` or `park` on the dev: tell the dev in one line, with the link.
-- A question: relay it to the dev, numbered, with the Worker's recommendation. Answer it yourself only when
-  the Brief already holds the answer, with `hc send <address> "<answer>"`.
-- `wait`, on CI or anything else: a Worker that waits does not wake by itself. Start a timer of the
-  `recheckAfter` seconds its report names, 60 when it names none, whose exit wakes you, and end your turn:
-  `hc run --bg --name wake-<address> -- sleep <seconds>`. On its exit, remove it with `hc rm wake-<address>`
-  and wake the Worker with `hc send <address> "<seconds> s have passed: call the Ship script again"`. The
-  Ship script decides again: a run still going is another `wait`, and one stuck past its budget is a
-  `park` the Worker reports. When the dev wants the answer sooner, run `hc kill wake-<address>` and
-  `hc rm wake-<address>`, and wake the Worker now. When the exit note of a timer you killed arrives, wake no Worker.
-
-When a Recap reports a Worker's end, start what it frees from the queue: each queued ticket whose blockers
-have all closed, read once with `gh issue view <n> --json blockedBy`, while fewer than three are in
-flight, on the model and effort its Brief names. Tell the dev in one line who started.
+- **The plan table.** Before the first start, show the dev a table from the plan's `tickets`, a row a
+  ticket: the ticket, its Worker's name, its model and effort with the row that chose them, and its state
+  with the reason. One ticket takes a line, not a table. Invoking this skill is the dev's go, so the table
+  asks nothing.
+- **Routing.** `route by templates/brief.md#model-and-effort`: a ticket whose `model` or `effort` is null
+  has no word of the dev for that half. Route each Worker by its own ticket's kind, by the table in
+  `${CLAUDE_PLUGIN_ROOT}/templates/brief.md`, so two tickets of one Delegation may run on different models
+  and efforts.
+- **The Briefs.** `write the Brief for <source> to <path>`: read the template and follow it. `details` holds
+  the config it names. Every Brief this skill writes takes the template's Lead form, naming this Lead's
+  terminal, `printenv HC_TERMINAL_ID`, in its Questions and Report lines; its Model and effort line holds
+  the routing. In a split it names in Must not the paths the other pieces own; for read-only work it says
+  in Must not that it writes no file, and drops the Ship line.
+- **Who started.** After a start, tell the dev in a few lines who started, on which model and effort, and
+  which tickets wait and on what.
+  For each Worker whose Brief grills the dev, say it grills them in its own terminal, with its address.
+- **A dialog.** `tell the dev what it asks; never answer the dialog`: say what the screen asks, in the
+  dev's words, and press nothing in that terminal.
+- **A failed Worker.** `tell the dev`: say what its screen shows.
+- **A Recap.** `read the Recap it sent`: the report came as a message, `<hc from="t7 worker-...">`, holding
+  a line or the path of the Recap. A Recap you already read this session is done: skip it. Read a new one
+  whole; its verdict decides:
+  - `done` or `park` on the dev: tell the dev in one line, with the link.
+  - A question: relay it to the dev, numbered, with the Worker's recommendation. Answer it yourself only
+    when the Brief already holds the answer, with `hc send <address> "<answer>"`.
+- **A grilling.** `read its screen; a grilling round waits on the dev in its terminal, relay none`: a Worker
+  whose Brief grills the dev ends a turn on each round and sends no Recap. When its screen shows a round,
+  it waits on the dev in that terminal, where you pointed them: relay none of its rounds.
 
 The dev's own words come with these: answer them in plain text, then end your turn.
 
@@ -172,8 +120,8 @@ The dev's own words come with these: answer them in plain text, then end your tu
 - Never answer a Worker's question that lies outside its Brief: the decision is the dev's.
 - The dev may answer a Worker in its own terminal. Its next Recap says what the dev decided; take that as
   the dev's word.
-- `hc wait` only for a short, bounded wait on the dev's word, never past `--timeout 180`. A Worker's wait,
-  on CI or anything else, needs none: its timer wakes you.
+- `hc wait` only for a short, bounded wait on the dev's word, never past `--timeout 180`. A Worker that
+  waits, on CI or anything else, runs the wait itself and wakes itself; its wait line asks nothing of you.
   Never poll `gh` in a loop; one read to check a claim is fine.
 - Never `hc send --force` and never press keys in a Worker's terminal: typing into a blocked one answers
   its dialog.
@@ -182,12 +130,11 @@ The dev's own words come with these: answer them in plain text, then end your tu
 
 ## The combined Recap
 
-When every Worker has reported its end and the queue is empty, or the dev asks, give one Recap for all of
-them. Use the shape of `${CLAUDE_PLUGIN_ROOT}/skills/sdlc-recap/SKILL.md`, its facts from
-`dw-sdlc recap --json`,
-which counts the live Workers. What happened has a row a Worker with its pull request; check every
-"merged" or "green" live with `gh`. Waiting on names each Worker still live and what it waits on, and each
-ticket still queued and what it waits behind.
+`give the combined Recap from dw-sdlc recap --json`, or when the dev asks: give one Recap for every Worker.
+Use the shape of `${CLAUDE_PLUGIN_ROOT}/skills/sdlc-recap/SKILL.md`, its facts from `dw-sdlc recap --json`,
+which counts the live Workers. What happened has a row a Worker with its pull request; check every "merged"
+or "green" live with `gh`. Waiting on names each Worker still live and what it waits on, and each ticket
+still queued and what it waits behind.
 
 Once every Worker has reported its end, the Recap carries the Sweep follow-up that `sdlc-recap` describes.
 The dev's "go" runs `/sdlc-sweep`, which stops and removes the terminals of this Lead's Workers whose
@@ -200,7 +147,6 @@ Waiting on.
 ## Naming the Lead
 
 Only when the dev asks, name this session `lead-<topic>`, with
-`dw-sdlc session name lead-<topic> --role lead`, which labels this
-terminal and renames its tab. A session that already holds a name, the `name` of `hc get "$HC_TERMINAL_ID" --json` when it is set, keeps it unless the dev
-asks for another.
-Workers are named `worker-<issue>-<slug>`.
+`dw-sdlc session name lead-<topic> --role lead --json`, which labels this terminal and renames its tab.
+Take its agent step, and say `details.name`, with `details.previous` when it replaced another name; when
+`details.renamed` is false, this session already had that name.

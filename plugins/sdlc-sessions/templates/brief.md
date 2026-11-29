@@ -47,7 +47,7 @@ Model and effort: `<model>`, `<effort>`: <the reason, one clause>.
 - **Questions and Report, with a Lead.** When the Brief names its Lead's terminal. A Worker that ends its
   turn looks finished to its Lead, so all it stops on goes to the Lead, except a round of a grilling.
   - `on a question outside this Brief, commit nothing more, deliver it to the Lead the way Report says, and end your turn. The answer comes from the Lead, which relays the word of the dev, or from the dev in this terminal.`
-  - `end with /sdlc-recap, write it to a file and deliver it to the Lead in terminal <terminal> with dw-sdlc worker report --to <terminal> --recap <file>. A wait from /sdlc-pr-ship is no end: run its --wait call yourself, in the background, and end your turn; its exit wakes you.`
+  - `end with /sdlc-recap, write it to a file and deliver it to the Lead in terminal <terminal> with dw-sdlc worker report --to <terminal> --recap <file>. A wait from /sdlc-pr-ship is no end: deliver the Lead one line the same way, opening with wait: and saying what it waits on and that you wake yourself, with no recheckAfter; then run its --wait call yourself, in the background, and end your turn; its exit wakes you.`
 
 A Brief is in English whatever the conversation's language, since an issue's body can be one. It holds no
 single quote, so the start line can quote it whole: write "do not", never "don't".
