@@ -436,7 +436,7 @@
       "id": "tools.session",
       "name": "dw-sdlc session",
       "group": "tools",
-      "summary": "Names the calling herdr session a Lead or a Worker, and lists every live session with its role.",
+      "summary": "Builds a name from a topic and names the calling herdr session a Lead or a Worker; lists every live session.",
       "code": ["packages/dw-sdlc/src/commands/session-name.ts", "packages/dw-sdlc/src/commands/session-ls.ts"],
       "docs": ["plugins/sdlc-sessions/README.md#the-session-helper", "docs/specs/session-helper.md", "GLOSSARY.md"]
     },

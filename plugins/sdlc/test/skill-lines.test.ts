@@ -102,8 +102,8 @@ describe("the bin lines of a skill", () => {
     const lines = (name: string): string[] =>
       binLines(readFileSync(join(sessions, name, "SKILL.md"), "utf8")).map(({ text }) => text)
     assert.deepEqual(lines("sdlc-session"), [
-      "session name <name> --role lead",
-      "session name <name> --role worker",
+      "session name <topic> --role lead --json",
+      "session name <topic> --role worker --json",
       "session ls"
     ])
     assert.ok(lines("sdlc-delegate").includes("session name lead-<topic> --role lead"))

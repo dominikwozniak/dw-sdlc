@@ -73,6 +73,7 @@ const JSON_COMMANDS = new Set([
   "worker line",
   "worker ls",
   "lead start",
+  "session name",
   "session ls"
 ])
 
