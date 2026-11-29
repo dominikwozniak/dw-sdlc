@@ -52,7 +52,7 @@ type Cli = {
   json: boolean
 }
 
-/** The number of an issue given as `#<n>` or `<n>`, or why it is none. */
+/** The number of an issue given as `#<n>` or `<n>`, undefined for anything else. */
 function issueNumber(ticket: string): number | undefined {
   const digits = /^#?([1-9]\d*)$/.exec(ticket)?.[1]
   return digits === undefined ? undefined : Number(digits)
