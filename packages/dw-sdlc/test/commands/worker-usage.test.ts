@@ -9,9 +9,9 @@ describe("the worker commands' usage", () => {
   it("lists them in the bin's usage", () => {
     const run = runBin(["--help"], repo(), { HC_TERMINAL_ID: "" })
     assert.equal(run.status, 0, run.stderr)
-    assert.match(run.stdout, /^ {2}worker start {6}start a Worker on a Brief in a herdr terminal$/m)
-    assert.match(run.stdout, /^ {2}worker ls {9}list the Workers this Lead started and their states$/m)
-    assert.match(run.stdout, /^ {2}worker report {5}deliver a Recap to the Lead, retrying while it is blocked$/m)
+    assert.match(run.stdout, /^ {2}worker start {2,}start a Worker on a Brief in a herdr terminal$/m)
+    assert.match(run.stdout, /^ {2}worker ls {2,}list the Workers this Lead started and their states$/m)
+    assert.match(run.stdout, /^ {2}worker report {2,}deliver a Recap to the Lead, retrying while it is blocked$/m)
   })
 
   it("prints each command's options outside herdr", () => {

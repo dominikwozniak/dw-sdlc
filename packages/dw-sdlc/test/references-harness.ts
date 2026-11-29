@@ -7,6 +7,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { after } from "node:test"
+import { pathToFileURL } from "node:url"
 
 import { BIN } from "./harness.ts"
 
@@ -123,6 +124,23 @@ export function initRepo(dir: string): string {
 export function write(path: string, content: string): void {
   mkdirSync(dirname(path), { recursive: true })
   writeFileSync(path, content)
+}
+
+/**
+ * The environment under which `https://github.com/<owner>/<repo>` fetches from `<base>/<owner>/<repo>`, a
+ * git config whose `insteadOf` stands a local directory in for GitHub, so no test reaches the network.
+ */
+export function githubAt(base: string): NodeJS.ProcessEnv {
+  const config = join(scratch("gitconfig"), "gitconfig")
+  writeFileSync(config, `[url "${pathToFileURL(base).href}/"]\n\tinsteadOf = https://github.com/\n`)
+  return { GIT_CONFIG_GLOBAL: config }
+}
+
+/** A bare clone of the repository at `work`, at `dir`. */
+export function bare(work: string, dir: string): string {
+  mkdirSync(dirname(dir), { recursive: true })
+  git(work, "clone", "-q", "--bare", work, dir)
+  return dir
 }
 
 export function writeJson(path: string, value: unknown): void {

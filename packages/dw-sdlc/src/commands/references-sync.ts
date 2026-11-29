@@ -149,7 +149,7 @@ function step(args: string[], dir: string, gitOptions: string[] = []): void {
 }
 
 /** A GitHub repository fetches with the GitHub CLI's credentials, so a private one clones too. */
-function credentials(repository: string): string[] {
+export function credentials(repository: string): string[] {
   return repository.startsWith("https://github.com/")
     ? ["-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential"]
     : []

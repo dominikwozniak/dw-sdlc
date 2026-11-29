@@ -299,6 +299,19 @@
       "docs": ["plugins/sdlc/README.md#adding-a-reference"]
     },
     {
+      "id": "tools.references-inspect",
+      "name": "References inspect",
+      "group": "tools",
+      "summary": "Reads a repository through a scout it deletes and answers the draft of its Reference with the facts a judgement needs.",
+      "code": [
+        "packages/dw-sdlc/src/commands/references-inspect.ts",
+        "packages/dw-sdlc/src/references-scout.ts",
+        "packages/dw-sdlc/src/references-ref.ts",
+        "packages/dw-sdlc/src/references-tree.ts"
+      ],
+      "docs": ["plugins/sdlc/README.md#adding-a-reference"]
+    },
+    {
       "id": "tools.primitives",
       "name": "dw-sdlc primitives",
       "group": "tools",
@@ -475,7 +488,7 @@
       "id": "skills.references-add",
       "name": "sdlc-references-add",
       "group": "skills",
-      "summary": "The user-invoked skill that runs the setup, writes one Reference's entry into .ai/references.json and syncs its dir.",
+      "summary": "The user-invoked skill that follows references inspect, judges the entry and its licence, then runs references add.",
       "code": ["plugins/sdlc/skills/sdlc-references-add/SKILL.md"],
       "docs": ["plugins/sdlc/README.md#adding-a-reference"]
     },

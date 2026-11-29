@@ -144,8 +144,8 @@ describe("dw-sdlc session ls", () => {
 describe("the session commands' usage", () => {
   it("lists them in the bin's usage and prints each one's options outside herdr", () => {
     const usage = runBin(["--help"], repo(), { HC_TERMINAL_ID: "" })
-    assert.match(usage.stdout, /^ {2}session name {6}name this session as a Lead or a Worker in herdr$/m)
-    assert.match(usage.stdout, /^ {2}session ls {8}list every live herdr session with its role and name$/m)
+    assert.match(usage.stdout, /^ {2}session name {2,}name this session as a Lead or a Worker in herdr$/m)
+    assert.match(usage.stdout, /^ {2}session ls {2,}list every live herdr session with its role and name$/m)
     for (const command of ["name", "ls"]) {
       const run = runBin(["session", command, "--help"], repo(), { HC_TERMINAL_ID: "" })
       assert.equal(run.status, 0, `${command}: ${run.stderr}`)
