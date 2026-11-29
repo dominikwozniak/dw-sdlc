@@ -320,6 +320,14 @@
       "docs": ["docs/overview.md#how-the-ship-script-merges-a-pull-request", "GLOSSARY.md", "AGENTS.md#commands"]
     },
     {
+      "id": "tools.pr-context",
+      "name": "dw-sdlc pr context",
+      "group": "tools",
+      "summary": "Reads what a pull request's title and body need: convention, templates, base, Primitives block, branch and open PR.",
+      "code": ["packages/dw-sdlc/src/commands/pr-context.ts", "packages/dw-sdlc/src/pr/templates.ts"],
+      "docs": ["plugins/sdlc/README.md#opening-a-pull-request", "AGENTS.md#commands"]
+    },
+    {
       "id": "tools.recap",
       "name": "dw-sdlc recap",
       "group": "tools",
