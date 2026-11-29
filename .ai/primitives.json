@@ -394,7 +394,7 @@
       "id": "tools.worker",
       "name": "dw-sdlc worker",
       "group": "tools",
-      "summary": "Starts a Worker on a Brief in herdr, counts those in flight; lists Workers, reports a Recap, clears it on resume.",
+      "summary": "Starts a Worker on a Brief in herdr, marks its ticket, counts those in flight; lists, reports, clears on resume.",
       "code": [
         "packages/dw-sdlc/src/commands/worker-start.ts",
         "packages/dw-sdlc/src/commands/worker-ls.ts",

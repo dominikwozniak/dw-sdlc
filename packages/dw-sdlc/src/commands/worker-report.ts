@@ -24,8 +24,8 @@ park it sets the label ${VERDICT_LABEL}=<word> on this terminal. A Sweep stops a
 delivered a Recap of done or park, so a Worker whose turn ended on a question, or at a wait, keeps its
 terminal and worktree. A first word that is no verdict sets no label. A message that resumes the Worker
 later clears a label of done or park (dw-sdlc worker resume, which the sdlc plugin's hook runs), so it is in
-flight again until its next report. When hc label refuses, the Recap is still delivered and the command exits 1: the Sweep keeps the Worker until the label is set, so do not send
-the Recap again.
+flight again until its next report. When hc label refuses, the Recap is still delivered and the command exits
+1: the Sweep keeps the Worker until the label is set, so do not send the Recap again.
 
 Needs a terminal herdr started ($HC_TERMINAL_ID) and hc on PATH.
 

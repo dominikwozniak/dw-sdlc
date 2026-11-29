@@ -43,7 +43,8 @@ export function run(argv: string[]): number {
     return 1
   }
   process.stdout.write(
-    `${label} cleared: this Worker is in flight again, and its next dw-sdlc worker report sets the verdict anew\n`
+    `${label} cleared: this Worker is in flight again, and the Sweep keeps it until it reports once more; ` +
+      `when this work ends, deliver its Recap with dw-sdlc worker report as the Brief says\n`
   )
   return 0
 }
