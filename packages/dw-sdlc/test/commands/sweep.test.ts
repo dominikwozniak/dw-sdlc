@@ -165,7 +165,8 @@ describe("what the dev sees", () => {
       "removed branch merged — Landed on origin/main",
       "kept branch main — the default branch",
       "kept branch never — its work is on no commit of origin/main since it forked; to remove it yourself: git branch -D never",
-      NOT_READ
+      NOT_READ,
+      "next — dev: git branch -D never"
     ])
     assert.equal(run.status, 1)
   })
@@ -264,13 +265,13 @@ describe("what stops it before anything is removed", () => {
     assert.ok(branches(root).includes("merged"))
   })
 
-  it("exits 2 in a linked worktree, with the line to run it from the main checkout", () => {
+  it("exits 2 in a linked worktree, with the remedy to run /sdlc-sweep from the main checkout", () => {
     const { root } = clone(merged)
     const linked = join(scratch("linked"), "tree")
     git(root, "worktree", "add", "-q", "-b", "topic", linked)
     const run = runBin(["sweep"], linked)
     assert.equal(run.status, 2)
-    assert.match(run.stderr, new RegExp(`run it from the main checkout: cd ${root} && dw-sdlc sweep`))
+    assert.match(run.stderr, /run \/sdlc-sweep from the main checkout/)
     assert.ok(branches(root).includes("merged"))
   })
 

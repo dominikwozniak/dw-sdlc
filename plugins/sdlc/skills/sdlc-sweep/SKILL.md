@@ -18,7 +18,7 @@ report it as "would remove".
 
 ## Every run
 
-<!-- skill-frame:start invoker,next,exit-2,refusal,words -->
+<!-- skill-frame:start invoker,next,exit-2,refusal,dev-step,words -->
 
 **Who invoked the skill.** One of three, read from the conversation, since the CLI cannot see it:
 
@@ -43,6 +43,8 @@ and what `performed` lists, then stop, unless this skill gives that command's ex
 so the CLI never sees it. A refusal ends the run: show what was refused and the reason the guard gave,
 and write no `Next:` line. The way past a refusal is the dev's to choose.
 
+**A dev step.** A step of `next` whose `by` is `dev` is the dev's: print it as it stands, never run it.
+
 **Words.** What this skill means by these, for a repository whose glossary does not say:
 
 - **Brief**: the fixed-shape first message a Worker starts from: its goal, a pointer to its source, what it may write and must not do, its proof, and where it reports.
@@ -56,12 +58,9 @@ and write no `Next:` line. The way past a refusal is the dev's to choose.
 
 ## Read the answer
 
-- Exit 0, nothing kept, and exit 1, something kept, both print one document on stdout: `removed` and
-  `kept`, each item with its `kind` (`branch`, `worktree`, `lock` or `terminal`), its `name`, a
-  branch, a path or a terminal's address, its `reason`, and for some kept items the dev's `command`; a kept item with none needs
-  nothing from the dev.
-- Exit 2 in a linked worktree: the way is `/sdlc-sweep` from the main checkout, in place of the
-  remedy's command.
+Exit 0, nothing kept, and exit 1, something kept, both print one document on stdout: `removed` and
+`kept`, each item with its `kind`, `name` and `reason`; and `next`, the dev's commands for what the
+Sweep kept.
 
 ## The answer
 
@@ -74,15 +73,11 @@ End with this section, in this order.
 | result | kind | item | reason |
 | ------ | ---- | ---- | ------ |
 
-`result` is `removed`, `would remove` on a dry run, or `kept`. Under it, one line per kept item that
-has a `command`: the item, then the command in a code span, as the dev's to run. With no item at
-all, one line: nothing to sweep.
+`result` is `removed`, `would remove` on a dry run, or `kept`. Under it, each step of `next`, in
+order, as a command in a code span, the dev's to run. With no item at all, one line: nothing to sweep.
 
-Never run a kept item's command: a forced delete, a forced worktree removal, `git worktree unlock` or
-stopping a terminal is the dev's call. Do not run the Sweep again, fix a kept item or clean up beyond
-it. Stop after the report.
+Nothing is swept beyond the report: run no step of `next`, leave each kept item as it is, and do not run
+the Sweep again or clean up further. Stop after the report.
 
-**Next.** The closed list:
-
-- a kept item with a `command`: the command of the first such item;
-- nothing kept, or no kept item with a `command`: no line.
+**Next.** When the dev invoked the skill, `Next: <command>` in a code span as the last line: the `run`
+of `next`'s first `by: dev` step, else none.

@@ -384,7 +384,7 @@
       "id": "tools.sweep",
       "name": "dw-sdlc sweep",
       "group": "tools",
-      "summary": "Removes Landed branches, clean worktrees, stale locks and its own Workers' terminals, never forcing; names the rest.",
+      "summary": "Removes Landed branches, clean worktrees, stale locks and its Workers' terminals, never forcing; hands the dev the rest.",
       "code": [
         "packages/dw-sdlc/src/commands/sweep.ts",
         "packages/dw-sdlc/src/landed.ts",
@@ -539,7 +539,7 @@
       "id": "skills.sweep",
       "name": "sdlc-sweep",
       "group": "skills",
-      "summary": "Runs the Sweep on the dev's word, reports what it removed and kept in one table, and never runs a kept command.",
+      "summary": "Runs the Sweep on the dev's word, reports it in one table and prints the dev's steps from next, running none.",
       "code": ["plugins/sdlc/skills/sdlc-sweep/SKILL.md"],
       "docs": [
         "plugins/sdlc/README.md#sweeping",
