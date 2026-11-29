@@ -9,7 +9,7 @@ import { setTimeout as sleep } from "node:timers/promises"
 import { repositoryRoot } from "../agentic-config.ts"
 import { CannotRun, messageOf, readArgs } from "../cannot-run.ts"
 import { SLOW_LIMIT_MS } from "../exec.ts"
-import { asked, git } from "../git.ts"
+import { asked, credentials, git } from "../git.ts"
 import { readPins, resolveRef, type Pins } from "../pins.ts"
 import { REFERENCES_FILE, readReferences, type Reference } from "../references-key.ts"
 import { renderBlock, withBlock } from "../router-block.ts"
@@ -146,13 +146,6 @@ function step(args: string[], dir: string, gitOptions: string[] = []): void {
   if ("error" in result) {
     throw new Error(`git ${args.join(" ")}: ${result.said}`)
   }
-}
-
-/** A GitHub repository fetches with the GitHub CLI's credentials, so a private one clones too. */
-function credentials(repository: string): string[] {
-  return repository.startsWith("https://github.com/")
-    ? ["-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential"]
-    : []
 }
 
 /**

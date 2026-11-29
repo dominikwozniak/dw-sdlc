@@ -54,6 +54,8 @@ const WORD_STARTED_SKILL = "sdlc-sweep"
 const SELF_STARTED_SKILL = "sdlc-pr-open"
 /** The skill the model starts when the dev asks for subagents in so many words, its description holding it there. */
 const ASK_STARTED_SKILL = "sdlc-research"
+/** The skills whose `Next:` is the first dev step of their command's last answer, not a closed list. */
+const FOLLOWS_NEXT = ["sdlc-pr-ship", "sdlc-references-add"]
 const MODEL_REACHABLE = [WORKER_STARTED_SKILL, WORD_STARTED_SKILL, SELF_STARTED_SKILL, ASK_STARTED_SKILL]
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -417,6 +419,21 @@ describe("the sdlc plugin", () => {
     assert.doesNotMatch(text, /drift|`bin`|`sessions`|`hc`|`package`/, "the lines explain themselves")
   })
 
+  it("has sdlc-references-add follow inspect, then add, in at most 60 lines of its own, the frame aside, that run no git", () => {
+    const text = readFileSync(join(PLUGIN_ROOT, "skills", "sdlc-references-add", "SKILL.md"), "utf8")
+    const own = ownText(text).replace(/^---\n[\s\S]*?\n---\n/, "")
+    assert.ok(own.trim().split("\n").length <= 60, `${own.trim().split("\n").length} lines of its own`)
+    assert.deepEqual(frameNames(text), ["invoker", "next", "exit-2", "refusal", "dev-step", "words"])
+    assert.match(own, /^dw-sdlc references inspect <repository> --json$/m)
+    assert.doesNotMatch(own, /\bgit -C\b|\bgit clone\b|\bawk\b|\bmktemp\b|\bScout\b|dw-sdlc references (?:setup|sync)/)
+    assert.doesNotMatch(own, /^## \d+\./m, "its steps are the answer's next, never numbered sections")
+    for (const call of ["only", "skip", "dir", "what", "when"]) {
+      assert.match(own, new RegExp(`^- \\*\\*\`${call}\`\\*\\*: `, "m"), `the judgement on ${call}`)
+    }
+    assert.match(own, /^- \*\*The licence\*\*: .*SPDX id/m)
+    assert.match(own, /the\s+licence\s+never\s+stops\s+the\s+run/)
+  })
+
   it("ends each skill in The answer with a closed Next list, the shape of the line and who sees it in the frame", () => {
     const next = FRAME.get("next") ?? ""
     assert.match(next, /`Next:\s+<command>`\s+in\s+a\s+code\s+span\s+as\s+the\s+last\s+line/)
@@ -430,7 +447,7 @@ describe("the sdlc plugin", () => {
       assert.ok(frameNames(text).includes("next"), `${name} carries the frame's Next line`)
       assert.ok(frameNames(text).includes("invoker"), `${name} carries the frame's invokers`)
       const answer = text.slice(text.lastIndexOf("## The answer"))
-      if (name === "sdlc-pr-ship") {
+      if (FOLLOWS_NEXT.includes(name)) {
         assert.match(answer, /the\s+last\s+answer's\s+first\s+`by:\s+dev`\s+step/)
         continue
       }

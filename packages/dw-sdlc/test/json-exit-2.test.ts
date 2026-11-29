@@ -28,6 +28,7 @@ const STOPS: Stop[] = [
   { args: ["pr", "context"], error: `no git repository holds ${OUTSIDE_GIT}`, remedy: "run it from a checkout" },
   { args: ["recap"], error: `no git repository holds ${OUTSIDE_GIT}`, remedy: "run it from a checkout" },
   { args: ["references", "add", "extra"], error: /Unexpected argument 'extra'/, remedy: null },
+  { args: ["references", "inspect"], error: "no repository given", remedy: null },
   { args: ["sweep"], error: `no git repository holds ${OUTSIDE_GIT}`, remedy: "run it from the main checkout" },
   {
     args: ["worker", "ls"],

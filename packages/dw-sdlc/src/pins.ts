@@ -13,7 +13,7 @@ export type Pins = Record<string, string>
 /** A pin that names one version: `x.y.z`, a pre-release tag allowed. */
 export const EXACT_VERSION = /^\d+\.\d+\.\d+(?:-[\w.]+)?$/
 /** The two ways a pin names the default catalog: by its name, or by pnpm's shorthand. */
-const DEFAULT_CATALOG = new Set(["catalog:", "catalog:default"])
+export const DEFAULT_CATALOG = new Set(["catalog:", "catalog:default"])
 
 /**
  * The default catalog in pnpm-workspace.yaml's text: each `name: version` line of its top-level
