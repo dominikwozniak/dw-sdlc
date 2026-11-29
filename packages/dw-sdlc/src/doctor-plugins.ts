@@ -138,7 +138,8 @@ export function checkPackage(probe: Probe, claude: string, root: string | undefi
     return {
       name,
       level: "WARN",
-      detail: `the plugin at ${plugin} carries no ${PACKAGE}: an install from GitHub needs packages in its --sparse set`
+      detail: `the plugin at ${plugin} carries no ${PACKAGE}`,
+      remedy: "install the plugin from GitHub with packages in its --sparse set"
     }
   }
   if (linked !== pinned) {

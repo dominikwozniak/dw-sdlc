@@ -247,7 +247,8 @@ describe("diagnose", () => {
     const sparse = withFile(HEALTHY, "/src/dw-sdlc/plugins/sdlc/dw-sdlc/package.json", undefined)
     const bare = line(diagnose({ root: ROOT, home: HOME, probe: fake(sparse), config: CONFIG }), "package")
     assert.equal(bare.level, "WARN")
-    assert.match(bare.detail, /carries no dw-sdlc: an install from GitHub needs packages in its --sparse set/)
+    assert.match(bare.detail, /carries no dw-sdlc$/)
+    assert.equal(bare.remedy, "install the plugin from GitHub with packages in its --sparse set")
   })
 
   it("package: a snapshot install is read at its installPath", () => {
