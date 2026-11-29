@@ -3,10 +3,11 @@
 The plugin of [dw-sdlc](../../README.md) that holds an agent session to a repository's rules. It carries:
 
 - the guards: shell hooks that judge each tool call and refuse it, ask, or stay silent;
-- the session hooks, which report what a checkout lacks and bring its [References](#references) to their ref;
+- the session hooks, which report what a checkout lacks, bring its [References](#references) to their ref
+  and keep a resumed Worker in flight;
 - seven skills, which set a repository up, check a machine, add a Reference, open a pull request, ship it,
-  sweep what landed and fan out subagents to research, each carrying a copy of the
-  [Skill frame](../../docs/contributing/plugin-internals.md#the-skill-frame);
+  sweep what landed and fan out subagents to research. All but the last follow their commands' Next
+  steps, and each carries a copy of the [Skill frame](../../docs/contributing/plugin-internals.md#the-skill-frame);
 - `bin/dw-sdlc`, the package CLI on the Bash tool's `PATH`.
 
 The rules come from the repository's `.ai/agentic.config.json`, a machine's own
@@ -32,6 +33,7 @@ session skills.
 | `large-file-guard.sh`                                           | `PostToolUse` hook, Write | after every Write                                              | [Guards](#guards)                                          |
 | `bin/dw-sdlc`                                                   | executable on `PATH`      | wherever the Bash tool runs a command                          | [The bin](#the-bin)                                        |
 | `session-start.sh`, `references-sync.sh`                        | `SessionStart` hooks      | at a session's start                                           | [Session start](#session-start), [References](#references) |
+| `worker-resume.sh`                                              | `UserPromptSubmit` hook   | on each message in a herdr terminal                            | [Session start](#session-start)                            |
 | `commit-msg.sh`                                                 | git hook                  | on a commit typed in a terminal, once a repository wires it    | [Commit hook](#commit-hook)                                |
 | `/sdlc-setup`                                                   | skill                     | you type it                                                    | [Setup](#setup)                                            |
 | `/sdlc-doctor`                                                  | skill                     | you type it                                                    | [Doctor](#doctor)                                          |
@@ -41,9 +43,8 @@ session skills.
 | `/sdlc-sweep`                                                   | skill                     | you type it, or say "go" on a Recap follow-up that names it    | [Sweeping](#sweeping)                                      |
 | `/sdlc-research`                                                | skill                     | you type it, or ask the agent for subagents in so many words   | [Researching with subagents](#researching-with-subagents)  |
 
-A Worker is a Claude Code session that works on one Brief, the fixed-shape first message the
-[`sdlc-sessions`](../sdlc-sessions/README.md) plugin writes; a Recap is that plugin's report of where a
-session stands.
+A Worker is a Claude Code session on one Brief, the fixed-shape first message the
+[`sdlc-sessions`](../sdlc-sessions/README.md) plugin writes; its Recap reports where a session stands.
 
 ## Guards
 
@@ -368,7 +369,6 @@ repository.
 - **Only `sdlc` ships one:** `sdlc-sessions` has no `bin/` and no package, and its skills run this one,
   so both plugins run one version of `dw-sdlc`
   ([ADR 0033](../../docs/adr/0033-one-cli-on-path-for-both-plugins-and-a-skill-frame-copied-into-each-skill.md)).
-- **Doctor:** its `bin` line warns when another `dw-sdlc` comes first on `PATH`.
 
 ## Commit hook
 
@@ -385,8 +385,9 @@ The guards judge the agent's tool calls, so a commit typed in a terminal never m
 
 ## Setup
 
-`/sdlc-setup` runs `dw-sdlc setup` through the plugin's link: a dry run first, then the run, then the
-[Doctor](#doctor). It is safe to repeat: each file is written only when it would change, and the only
+`/sdlc-setup` runs `dw-sdlc setup --json`, a dry run first, and follows the `next` of each answer: the
+question on a new dependency, the run, then `pnpm install`, `dw-sdlc config`, the [Doctor](#doctor) and the
+Gate where they apply. It is safe to repeat: each file is written only when it would change, and the only
 command it runs in the repository is read-only `git`. The flags are in `dw-sdlc setup --help`.
 
 | file                                      | what it writes                                                                                                         | kept out of git |
@@ -441,10 +442,11 @@ to commit. The setup never writes the Agent map, `AGENTS.md`, or its `CLAUDE.md`
 
 ## Doctor
 
-`/sdlc-doctor` runs `dw-sdlc doctor`, and the setup runs it last. It installs nothing, prints one line
-per machine check, and exits 1 on a FAIL. INFO marks a check that does not apply here. From a terminal,
-`node <plugin root>/dw-sdlc/src/cli.ts doctor`, where `claude plugin list --json` names the plugin root
-as the `installPath` of `sdlc@dw-sdlc`.
+`/sdlc-doctor` runs `dw-sdlc doctor --json`, and the setup runs it last. It installs nothing and answers one
+line per machine check, `{ level, check, text, remedy? }`, and exits 1 on a FAIL. INFO marks a check that
+does not apply. `next` is the first FAIL's remedy, yours to run. From a terminal,
+`node <plugin root>/dw-sdlc/src/cli.ts doctor`, the root being the `installPath` of `sdlc@dw-sdlc` in
+`claude plugin list --json`.
 
 | line               | checks                                                                                              | when it is not there                                                                          |
 | ------------------ | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
@@ -460,10 +462,7 @@ as the `installPath` of `sdlc@dw-sdlc`.
 | `commit signing`   | `commit.gpgsign` true in the global git config                                                      | WARN: commits go out unsigned                                                                 |
 | `config`           | the resolved config of the repository holding `--root` or the current directory                     | FAIL on an invalid layer, each problem named, and the commit rules off where none hold        |
 
-Safe Chain, the release age and commit signing guard the supply chain and the history; the guards work
-without them. A `drift:` line means the hooks and skills run other code than the repository's Gate. A
-WARN on `bin` means a skill runs other code than the plugin ships: remove the global `dw-sdlc`, or update
-it to the plugin's version.
+Safe Chain, the release age and commit signing guard the supply chain; the guards work without them.
 
 ## Session start
 
@@ -479,6 +478,9 @@ installs, and a main checkout in order, with a commit rule set, gets nothing. It
 
 A layer is invalid, too, when the hooks cannot validate it against the schema beside them. A
 marketplace added without `packages` in its `--sparse` set lacks that file, and the report says so.
+
+`hooks/worker-resume.sh`, the `UserPromptSubmit` hook, runs `dw-sdlc worker resume` on each message in a
+herdr terminal. It clears the `done` or `park` verdict a Worker's Recap left, so the Sweep keeps it ([ADR 0034](../../docs/adr/0034-a-lead-reads-its-delegation-from-github-and-herdr-on-every-wake.md)).
 
 ## References
 
@@ -543,13 +545,14 @@ deleted. One Sync runs in a checkout at a time; `references sync --help` says ho
 
 ### Adding a Reference
 
-`/sdlc-references-add <repository>`, which only you start, adds one. It names the licence, picks the ref,
-proposes `skip` for vendored directories, writes `what` and `when`, appends the entry, rewrites the
-Router's table and syncs the new `dir`. It takes a link to a folder on GitHub too,
-`https://github.com/cursor/plugins/tree/main/pstack`, which becomes the ref and the first `only` path. It
-commits nothing. The steps are in its `SKILL.md`.
+`/sdlc-references-add <repository>`, which only you start, adds one in two commands. `dw-sdlc references
+inspect` reads the repository through a scout clone it deletes and answers the draft of the entry. The
+skill judges the licence, `only`, `skip`, `what` and `when`; `dw-sdlc references add` lands the entry,
+rewrites the Router's table and syncs its `dir`. A link to a folder on GitHub, such as
+`https://github.com/cursor/plugins/tree/main/pstack`, becomes the ref and the first `only` path.
+Nothing is committed.
 
-Under it runs the References setup, `dw-sdlc references setup [--check]`:
+`references add` runs the References setup first, `dw-sdlc references setup [--check]`:
 
 | file                    | what it writes                                                                            |
 | ----------------------- | ----------------------------------------------------------------------------------------- |
@@ -564,7 +567,8 @@ It only adds, so a repeat writes nothing. `--check` writes nothing and exits 1 w
 
 `/sdlc-pr-open` opens the pull request of the current branch, or rewrites the body of the one it has.
 The agent starts it whenever it opens a pull request or writes a body; it never merges and never starts
-`/sdlc-pr-ship`.
+`/sdlc-pr-ship`. `dw-sdlc pr context` reads what the title and body need; `dw-sdlc pr open` pushes the branch and creates
+or edits the pull request.
 
 - The title follows `commit.convention`, and `commit.pattern` when one is set.
 - The body fills the repository's pull request template, or a fixed shape without one. It is a snapshot,

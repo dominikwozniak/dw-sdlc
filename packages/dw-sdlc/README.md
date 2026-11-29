@@ -119,23 +119,36 @@ the place of the `dw-sdlc/gate` status. Every flag and the fields of the answer 
 
 ## Commands
 
-| command            | what it does                                                                                      |
-| ------------------ | ------------------------------------------------------------------------------------------------- |
-| `gate`             | the Gate: the Steps of `gate.steps` in order, then every Check under `gate.checks`                |
-| `check <name>`     | one Check of the Gate by its name, without the Steps and the other Checks                         |
-| `primitives`       | the Primitives that own each path, or that a change removes, adds or extends                      |
-| `setup`            | the Gate adopted where asked, this machine's local config layer, git excludes and permissions     |
-| `doctor`           | one PASS / WARN / FAIL line per machine check the `sdlc` plugin relies on                         |
-| `config`           | the resolved agentic config, or one file validated against the schema                             |
-| `references sync`  | every declared Reference, a repository cloned for reading, brought to its ref under `references/` |
-| `references setup` | the Router, its table and the ignore rules a repository needs to declare References               |
-| `pr ship [<n>]`    | the Action one pull request needs next, performing the script's own                               |
-| `recap`            | the facts a Recap rests on, whether the session can be closed and what could come next            |
-| `sweep`            | Landed branches and clean worktrees removed, and what it keeps named                              |
-| `worker start`     | a Worker started on a Brief in a herdr terminal                                                   |
-| `worker ls`        | the Workers this Lead started and their states                                                    |
-| `worker report`    | a Recap delivered to the Lead, retried while it is blocked                                        |
-| `lead start`       | the next session started as a Lead in a herdr terminal of its own                                 |
+| command              | what it does                                                                                      |
+| -------------------- | ------------------------------------------------------------------------------------------------- |
+| `gate`               | the Gate: the Steps of `gate.steps` in order, then every Check under `gate.checks`                |
+| `check <name>`       | one Check of the Gate by its name, without the Steps and the other Checks                         |
+| `primitives`         | the Primitives that own each path, or that a change removes, adds or extends                      |
+| `setup`              | the Gate adopted where asked, this machine's local config layer, git excludes and permissions     |
+| `doctor`             | one PASS / WARN / FAIL line per machine check the `sdlc` plugin relies on                         |
+| `config`             | the resolved agentic config, or one file validated against the schema                             |
+| `references inspect` | a repository read for a Reference, the draft of its entry answered                                |
+| `references add`     | one Reference landed: its entry, the Router's table and its clone                                 |
+| `references sync`    | every declared Reference, a repository cloned for reading, brought to its ref under `references/` |
+| `references setup`   | the Router, its table and the ignore rules a repository needs to declare References               |
+| `pr context`         | what a pull request's title and body need: the convention, templates, base and Primitives block   |
+| `pr open`            | the branch pushed and the pull request opened, or the open one edited                             |
+| `pr ship [<n>]`      | the Action one pull request needs next, performing the script's own                               |
+| `recap`              | the facts a Recap rests on, whether the session can be closed and what could come next            |
+| `sweep`              | Landed branches and clean worktrees removed, and what it keeps named                              |
+| `worker plan`        | the Lead's Delegation read from GitHub and herdr: each ticket's state and the steps to take       |
+| `worker start`       | a Worker started on a Brief in a herdr terminal                                                   |
+| `worker line`        | the line that starts a Worker on a Brief in a new terminal                                        |
+| `worker ls`          | the Workers this Lead started and their states                                                    |
+| `worker report`      | a Recap delivered to the Lead, retried while it is blocked                                        |
+| `worker resume`      | a resumed Worker's `done` or `park` verdict cleared                                               |
+| `lead start`         | the next session started as a Lead in a herdr terminal of its own                                 |
+| `session name`       | the calling session named a Lead or a Worker in herdr                                             |
+| `session ls`         | every live herdr session with its role and name                                                   |
+
+Under `--json` a command a skill calls answers `next`, the Next steps in order, each `{ by, run }` or
+`{ by, do }` for the agent or the dev, and `pr ship` and `worker plan` also a `status`. Exit 2 prints
+`{ error, remedy, performed }`.
 
 `dw-sdlc --help` lists them, and `dw-sdlc <command> --help` gives each one's options and exit codes. A
 Primitive is one unit a repository exposes to an agent, a module, a hook, a script, a config key or a

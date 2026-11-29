@@ -85,6 +85,7 @@ pnpm exec dw-sdlc --help        # every subcommand; `dw-sdlc <command> --help` g
 pnpm exec dw-sdlc check <name> [--json] [--write] # one Check by name, no Step
 pnpm exec dw-sdlc primitives --paths <files> | --diff <base> [--json] # the Primitives owning a path, with their docs
 pnpm exec dw-sdlc pr ship [<n>] [--dry-run] # the Action a pull request needs next; exit 0 done, 10 act, 20 wait, 30 park, 2 cannot run
+pnpm exec dw-sdlc worker plan [<tickets>] [--json] # a Lead's Delegation read from GitHub and herdr; exit codes as pr ship
 pnpm skill-frame:write          # write every SKILL.md's frame block from plugins/skill-frame.md
 pnpm exec vp check [--fix]      # Vite+: oxfmt, oxlint and the type check from vite.config.ts
 pnpm test                       # node --test over every *.test.ts under packages/*/test/ and plugins/*/test/

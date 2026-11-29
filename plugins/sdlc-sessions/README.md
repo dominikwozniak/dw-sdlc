@@ -50,6 +50,10 @@ line warns when another `dw-sdlc` comes first on `PATH`; and its `hc` line repor
 Each skill carries a copy of the [Skill frame](../../docs/contributing/plugin-internals.md#the-skill-frame):
 who invoked it, how its answer ends, what exit 2 and a guard's refusal mean, and the words it glosses.
 
+Each skill calls its `dw-sdlc` command with `--json`, takes the agent's Next steps in order and prints the
+dev's. It keeps only the calls the CLI cannot make
+([ADR 0035](../../docs/adr/0035-a-skill-follows-its-commands-next-steps-the-cli-holds-every-mechanical-one.md)).
+
 ## What it carries
 
 | part             | kind     | runs                                                                     | section                                   |
@@ -96,7 +100,8 @@ typing `/sdlc-recap` and a Brief's instruction, so "co dalej?" gets a plain answ
 
 The facts a Recap rests on, read-only: the branch and head, uncommitted and unpushed work, a paused git
 operation, the branch's pull request and its Action, a linked worktree, the live Workers in herdr, and
-under `next` the candidates for the next session. `dw-sdlc recap --help` says what each one counts.
+under `candidates` the next session's candidates. `dw-sdlc recap --help` says
+what each one counts.
 
 Exit 0 means the session can be closed, 1 that it cannot, and 2 that the command cannot run. Under
 `close`, the `--json` document gives the `verdict`, the `line` a Recap quotes and every reason, each with
@@ -106,7 +111,7 @@ Every reason, what blocks and why it leans to "no" are in [the close verdict](..
 
 ## The next session
 
-`dw-sdlc recap` lists the candidates: open issues labelled `ready-for-agent`, with no assignee and no open
+`dw-sdlc recap` lists the `candidates`: open issues labelled `ready-for-agent`, with no assignee and no open
 blocker. The skill picks one, since only the session knows the topic it worked on. A Recap a Brief asks for
 leaves the section out: a Worker's Lead names what comes next.
 
@@ -115,12 +120,13 @@ follow-ups first, filing each `worker` follow-up as an issue with a Brief as its
 Lead for the candidate and those issues, the candidate first:
 
 ```bash
-dw-sdlc lead start --name lead-<n>-<slug> --prompt "/sdlc-delegate #<n> #<m> ..." [--wait <seconds>] [--json]
+dw-sdlc lead start "#<n>" "#<m>" ... [--name <name>] [--dry-run] [--wait <seconds>] [--json]
 ```
 
-It starts the Lead in a new herdr terminal in the main checkout; `dw-sdlc lead start --help` gives what
-it runs and when it refuses. A Lead's terminal is no Worker's, so the closing session's `recap` and Sweep
-leave it alone.
+It names the Lead from the first ticket and starts it in a new herdr terminal in the main checkout, its
+first message `/sdlc-delegate "#<n>" "#<m>" ...`. `--dry-run` starts nothing and answers whether a Lead can
+start; `dw-sdlc lead start --help` gives the rest. A Lead's terminal is no Worker's, so the closing
+session's `recap` and Sweep leave it alone.
 
 ## The kickoff
 
@@ -146,9 +152,8 @@ in the session that holds it, then kick off the tickets.
 
 ## The Brief
 
-`templates/brief.md` holds what every Brief shares: its fields, the Worker's name
-(`worker-<issue>-<slug>`), the model and effort table, the start line and the new Lead. A Brief is in
-English and points at its source. Its kind picks the table's row, never the size of the change; only risk
+`templates/brief.md` holds what every Brief shares: its fields, the model and effort table and the new
+Lead. The Worker's name and the start line come from `dw-sdlc worker line`. A Brief is in English and points at its source. Its kind picks the table's row, never the size of the change; only risk
 sets `xhigh` itself, and the dev's word wins. `/sdlc-delegate #12 #13:opus/medium` sets #13 alone.
 
 A Worker carries its pull request through [`/sdlc-pr-ship`](../sdlc/README.md#shipping-a-pull-request),
@@ -168,7 +173,7 @@ model offers it in one line and waits. It refuses outside herdr, in a Worker (a 
 - **The plan.** The dev sees it as a table, and the Workers start without a second ask: the first alone,
   the rest once its Brief is delivered. At most three are in flight.
 - **Waiting.** The Lead ends its turn while Workers work, so the dev can talk to it. A Worker's report
-  wakes it.
+  wakes it. A Worker at a CI wait runs `pr ship --wait` itself and wakes itself.
 - **The end.** Once every Worker has reported and the queue is empty, it gives one combined Recap. The combined
   Recap carries the Sweep follow-up, which removes the Workers' terminals and worktrees on the dev's "go".
 
@@ -180,7 +185,9 @@ While it has live Workers, the Lead:
 - takes the dev's answer given in a Worker's own terminal from that Worker's next Recap;
 - removes no Worker's terminal or worktree itself: the Sweep does, on the dev's "go".
 
-How it wakes, waits and counts its Workers is in `skills/sdlc-delegate/SKILL.md`.
+The Lead keeps no queue. `dw-sdlc worker plan` reads the Delegation from GitHub and herdr at the start
+and on every wake, and the skill follows its `next`
+([ADR 0034](../../docs/adr/0034-a-lead-reads-its-delegation-from-github-and-herdr-on-every-wake.md)).
 
 ## The session helper
 
@@ -200,7 +207,8 @@ refuses outside herdr.
 /sdlc-session ls
 ```
 
-With no topic or name it comes from the current work and the answer shows it. Once `lead` ran, the session
+With no topic or name it comes from the current work and the answer shows it. `dw-sdlc session name
+<topic> --role lead|worker` builds the name: the role's prefix, lowercase, cut to 32 characters. Once `lead` ran, the session
 keeps to coordinating, as a habit and no guard: it writes no code and offers `/sdlc-delegate` once tickets
 exist. "Do it here" lifts it. The bin, the label and why a label adopts no Workers are in
 [the design record](../../docs/specs/session-helper.md).
@@ -209,7 +217,7 @@ exist. "Do it here" lifts it. The bin, the label and why a label adopts no Worke
 
 | key                             | read by                                                           |
 | ------------------------------- | ----------------------------------------------------------------- |
-| `worker.command`                | a Brief's start line, `worker start` and `lead start`             |
+| `worker.command`                | `worker line`, `worker start` and `lead start`                    |
 | `worker.model`, `worker.effort` | the model and effort a Brief routes a clear spec to               |
 | `footprint`                     | under `local`, a Brief file in the place of an issue              |
 | `guardrails.protectedBranches`  | `dw-sdlc recap`, for a branch needing no pull request of its own  |
