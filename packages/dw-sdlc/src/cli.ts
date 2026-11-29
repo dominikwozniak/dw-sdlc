@@ -11,6 +11,7 @@ import * as leadStart from "./commands/lead-start.ts"
 import * as prShip from "./commands/pr-ship.ts"
 import * as primitives from "./commands/primitives.ts"
 import * as recap from "./commands/recap.ts"
+import * as referencesAdd from "./commands/references-add.ts"
 import * as referencesSetup from "./commands/references-setup.ts"
 import * as referencesSync from "./commands/references-sync.ts"
 import * as sessionLs from "./commands/session-ls.ts"
@@ -31,6 +32,7 @@ const COMMANDS = new Map<string, Command>([
   ["setup", setup],
   ["doctor", doctor],
   ["config", config],
+  ["references add", referencesAdd],
   ["references sync", referencesSync],
   ["references setup", referencesSetup],
   ["pr ship", prShip],
@@ -50,6 +52,7 @@ const JSON_COMMANDS = new Set([
   "check",
   "primitives",
   "pr ship",
+  "references add",
   "recap",
   "sweep",
   "worker start",

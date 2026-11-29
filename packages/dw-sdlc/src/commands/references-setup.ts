@@ -20,9 +20,9 @@ import {
 import { renderBlock, withBlock } from "../router-block.ts"
 import { type Change, type Step, stepLines, Writer } from "../setup-writer.ts"
 
-const ROUTER = "references/AGENTS.md"
+export const ROUTER = "references/AGENTS.md"
 /** A symlink to the Router, so Claude Code loads it. */
-const ROUTER_LINK = "references/CLAUDE.md"
+export const ROUTER_LINK = "references/CLAUDE.md"
 const SETTINGS = ".claude/settings.json"
 const IGNORE = ".gitignore"
 const TEMPLATE = join(import.meta.dirname, "..", "..", "templates", "router.md")
@@ -103,7 +103,7 @@ function fileOf(references: unknown): string {
 }
 
 /** The References the Router's table comes from, the text of the file, and the config's when the key moves. */
-type Source = {
+export type Source = {
   references: Reference[] | undefined
   file: Change
   config?: (current: string | undefined) => Change
@@ -114,7 +114,7 @@ type Source = {
  * and a repository with neither gets the file with no References; the file and the key both there
  * are refused, and so is a key the parser refuses.
  */
-function source(root: string): Source | { problem: string; file?: Change } {
+export function source(root: string): Source | { problem: string; file?: Change } {
   const key = leftoverKey(root)
   const path = join(root, REFERENCES_FILE)
   if (key === undefined) {
@@ -145,7 +145,8 @@ function source(root: string): Source | { problem: string; file?: Change } {
   }
 }
 
-function setup(root: string, dryRun: boolean): Step[] {
+/** The setup's step for each file at `root`, written unless `dryRun`; `references add` makes the same writes. */
+export function setup(root: string, dryRun: boolean): Step[] {
   const writer = new Writer(dryRun)
   /** `file` of the repository, under its own name, as `change` leaves it. */
   const put = (file: string, change: Change | ((current: string | undefined) => Change)): void => {

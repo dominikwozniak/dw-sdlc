@@ -255,11 +255,24 @@ function once<T>(compute: () => T): () => T {
   }
 }
 
-/** Syncs each of `selected` at its resolved ref and prints its line; whether any failed. */
-function syncAll(root: string, selected: Reference[]): boolean {
+/** What the Sync made of one Reference: its line, or why it failed. */
+export type Synced = { dir: string; line: string } | { dir: string; reason: string }
+
+/** The line a failed Reference prints. */
+export function failedLine({ dir, reason }: { dir: string; reason: string }): string {
+  return `${CLONES}/${dir}  FAILED  ${reason}`
+}
+
+/** What a Sync that another one holds off says. */
+export function heldMessage(heldBy: number, seconds: number): string {
+  return `another Sync (pid ${heldBy}) still holds ${CLONES}/${LOCK} after ${seconds} s; the clones are what it leaves`
+}
+
+/** Syncs each of `selected` at its resolved ref, `each` told of a result as it comes. */
+function syncAll(root: string, selected: Reference[], each: (synced: Synced) => void): void {
   const pins = once((): Pins => readPins(root))
-  let failed = false
   for (const reference of selected) {
+    const { dir, repository } = reference
     let ref = reference.ref
     let problem: string | undefined
     try {
@@ -269,14 +282,37 @@ function syncAll(root: string, selected: Reference[]): boolean {
       problem = messageOf(error)
     }
     if (problem === undefined) {
-      const head = asked(join(root, CLONES, reference.dir), ["rev-parse", "--short", "HEAD"], SYNC) ?? ""
-      console.log(`${CLONES}/${reference.dir}  ${head}  ${reference.repository} ${ref}`)
+      const head = asked(join(root, CLONES, dir), ["rev-parse", "--short", "HEAD"], SYNC) ?? ""
+      each({ dir, line: `${CLONES}/${dir}  ${head}  ${repository} ${ref}` })
     } else {
-      failed = true
-      console.error(`${CLONES}/${reference.dir}  FAILED  ${problem}`)
+      each({ dir, reason: problem })
     }
   }
-  return failed
+}
+
+/**
+ * Syncs `selected` under the checkout's lock, waiting on a running Sync up to the wait; `each` is told
+ * of each result as it comes. The pid still holding the lock past the wait is returned with the wait.
+ * Throws `CannotRun` when the lock cannot be taken.
+ */
+export async function syncUnderLock(
+  root: string,
+  selected: Reference[],
+  each: (synced: Synced) => void
+): Promise<{ heldBy: number; seconds: number } | undefined> {
+  const seconds = waitSeconds()
+  const attempt = await lock(root, seconds).catch((error: unknown) => {
+    throw new CannotRun(`${CLONES}/${LOCK}: ${messageOf(error)}; nothing synced`)
+  })
+  if ("heldBy" in attempt) {
+    return { heldBy: attempt.heldBy, seconds }
+  }
+  try {
+    syncAll(root, selected, each)
+  } finally {
+    attempt.release()
+  }
+  return undefined
 }
 
 export async function run(argv: string[]): Promise<number> {
@@ -303,21 +339,17 @@ export async function run(argv: string[]): Promise<number> {
   const selected =
     cli.dirs.length === 0 ? references : references.filter((reference) => cli.dirs.includes(reference.dir))
 
-  const seconds = waitSeconds()
-  const attempt = await lock(root, seconds).catch((error: unknown) => {
-    throw new CannotRun(`${CLONES}/${LOCK}: ${messageOf(error)}; nothing synced`)
-  })
   let failed = false
-  if ("heldBy" in attempt) {
-    console.error(
-      `dw-sdlc references sync: another Sync (pid ${attempt.heldBy}) still holds ${CLONES}/${LOCK} after ${seconds} s; the clones are what it leaves`
-    )
-  } else {
-    try {
-      failed = syncAll(root, selected)
-    } finally {
-      attempt.release()
+  const held = await syncUnderLock(root, selected, (synced) => {
+    if ("line" in synced) {
+      console.log(synced.line)
+    } else {
+      failed = true
+      console.error(failedLine(synced))
     }
+  })
+  if (held !== undefined) {
+    console.error(`dw-sdlc references sync: ${heldMessage(held.heldBy, held.seconds)}`)
   }
 
   const router = routerLine(root, references)

@@ -25,6 +25,7 @@ const STOPS: Stop[] = [
   { args: ["primitives", "--paths", "a.ts", "--root", "/no/such/directory"], ...NO_ROOT },
   { args: ["pr", "ship", "1", "2"], error: "name one pull request, not 2", remedy: null },
   { args: ["recap"], error: `no git repository holds ${OUTSIDE_GIT}`, remedy: "run it from a checkout" },
+  { args: ["references", "add", "extra"], error: /Unexpected argument 'extra'/, remedy: null },
   { args: ["sweep"], error: `no git repository holds ${OUTSIDE_GIT}`, remedy: "run it from the main checkout" },
   {
     args: ["worker", "ls"],
@@ -40,7 +41,7 @@ const STOPS: Stop[] = [
   }
 ]
 
-const TWO_WORDS = new Set(["pr", "worker", "lead", "session"])
+const TWO_WORDS = new Set(["pr", "worker", "lead", "session", "references"])
 const nameOf = ({ args }: Stop): string => args.slice(0, TWO_WORDS.has(args[0] ?? "") ? 2 : 1).join(" ")
 
 describe("dw-sdlc exit 2 under --json", () => {

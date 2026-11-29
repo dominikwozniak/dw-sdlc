@@ -30,6 +30,35 @@ export function appendKey(text: string, key: string, value: unknown): string {
   return `${body}${comma}\n  ${JSON.stringify(key)}: ${rendered}\n${text.slice(close)}`
 }
 
+/** The whitespace that opens the line `index` sits on. */
+function indentAt(text: string, index: number): string {
+  return /^[ \t]*/.exec(text.slice(text.lastIndexOf("\n", index - 1) + 1))?.[0] ?? ""
+}
+
+/**
+ * `text`, a JSON object, with `item` appended to its top-level list `key`: the list's own layout, one
+ * member to a line at the indentation its other items have. `undefined` when the key holds no list.
+ */
+export function appendItem(text: string, key: string, item: unknown): string | undefined {
+  const span = memberSpan(text, key)
+  if (span === undefined || text.charAt(span.end - 1) !== "]") {
+    return undefined
+  }
+  const close = span.end - 1
+  const open = text.indexOf("[", span.start + key.length)
+  const keyIndent = indentAt(text, span.start)
+  const unit = keyIndent === "" ? "  " : keyIndent
+  const first = /\S/.exec(text.slice(open + 1, close))
+  const firstAt = first === null ? -1 : open + 1 + first.index
+  // The first item's own indentation when it starts a line, else one level in from the key.
+  const itemIndent =
+    firstAt !== -1 && text.slice(open + 1, firstAt).includes("\n") ? indentAt(text, firstAt) : `${keyIndent}${unit}`
+  const rendered = JSON.stringify(item, null, unit).replaceAll("\n", `\n${itemIndent}`)
+  const head = text.slice(0, close).trimEnd()
+  const comma = head.endsWith("[") ? "" : ","
+  return `${head}${comma}\n${itemIndent}${rendered}\n${keyIndent}${text.slice(close)}`
+}
+
 /** The index just past the JSON string that opens at `start`, or the text's end when it never closes. */
 function stringEnd(text: string, start: number): number {
   let index = start + 1
