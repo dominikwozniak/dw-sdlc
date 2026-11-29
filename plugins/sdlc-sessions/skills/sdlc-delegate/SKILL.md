@@ -88,7 +88,7 @@ dw-sdlc worker start --brief <file> --name <name> --model <model> --effort <effo
 - Exit 1: started, but the Brief is not confirmed. Run `hc read <address> --lines 60` and tell the dev. Never
   send the Brief again or start the Worker twice.
 - Exit 2: nothing started. Say why, with the command's remedy. It refuses outside herdr, in a Worker and
-  in a linked worktree, so start no other Worker.
+  in a linked worktree: show it to the dev and end this delegation.
 
 Start one ticket marked `now` first, alone. Exit 0 proves the command and the account, so start every
 other `now` ticket right after it; one whose model or effort differs is proven by its own start. On exit

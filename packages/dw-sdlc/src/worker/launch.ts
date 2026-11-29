@@ -69,18 +69,11 @@ export type Caller = { id: string; space: string | undefined }
 
 /**
  * The terminal a command that starts a `who` runs in. The one rule of every command that starts a session:
- * it refuses outside herdr, in a linked worktree of `checkout` and in a Worker, whose terminal carries the
- * label role=worker.
+ * it refuses outside herdr, in a Worker, whose terminal carries the label role=worker, and in a linked
+ * worktree of `checkout`. The Worker comes first: a Worker works in a linked worktree itself.
  */
 export function startingCaller(command: string, who: "Lead" | "Worker", checkout: string): Caller {
   const id = lead()
-  const main = mainCheckout(checkout)
-  if (main !== undefined) {
-    throw new CannotRun(
-      `in a linked worktree, ${checkout}: ${command} starts a ${who} from the main checkout only`,
-      `run it from the main checkout, ${main}, or start the ${who} there by hand`
-    )
-  }
   const reading = readTerminal(id)
   if ("gone" in reading) {
     throw new CannotRun(reading.gone)
@@ -89,6 +82,13 @@ export function startingCaller(command: string, who: "Lead" | "Worker", checkout
     throw new CannotRun(
       `in a Worker, ${id}: a Worker starts no session`,
       `end your turn and ask the Lead, or the dev in this terminal, to start the ${who}`
+    )
+  }
+  const main = mainCheckout(checkout)
+  if (main !== undefined) {
+    throw new CannotRun(
+      `in a linked worktree, ${checkout}: ${command} starts a ${who} from the main checkout only`,
+      `run it from the main checkout, ${main}, or start the ${who} there by hand`
     )
   }
   return { id, space: reading.space }

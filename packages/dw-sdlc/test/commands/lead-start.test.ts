@@ -57,6 +57,17 @@ function runCall(root: string, command: string[] = ["claude"], space = true): st
   ]
 }
 
+/** A main checkout with a commit, and a linked worktree of it. */
+function linkedWorktree(): { main: string; linked: string } {
+  const main = repo()
+  write(join(main, "README.md"), "x\n")
+  git(main, "add", "README.md")
+  commit(main, "-m", "init")
+  const linked = join(scratch("linked"), "wt")
+  git(main, "worktree", "add", "-q", linked, "-b", "feature")
+  return { main, linked }
+}
+
 describe("dw-sdlc lead start", () => {
   it("starts the Lead in the caller's space, outliving it, in the main checkout, names its tab and reads the delivery back", () => {
     const run = start(FLAGS, scenario())
@@ -122,18 +133,23 @@ describe("dw-sdlc lead start", () => {
     assert.deepEqual(run.hc, [])
   })
 
-  it("refuses in a linked worktree before it calls hc", () => {
-    const main = repo()
-    write(join(main, "README.md"), "x\n")
-    git(main, "add", "README.md")
-    commit(main, "-m", "init")
-    const linked = join(scratch("linked"), "wt")
-    git(main, "worktree", "add", "-q", linked, "-b", "feature")
+  it("refuses in a linked worktree before it starts anything", () => {
+    const { main, linked } = linkedWorktree()
     const run = start(FLAGS, scenario(), { root: linked })
     assert.equal(run.status, 2)
     assert.match(run.stderr, /in a linked worktree/)
     assert.match(run.stderr, new RegExp(`from the main checkout, ${main}`))
-    assert.deepEqual(run.hc, [])
+    assert.deepEqual(run.hc, [["get", CALLER, "--json"]])
+  })
+
+  it("names a Worker as the refusal when the Worker sits in its linked worktree", () => {
+    const { linked } = linkedWorktree()
+    const scene = scenario()
+    scene.hc[`get ${CALLER}`] = terminal(CALLER, { labels: { role: "worker", "herdr.space": SPACE } })
+    const run = start(FLAGS, scene, { root: linked })
+    assert.equal(run.status, 2)
+    assert.match(run.stderr, /in a Worker, t1/)
+    assert.doesNotMatch(run.stderr, /linked worktree/)
   })
 
   it("refuses in a Worker, whose terminal carries the label role=worker, before it starts anything", () => {

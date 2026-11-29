@@ -78,6 +78,18 @@ function runCall(root: string, over: { command?: string[]; model?: string; effor
 const LISTED = ["ls", "--json", "--label", "role=worker"]
 const GOT = ["get", LEAD, "--json"]
 
+/** A main checkout with a commit, and a linked worktree of it holding the Brief. */
+function linkedWorktree(): { main: string; linked: string } {
+  const main = repo()
+  write(join(main, "README.md"), "x\n")
+  git(main, "add", "README.md")
+  commit(main, "-m", "init")
+  const linked = join(scratch("linked"), "wt")
+  git(main, "worktree", "add", "-q", linked, "-b", "feature")
+  write(join(linked, "brief.md"), BRIEF)
+  return { main, linked }
+}
+
 describe("dw-sdlc worker start", () => {
   it("starts the Worker on the default command, model and effort, names its tab, and reads the delivery back", () => {
     const run = start([], scenario())
@@ -249,20 +261,25 @@ describe("dw-sdlc worker start", () => {
     )
   })
 
-  it("refuses in a linked worktree before it calls hc, and names the main checkout", () => {
+  it("refuses in a linked worktree before it starts anything, and names the main checkout", () => {
     const herdr = fakeHerdr(scenario(), LEAD)
-    const main = repo()
-    write(join(main, "README.md"), "x\n")
-    git(main, "add", "README.md")
-    commit(main, "-m", "init")
-    const linked = join(scratch("linked"), "wt")
-    git(main, "worktree", "add", "-q", linked, "-b", "feature")
-    write(join(linked, "brief.md"), BRIEF)
+    const { main, linked } = linkedWorktree()
     const run = runBin(["worker", "start", "--brief", "brief.md", "--name", NAME], linked, herdr.env)
     assert.equal(run.status, 2)
     assert.match(run.stderr, /in a linked worktree/)
     assert.match(run.stderr, new RegExp(`from the main checkout, ${main}`))
-    assert.deepEqual(herdr.hcCalls(), [])
+    assert.deepEqual(herdr.hcCalls(), [GOT])
+  })
+
+  it("names a Worker as the refusal when the Worker sits in its linked worktree", () => {
+    const scene = scenario()
+    scene.hc[`get ${LEAD}`] = terminal(LEAD, { labels: { role: "worker", "herdr.space": SPACE } })
+    const herdr = fakeHerdr(scene, LEAD)
+    const { linked } = linkedWorktree()
+    const run = runBin(["worker", "start", "--brief", "brief.md", "--name", NAME], linked, herdr.env)
+    assert.equal(run.status, 2)
+    assert.match(run.stderr, /in a Worker, t1/)
+    assert.doesNotMatch(run.stderr, /linked worktree/)
   })
 
   it("refuses in a Worker, whose terminal carries the label role=worker, before it starts anything", () => {

@@ -19,8 +19,9 @@ Worker and stays with it to the end. Caring for the work is the Lead's: this ses
    `gh issue view <n> --comments`, a spec from its file, a follow-up from the Recap above. Read it to judge
    its kind and scope; a Brief points at it and retells none of it.
 3. The config, as the template says: `dw-sdlc config`.
-   When you cannot tell what the work is, ask one question and stop. A model or an effort in the dev's words,
-   in `$ARGUMENTS` or the conversation, is their word on the routing.
+
+When you cannot tell what the work is, ask one question and stop. A model or an effort in the dev's words,
+in `$ARGUMENTS` or the conversation, is their word on the routing.
 
 Work that needs a grilling and may land as several pull requests gets no Brief, as the template's section A
 grilling says. Say so in one line, recommend what that section has this session do, a grilling and a cut
