@@ -11,6 +11,35 @@ It runs at the start of a prompt or in the middle of a conversation, and takes t
 the conversation holds. It writes no file: findings kept in the repository are `/research`, which
 stays.
 
+## Every run
+
+<!-- skill-frame:start invoker,next,words -->
+
+**Who invoked the skill.** One of three, read from the conversation, since the CLI cannot see it:
+
+- **The dev**, by the slash command or in their own words: the dev reads the answer and takes the next
+  step.
+- **A Brief**: its lines bound the run, what it may write, what it must not do and where its questions
+  and its Recap go. The Worker's Recap carries what comes next.
+- **Another skill**, which called this one for a part of its own run: do that part and hand the answer
+  back. The caller owns the turn and what comes next, so start nothing in the background that ends the
+  turn.
+
+**The `Next:` line.** Write the `Next:` line only when the dev invoked the skill: `Next: <command>` in a
+code span as the last line of the answer, what the dev types next as this skill's own rule picks it, a
+command or a word. It is the dev's, never run by this skill. When the rule picks none, write no line.
+
+**Words.** What this skill means by these, for a repository whose glossary does not say:
+
+- **Brief**: the fixed-shape first message a Worker starts from: its goal, a pointer to its source, what it may write and must not do, its proof, and where it reports.
+- **Lead**: the session that cuts the dev's work into Briefs, hands each to a Worker and answers the dev for all of them; it writes no code until the dev says otherwise.
+- **Worker**: a session that carries one Brief to its end itself, reporting to its Lead when it has one; it starts no other session.
+- **Recap**: the fixed-shape session report of `/sdlc-recap`: where the work stands, what happened, whether the session can close, and what comes next. A Worker reports to its Lead with one.
+- **Primitive**: the smallest unit of meaning a repository exposes to an agent, such as a module, a hook, a script, a config key or a skill, each listed in its catalogue.
+- **Sweep**: the removal, by `/sdlc-sweep`, of what finished work leaves behind and holds nothing to lose: a landed branch, a clean worktree whose work has landed, and the terminal of a Worker the sweeping session started. What could still hold work stays, for the dev to decide.
+
+<!-- skill-frame:end -->
+
 ## 1. Pick the mode and the material
 
 A first argument that is exactly `research`, `review` or `overview` names the mode; the rest is the
@@ -77,14 +106,10 @@ answer, load `grilling` and `domain-modeling` through the Skill tool and ask the
 decisions to grill. When the message asks for a grilling and the research leaves no decision to grill,
 say so in one line and load nothing.
 
-**Next.** `Next: <command>` in a code span as the last line, the dev's command and never run by this
-skill. The closed list:
+**Next.** The closed list:
 
 - an `unverified` finding that decides the verdict: `/sdlc-research <mode> <that claim as a question>`;
 - otherwise, decisions to grill and no grilling asked: `/grilling`;
 - otherwise: no line.
 
 When the grilling ask loads `grilling`, write no `Next:` line.
-
-Write the `Next:` line only when the dev invoked the skill. Called by another skill, or run from a
-Brief, write none.

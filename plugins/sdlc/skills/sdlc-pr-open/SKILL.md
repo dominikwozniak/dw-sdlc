@@ -9,6 +9,44 @@ Open the pull request for the current branch, or rewrite the body of the one it 
 or the repository's rules decide that a pull request is wanted; this skill only does it well. It
 merges nothing and does not start `/sdlc-pr-ship`, which comes after.
 
+## Every run
+
+<!-- skill-frame:start invoker,next,exit-2,refusal,words -->
+
+**Who invoked the skill.** One of three, read from the conversation, since the CLI cannot see it:
+
+- **The dev**, by the slash command or in their own words: the dev reads the answer and takes the next
+  step.
+- **A Brief**: its lines bound the run, what it may write, what it must not do and where its questions
+  and its Recap go. The Worker's Recap carries what comes next.
+- **Another skill**, which called this one for a part of its own run: do that part and hand the answer
+  back. The caller owns the turn and what comes next, so start nothing in the background that ends the
+  turn.
+
+**The `Next:` line.** Write the `Next:` line only when the dev invoked the skill: `Next: <command>` in a
+code span as the last line of the answer, what the dev types next as this skill's own rule picks it, a
+command or a word. It is the dev's, never run by this skill. When the rule picks none, write no line.
+
+**Exit 2.** A `dw-sdlc` command that exits 2 could not run. Under `--json` it prints
+`{ error, remedy, performed }`, where `performed` lists what it ran before it stopped, empty when it ran
+nothing; without `--json` it prints one line, the problem and its remedy. Show the error and the remedy,
+and what `performed` lists, then stop, unless this skill gives that command's exit 2 a rule of its own.
+
+**A guard's refusal.** A guard is a hook on the tool call: it refuses a command before the command runs,
+so the CLI never sees it. A refusal ends the run: show what was refused and the reason the guard gave,
+and write no `Next:` line. The way past a refusal is the dev's to choose.
+
+**Words.** What this skill means by these, for a repository whose glossary does not say:
+
+- **Brief**: the fixed-shape first message a Worker starts from: its goal, a pointer to its source, what it may write and must not do, its proof, and where it reports.
+- **Lead**: the session that cuts the dev's work into Briefs, hands each to a Worker and answers the dev for all of them; it writes no code until the dev says otherwise.
+- **Worker**: a session that carries one Brief to its end itself, reporting to its Lead when it has one; it starts no other session.
+- **Recap**: the fixed-shape session report of `/sdlc-recap`: where the work stands, what happened, whether the session can close, and what comes next. A Worker reports to its Lead with one.
+- **Primitive**: the smallest unit of meaning a repository exposes to an agent, such as a module, a hook, a script, a config key or a skill, each listed in its catalogue.
+- **Sweep**: the removal, by `/sdlc-sweep`, of what finished work leaves behind and holds nothing to lose: a landed branch, a clean worktree whose work has landed, and the terminal of a Worker the sweeping session started. What could still hold work stays, for the dev to decide.
+
+<!-- skill-frame:end -->
+
 ## 1. Read the repository
 
 - The convention: `dw-sdlc config` prints two lines of layers,
@@ -22,18 +60,16 @@ merges nothing and does not start `/sdlc-pr-ship`, which comes after.
 - `GLOSSARY.md`, when there is one: its words go in the body.
 - The base: the repository's default branch (`gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`),
   unless the dev or the Brief names another.
-- The Primitives block, when the repository has a catalogue of its Primitives, the guards, hooks,
-  scripts, config keys and skills it exposes to an agent: the file `gate.checks.primitives.file` of the
-  config names, `.ai/primitives.json` by default. Run `git fetch origin <base>`, then:
+- The Primitives block. Run `git fetch origin <base>`, then:
 
   ```bash
   dw-sdlc primitives --diff origin/<base>
   ```
 
-  It prints the block between `<!-- primitives:start -->` and `<!-- primitives:end -->`: what the
-  committed change removes, adds and extends, decided by the script. Take it whole and edit nothing.
-  Exit 2 leaves the block out; say why in the answer, one line, from what it printed. Never read the
-  catalogue yourself to write it.
+  It prints the block between `<!-- primitives:start -->` and `<!-- primitives:end -->`, or nothing:
+  what the committed change removes, adds and extends, decided by the script. Take it whole and edit
+  nothing. Exit 2 leaves the block out and the run goes on; say why in the answer, one line, from what
+  it printed. Never read the catalogue yourself to write it.
 
 ## 2. Write the title
 
@@ -111,20 +147,11 @@ the remote under that name. Before its first push, while `git rev-parse --abbrev
 5. Stop after the answer below. Do not merge, request a review or start `/sdlc-pr-ship`; the dev or the
    Brief decides that.
 
-A guard that refuses a command ends the run: show what it refused.
-
 ## The answer
 
 End with this section, in this order:
 
-1. The outcome in one sentence: the pull request's URL, opened or with its body rewritten; when a guard
-   refused a command, what it refused.
+1. The outcome in one sentence: the pull request's URL, opened or with its body rewritten.
 2. Nothing more: the title and the body are on the pull request.
-3. `Next: <command>` in a code span as the last line, the dev's command and never run by this skill. The
-   closed list:
-   - a pull request opened or rewritten: `/sdlc-pr-ship <n>`, with its number;
-   - a guard refused a command: no line.
-
-Write the `Next:` line only when the dev invoked the skill. Run from a Brief, which assigns the Ship to
-its next step, or called by another skill such as `implement-spec`, write none, and run nothing the line
-would name.
+3. The `Next:` line. The closed list:
+   - a pull request opened or rewritten: `/sdlc-pr-ship <n>`, with its number.

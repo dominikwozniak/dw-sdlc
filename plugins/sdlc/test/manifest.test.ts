@@ -4,8 +4,10 @@
 
 import assert from "node:assert/strict"
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs"
-import { join } from "node:path"
+import { join, relative } from "node:path"
 import { describe, it } from "node:test"
+
+import { blockNames, frameSections, renderSkill, skillFiles } from "../../skill-frame.ts"
 
 const PLUGIN_ROOT = join(import.meta.dirname, "..")
 const REPO_ROOT = join(PLUGIN_ROOT, "..", "..")
@@ -91,6 +93,19 @@ function skillFrontmatter(name: string): string {
 function shipSkill(): string {
   return readFileSync(join(PLUGIN_ROOT, "skills", "sdlc-pr-ship", "SKILL.md"), "utf8")
 }
+
+/** The sections of the Skill frame a skill's first block names. */
+function frameNames(text: string): string[] {
+  return blockNames(text)[0] ?? []
+}
+
+/** A skill's text without its Skill frame block, the part the skill writes itself. */
+function ownText(text: string): string {
+  return text.replace(/^<!-- skill-frame:start [\s\S]*?^<!-- skill-frame:end -->$/m, "")
+}
+
+const FRAME_FILE = join(REPO_ROOT, "plugins", "skill-frame.md")
+const FRAME = frameSections(readFileSync(FRAME_FILE, "utf8"))
 
 describe("the sdlc plugin", () => {
   const manifest = readJson(join(PLUGIN_ROOT, ".claude-plugin", "plugin.json"))
@@ -320,7 +335,7 @@ describe("the sdlc plugin", () => {
 
   it("has sdlc-pr-ship follow next: the call and its flags, the loop, and the three cases that run no wait", () => {
     const text = shipSkill()
-    assert.ok(text.split("\n").length <= 60, "the skill stays one short page")
+    assert.ok(ownText(text).split("\n").length <= 60, "the skill's own text stays one short page")
     assert.match(text, /^dw-sdlc pr ship \[<n>\] \[--merge\] \[--without-ci\] --json$/m)
     assert.match(text, /Add\s+`--merge`\s+only\s+when\s+the\s+dev\s+wrote\s+"merge"\s+for\s+this\s+pull\s+request/)
     assert.match(
@@ -329,7 +344,11 @@ describe("the sdlc plugin", () => {
     )
     assert.match(text, /those\s+words\s+say\s+"merge",\s+so\s+add\s+`--merge`\s+too/)
     assert.match(text, /Take\s+each\s+next\s+step\s+whose\s+`by`\s+is\s+`agent`,\s+in\s+order/)
-    assert.match(text, /One\s+whose\s+`by`\s+is\s+`dev`\s+is\s+the\s+dev's:\s+print\s+it,\s+never\s+run\s+it/)
+    assert.deepEqual(frameNames(text), ["invoker", "next", "exit-2", "refusal", "dev-step", "words"])
+    assert.match(
+      FRAME.get("dev-step") ?? "",
+      /whose\s+`by`\s+is\s+`dev`\s+is\s+the\s+dev's:\s+print\s+it\s+as\s+it\s+stands,\s+never\s+run\s+it/
+    )
     assert.match(text, /- `act`: call the script again/)
     assert.match(text, /- `park`, `done`: stop/)
     assert.match(text, /the\s+step\s+is\s+the\s+call\s+again\s+with\s+`--wait\s+--json`/)
@@ -340,16 +359,21 @@ describe("the sdlc plugin", () => {
     assert.match(text, /A\s+Worker\s+from\s+a\s+Brief\s+runs\s+it\s+too/)
     assert.match(
       text,
-      /Run\s+no\s+wait\s+under\s+`\/loop`,\s+when\s+another\s+skill\s+called\s+this\s+one,\s+or\s+on\s+the\s+dev's\s+"don't\s+wait\s+for\s+CI"\s+for\s+this\s+pull\s+request:\s+tell\s+the\s+`reason`\s+and\s+`recheckAfter`\s+and\s+end\s+the\s+turn/
+      /Run\s+no\s+wait\s+under\s+`\/loop`\s+or\s+on\s+the\s+dev's\s+"don't\s+wait\s+for\s+CI"\s+for\s+this\s+pull\s+request:\s+tell\s+the\s+`reason`\s+and\s+`recheckAfter`\s+and\s+end\s+the\s+turn/
+    )
+    assert.match(
+      FRAME.get("invoker") ?? "",
+      /\*\*Another\s+skill\*\*[\s\S]*start\s+nothing\s+in\s+the\s+background\s+that\s+ends\s+the\s+turn/,
+      "another skill's call runs no wait, as the frame says"
     )
     assert.match(text, /"Don't\s+wait\s+for\s+CI"\s+changes\s+nothing\s+in\s+the\s+call/)
     assert.doesNotMatch(text, /gh\s+pr\s+checks|sleep\s+<recheckAfter>/, "the script is the only loop")
   })
 
-  it("has sdlc-pr-ship keep five judgement calls and a rerun once per head, and leave the rest to next and the script", () => {
+  it("has sdlc-pr-ship keep four judgement calls and a rerun once per head, and leave the rest to next, the script and the frame", () => {
     const text = shipSkill()
     const calls = text.slice(text.indexOf("## The calls the script cannot make"), text.indexOf("## The answer"))
-    assert.equal(calls.match(/^- /gm)?.length, 5, "five judgement calls")
+    assert.equal(calls.match(/^- /gm)?.length, 4, "four judgement calls")
     assert.match(calls, /Fix\s+the\s+cause,\s+never\s+the\s+check/)
     assert.match(
       calls,
@@ -361,7 +385,8 @@ describe("the sdlc plugin", () => {
     )
     assert.match(calls, /leaves\s+nothing\s+to\s+change\s+is\s+the\s+reviewer's\s+turn/)
     assert.match(calls, /keep\s+the\s+intent\s+of\s+both\s+sides/)
-    assert.match(calls, /A\s+guard\s+that\s+refuses\s+a\s+command\s+ends\s+the\s+run:\s+show\s+it/)
+    assert.ok(frameNames(text).includes("refusal"), "a guard's refusal is the frame's")
+    assert.match(FRAME.get("refusal") ?? "", /A\s+refusal\s+ends\s+the\s+run:\s+show\s+what\s+was\s+refused/)
     assert.doesNotMatch(text, /delete|checkout/i, "the script and next carry the branch and the checkout")
   })
 
@@ -381,18 +406,29 @@ describe("the sdlc plugin", () => {
     assert.match(answer, /From\s+a\s+Brief\s+or\s+another\s+skill,\s+none/)
   })
 
-  it("ends each skill in The answer, with a closed Next list and the rule for when no line is written", () => {
+  it("ends each skill in The answer with a closed Next list, the shape of the line and who sees it in the frame", () => {
+    const next = FRAME.get("next") ?? ""
+    assert.match(next, /`Next:\s+<command>`\s+in\s+a\s+code\s+span\s+as\s+the\s+last\s+line/)
+    assert.match(next, /Write\s+the\s+`Next:`\s+line\s+only\s+when\s+the\s+dev\s+invoked\s+the\s+skill/)
+    assert.match(next, /never\s+run\s+by\s+this\s+skill/)
     for (const name of SKILLS) {
       const text = readFileSync(join(PLUGIN_ROOT, "skills", name, "SKILL.md"), "utf8")
       const headings = [...text.matchAll(/^## (.+)$/gm)].map((match) => match[1])
       assert.equal(headings.at(-1), "The answer", `${name} ends in ## The answer`)
+      assert.equal(blockNames(text).length, 1, `${name} holds one frame block`)
+      assert.ok(frameNames(text).includes("next"), `${name} carries the frame's Next line`)
+      assert.ok(frameNames(text).includes("invoker"), `${name} carries the frame's invokers`)
       const answer = text.slice(text.lastIndexOf("## The answer"))
-      assert.match(answer, /`Next: <(?:command|word)>` in a code span as the last line/, `${name} names the Next line`)
       if (name === "sdlc-pr-ship") {
+        assert.match(answer, /the\s+last\s+answer's\s+first\s+`by:\s+dev`\s+step/)
         continue
       }
       assert.match(answer, /The\s+closed list:/, `${name} holds a closed list`)
-      assert.match(answer, /Write the `Next:` line only when the dev invoked the skill/, `${name} says who sees Next`)
+      assert.doesNotMatch(
+        ownText(text),
+        /only\s+when\s+the\s+dev\s+invoked/,
+        `${name} leaves who sees Next to the frame`
+      )
     }
   })
 
@@ -408,5 +444,31 @@ describe("the sdlc plugin", () => {
     assert.equal(manifest.name, "sdlc")
     assert.equal(entry.source, "./plugins/sdlc")
     assert.equal(entry.version, manifest.version)
+  })
+})
+
+describe("the Skill frame", () => {
+  it("holds the six sections, outside both plugins, so only its copies ship", () => {
+    assert.deepEqual([...FRAME.keys()], ["invoker", "next", "exit-2", "refusal", "dev-step", "words"])
+    const marketplace = readJson(join(REPO_ROOT, ".claude-plugin", "marketplace.json"))
+    assert.ok(isObject(marketplace) && Array.isArray(marketplace.plugins))
+    for (const plugin of marketplace.plugins) {
+      assert.ok(isObject(plugin) && typeof plugin.source === "string")
+      const inside = relative(join(REPO_ROOT, plugin.source), FRAME_FILE)
+      assert.ok(inside.startsWith(".."), `plugins/skill-frame.md lies inside ${plugin.source}, so it would ship`)
+    }
+  })
+
+  it("is copied into every SKILL.md of both plugins as its block names it, never edited by hand", () => {
+    for (const path of skillFiles(REPO_ROOT)) {
+      const text = readFileSync(join(REPO_ROOT, path), "utf8")
+      const rendered = renderSkill(text, FRAME)
+      assert.deepEqual(
+        rendered.problems.map(({ line, message }) => `${path}:${line}: ${message}`),
+        [],
+        "edit plugins/skill-frame.md, never a copy, then run pnpm skill-frame:write"
+      )
+      assert.equal(rendered.text, text)
+    }
   })
 })
