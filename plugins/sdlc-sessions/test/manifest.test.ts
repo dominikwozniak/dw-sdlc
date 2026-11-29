@@ -1,9 +1,9 @@
-// The sdlc-sessions plugin as Claude Code loads it: its manifest depending on sdlc, the package linked,
+// The sdlc-sessions plugin as Claude Code loads it: its manifest depending on sdlc, no copy of the package,
 // each skill under its name and who may invoke it, the one Brief template its skills read, and the
 // marketplace listing it beside sdlc, each at its manifest's version.
 
 import assert from "node:assert/strict"
-import { readdirSync, readFileSync, realpathSync, statSync } from "node:fs"
+import { readdirSync, readFileSync, statSync } from "node:fs"
 import { join } from "node:path"
 import { describe, it } from "node:test"
 
@@ -45,8 +45,11 @@ describe("the sdlc-sessions plugin", () => {
     assert.equal(manifest.hooks, undefined)
   })
 
-  it("links the dw-sdlc package", () => {
-    assert.equal(realpathSync(join(PLUGIN_ROOT, "dw-sdlc")), realpathSync(join(REPO_ROOT, "packages", "dw-sdlc")))
+  it("carries no copy of the dw-sdlc package and no bin: it runs the CLI of sdlc, the one bin on PATH", () => {
+    const entries = readdirSync(PLUGIN_ROOT)
+    assert.ok(!entries.includes("dw-sdlc"), "a link to the package")
+    assert.ok(!entries.includes("bin"), "a bin/")
+    assert.ok(statSync(join(PLUGINS, "sdlc", "bin", "dw-sdlc")).isFile(), "sdlc ships bin/dw-sdlc")
   })
 
   it("ships each skill under its name, named by the rule, and every plugin path a skill runs exists", () => {

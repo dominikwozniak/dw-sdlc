@@ -2,13 +2,14 @@
 // repository holding --root and the user's home; it installs nothing. FAIL is a guard that does not guard
 // (no jq, plugin absent or disabled, an invalid config), WARN a layer missing, loose or out of step, INFO one that does not apply.
 
-import { existsSync, readFileSync } from "node:fs"
+import { accessSync, constants, existsSync, readFileSync, realpathSync } from "node:fs"
 import { homedir } from "node:os"
-import { join } from "node:path"
+import { delimiter, join } from "node:path"
 
 import { findRepository, invalidLayerEffect, resolveConfig } from "../agentic-config.ts"
 import { readArgs, rootDir } from "../cannot-run.ts"
 import {
+  checkBin,
   checkPackage,
   checkPlugin,
   checkSessions,
@@ -29,6 +30,10 @@ export type Probe = {
   run(command: string, args: string[], cwd?: string): { status: number; stdout: string }
   /** A file's text, or undefined when it is absent. */
   read(path: string): string | undefined
+  /** The real path of `path`, or undefined when nothing is there. */
+  real(path: string): string | undefined
+  /** The real path of the first executable `command` on this process's PATH, the one a bare command runs. */
+  which(command: string): string | undefined
   /** One line of `command -v <tool>` from a non-interactive login shell, the shell the agent gets. */
   shell(script: string): string
 }
@@ -71,6 +76,14 @@ function probed(tool: string, args: string[], cwd?: string): ReturnType<typeof e
   }
 }
 
+function realPath(path: string): string | undefined {
+  try {
+    return realpathSync(path)
+  } catch {
+    return undefined
+  }
+}
+
 export const realProbe: Probe = {
   run(command, args, cwd) {
     const result = probed(command, args, cwd)
@@ -78,6 +91,19 @@ export const realProbe: Probe = {
   },
   read(path) {
     return existsSync(path) ? readFileSync(path, "utf8") : undefined
+  },
+  real: realPath,
+  which(command) {
+    for (const dir of (process.env.PATH ?? "").split(delimiter)) {
+      const candidate = join(dir, command)
+      try {
+        accessSync(candidate, constants.X_OK)
+        return realpathSync(candidate)
+      } catch {
+        // not here: the next directory
+      }
+    }
+    return undefined
   },
   shell(script) {
     const shell = process.env.SHELL ?? "/bin/sh"
@@ -302,7 +328,8 @@ export function diagnose(inputs: Inputs): Check[] {
     checkJq(probe),
     checkPlugin(probe, claude),
     checkPackage(probe, claude, inputs.config === undefined ? undefined : inputs.root),
-    checkSessions(probe, claude),
+    checkBin(probe, claude),
+    checkSessions(probe),
     checkHc(probe),
     checkRtk(probe, home, claude),
     checkSafeChain(probe),
