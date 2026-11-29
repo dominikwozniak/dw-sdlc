@@ -2,12 +2,13 @@
 // stays at reads and gh; each step is the session's or the dev's to run, so the guards see every command.
 
 import { asked, mainCheckout } from "../git.ts"
+import type { NextStep } from "../next-step.ts"
 import { shellLine } from "../shell-line.ts"
 import type { Checkout } from "./checkout.ts"
-import type { Answer, Step } from "./decide.ts"
+import type { Answer } from "./decide.ts"
 import type { PrState } from "./state.ts"
 
-const SWEEP: Step = { by: "dev", run: "/sdlc-sweep" }
+const SWEEP: NextStep = { by: "dev", run: "/sdlc-sweep" }
 
 const short = (commit: string): string => commit.slice(0, 7)
 
@@ -21,15 +22,15 @@ function localTip(root: string, name: string): string | undefined {
  * branch stays, and the dev's remote delete while the head ref still stands. A fork's branch is its
  * author's: nothing deletes it and nothing names it.
  */
-function mainCheckoutSteps(root: string, pr: PrState, at: Checkout): Step[] {
+function mainCheckoutSteps(root: string, pr: PrState, at: Checkout): NextStep[] {
   const commands = [
     // A detached HEAD is no branch to stay on: the pull needs one.
     ...(at.branch === pr.branch || at.branch === null ? [shellLine(["git", "switch", pr.base])] : []),
     "git pull --rebase"
   ]
-  const steps: Step[] = []
+  const steps: NextStep[] = []
   const tip = pr.fromFork ? undefined : localTip(root, pr.branch)
-  const stays: Step[] = []
+  const stays: NextStep[] = []
   if (tip === pr.head) {
     commands.push(shellLine(["git", "branch", "-D", pr.branch]))
   } else if (tip !== undefined) {

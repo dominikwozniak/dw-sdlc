@@ -4,17 +4,9 @@
 
 import { repositoryRoot, resolveConfig } from "../agentic-config.ts"
 import { CannotRun, readArgs, usageError } from "../cannot-run.ts"
+import type { NextStep } from "../next-step.ts"
 import { readCheckout, withCheckout } from "../pr/checkout.ts"
-import {
-  type Answer,
-  decide,
-  declaredPolicy,
-  lineOf,
-  type Policy,
-  readyToMerge,
-  type Status,
-  type Step
-} from "../pr/decide.ts"
+import { type Answer, decide, declaredPolicy, lineOf, type Policy, readyToMerge, type Status } from "../pr/decide.ts"
 import { withLanded } from "../pr/done.ts"
 import { gateMarks } from "../pr/gate-marks.ts"
 import { devCommand, hostArgs, isScriptAction, type ScriptAction } from "../pr/host.ts"
@@ -226,7 +218,7 @@ function handedOver(pr: PrState, policy: Policy, answer: Answer, action: ScriptA
   if (action === "merge") {
     return { ...readyToMerge(pr, policy, reason), blockers: answer.blockers }
   }
-  const next: Step[] = [{ by: "dev", run: devCommand(pr, action, policy) }]
+  const next: NextStep[] = [{ by: "dev", run: devCommand(pr, action, policy) }]
   return { ...answer, status: "park", actor: "dev", reason, next }
 }
 
@@ -344,7 +336,7 @@ function shipUntilAnswered(
 }
 
 /** The step at a wait: this call again with --wait --json, whose output is the next answer. */
-function waitStep(argv: string[]): Step {
+function waitStep(argv: string[]): NextStep {
   const kept = argv.filter((arg) => arg !== "--json" && arg !== "--wait")
   return { by: "agent", run: shellLine(["dw-sdlc", "pr", "ship", ...kept, "--wait", "--json"]) }
 }

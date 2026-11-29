@@ -305,6 +305,7 @@
       "summary": "dw-sdlc pr ship answers the Action a pull request needs next, by exit code, and merges a green one under pr.merge auto.",
       "code": [
         "packages/dw-sdlc/src/commands/pr-ship.ts",
+        "packages/dw-sdlc/src/next-step.ts",
         "packages/dw-sdlc/src/pr/",
         "packages/dw-sdlc/src/shell-line.ts"
       ],
