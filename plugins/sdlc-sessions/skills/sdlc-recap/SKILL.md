@@ -172,7 +172,8 @@ An `issue` or a `worker` follow-up goes out as a Brief, written by the rules of 
 session started from either has one shape. Each is filed with the Brief as its body, the way the template
 says for an issue, and a `worker` goes on to the new Lead. The `issue` of work that needs a grilling and may
 land as several pull requests is the one exception: its body holds its open questions and no Brief. Where this session cannot start a Lead, a
-`worker` goes back to the dev as the template's start line, unfiled. The config the template asks for is
+`worker` goes back to the dev as the start line `dw-sdlc worker line --brief <file> --json` builds from its
+Brief written to a file, unfiled: its `next` is the line. The config the template asks for is
 `details` of the document.
 
 Under `details.footprint` `local`, "go" files no issue: each `issue` and `worker` follow-up is a Brief

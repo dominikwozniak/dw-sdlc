@@ -289,7 +289,7 @@ describe("the sdlc-sessions plugin", () => {
     }
   })
 
-  it("ships a Brief template with every field, the routing, the name, the start line and the new Lead", () => {
+  it("ships a Brief template with every field, the routing and the new Lead, and no start line, Worker name or config fallback", () => {
     const template = readFileSync(join(PLUGIN_ROOT, BRIEF_TEMPLATE), "utf8")
     const required = [
       "/implement #<n>",
@@ -310,11 +310,7 @@ describe("the sdlc-sessions plugin", () => {
       "worker.effort",
       "`opus`",
       "`xhigh`, `max` or `fable`",
-      "worker-<issue>-<slug>",
-      "worker.command",
-      "--worktree",
-      "--model",
-      "--effort",
+      "`details` of the command the\nskill calls",
       "## The new Lead",
       'lead start --name <name> --prompt "/sdlc-delegate <tickets>" --json',
       "lead-<n>-<slug>",
@@ -324,6 +320,10 @@ describe("the sdlc-sessions plugin", () => {
     for (const piece of required) {
       assert.ok(template.includes(piece), `the template holds ${piece}`)
     }
+    const headings = [...template.matchAll(/^## (.+)$/gm)].map((match) => match[1])
+    assert.ok(!headings.includes("The start line") && !headings.includes("The Worker's name"), "worker line owns both")
+    assert.doesNotMatch(template, /worker-<issue>-<slug>|--effort <effort>|git worktree list/, "no rule of the line")
+    assert.doesNotMatch(template, /\bsonnet\b[^\n]*\bhigh\b[^\n]*\bgithub\b|dw-sdlc config/, "no config fallback")
   })
 
   it("has the template's new Lead say the command refuses, and name no git rev-parse check", () => {
@@ -331,7 +331,7 @@ describe("the sdlc-sessions plugin", () => {
     const section = /^## The new Lead\n[\s\S]*?(?=\n## )/m.exec(template)?.[0] ?? ""
     assert.match(
       section,
-      /It refuses outside herdr, in a Worker and\s+in a linked worktree, each exit 2: there the start line is the way/
+      /It refuses outside herdr, in a Worker and\s+in a linked worktree, each exit 2: there `dw-sdlc worker line` builds\s+the Worker's start line/
     )
     assert.doesNotMatch(section, /rev-parse|HC_TERMINAL_ID/, "the command decides, the section names no check")
   })

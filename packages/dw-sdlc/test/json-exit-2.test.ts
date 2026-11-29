@@ -37,6 +37,7 @@ const STOPS: Stop[] = [
   },
   { args: ["session", "ls"], env: HERDR_DOWN.env, error: /herdr is down/, remedy: null },
   { args: ["worker", "start"], error: /--brief/, remedy: null },
+  { args: ["worker", "line"], error: /--brief/, remedy: null },
   {
     args: ["lead", "start", "--name", "lead-1-x", "--prompt", "go"],
     error: "outside herdr: $HC_TERMINAL_ID is not set",

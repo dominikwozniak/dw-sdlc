@@ -111,29 +111,10 @@ skill, and cuts it into tickets with `/to-tickets`, or files each ticket by hand
 skill, then kicks off the tickets. A Recap lists such work as an `issue` follow-up, its body the open
 questions and no Brief. Work already cut, as an issue with open sub-issues, is no such work.
 
-## The Worker's name
-
-`worker-<issue>-<slug>`, as `worker-224-brief`: the slug is one to three lowercase words from the goal,
-joined by hyphens. With no issue it is `worker-<slug>`.
-
 ## The config
 
-`worker.command`, `worker.model`, `worker.effort`, `gate.command` and `footprint` come from the resolved
-config: the JSON the `dw-sdlc config` command prints after its two lines of layers, on exit 1 too. Each
-skill gives the path it runs that command by. Where it prints no JSON, take `claude`, `sonnet`, `high` and
-`github`, and say so in one line. Under `footprint` `local`, [Footprint local](#footprint-local) decides
-where every Brief goes.
-
-## The start line
-
-One shell command the dev pastes into a new terminal, from the repository's main checkout, the first path
-`git worktree list --porcelain` prints, and with the Brief as the first message in single quotes:
-
-```bash
-cd <main checkout> && <worker.command> --worktree <name> --model <model> --effort <effort> '<the Brief>'
-```
-
-The flags are always there, because they win over the account's settings.
+`worker.model`, `worker.effort`, `gate.command` and `footprint` come from `details` of the command the
+skill calls. Under `footprint` `local`, [Footprint local](#footprint-local) decides where every Brief goes.
 
 ## The new Lead
 
@@ -164,7 +145,7 @@ dw-sdlc lead start --name <name> --prompt "/sdlc-delegate <tickets>" --json
 
 The command takes `worker.command` of the config without `--dangerously-skip-permissions` and without
 `--worktree`: never add either, or start the Lead any other way. It refuses outside herdr, in a Worker and
-in a linked worktree, each exit 2: there the start line is the way.
+in a linked worktree, each exit 2: there `dw-sdlc worker line` builds the Worker's start line.
 
 ## Footprint local
 
