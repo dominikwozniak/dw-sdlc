@@ -34,7 +34,8 @@ without --json. --paths asks the catalogue directly, so it exits 2 there.
 
 Exit 0 with an answer, or with nothing for --diff with no catalogue; 2 when --root names no
 directory, when --paths finds no catalogue to read, when the catalogue is not one, and for --diff when
-<base> does not resolve.`
+<base> does not resolve. Under --json exit 2 prints { error, remedy, performed }
+on stdout; performed is empty, as the call runs nothing.`
 
 const REMEDIES = {
   missing: "create it, or point gate.checks.primitives.file at the catalogue",

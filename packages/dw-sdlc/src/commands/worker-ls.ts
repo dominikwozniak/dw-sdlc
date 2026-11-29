@@ -18,7 +18,8 @@ removed with hc rm.
 Needs a terminal herdr started ($HC_TERMINAL_ID) and hc on PATH. One line a Worker, or one JSON array
 with --json.
 
-Exit 0 listed, 2 when it cannot run.`
+Exit 0 listed, 2 when it cannot run.
+Under --json exit 2 prints { error, remedy, performed } on stdout; performed is empty, as the call ran nothing.`
 
 export function run(argv: string[]): number {
   const { values } = readArgs(

@@ -16,6 +16,7 @@ import { findingOf } from "../checks/check.ts"
 import { CHECK_NAMES, type EnabledCheck, enabledChecks, shippedCheck } from "../checks/index.ts"
 import { watchDrift } from "../drift.ts"
 import { type Fingerprint, fingerprint, isGreen, stampGreen } from "../gate-cache.ts"
+import { stopKeys } from "../gate-stop.ts"
 import { leaveMark, markTarget } from "../pr/gate-mark.ts"
 import { annotation, type Failure, failureJson, failureLine, hintLines } from "../report.ts"
 import {
@@ -80,7 +81,8 @@ does not pass leaves no mark.
 Exit 0 when everything passes, 1 when a Step or a Check fails or a Step drifts, 2 when the Gate
 cannot run: a --root that names no directory, an invalid config layer, a Step or Check whose command
 the shell cannot find or execute, a Check missing an input it reads, or a tree it cannot record for
-Drift, or a --mark it cannot leave.`
+Drift, or a --mark it cannot leave. Under --json exit 2 prints the document with { error, remedy, performed }
+added: the first failure, and the Steps and script Checks that ran.`
 
 type Outcome = { status: Status | "skipped"; exitCode: number | null; tail: string[] | null }
 /** `hint` is what the Step carries to try when it fails, null where it has none. */
@@ -452,7 +454,7 @@ function verdict(label: string, report: GateReport): string {
 export function printReport(report: GateReport, json: boolean, label: string): number {
   const actions = process.env.GITHUB_ACTIONS === "true"
   if (json) {
-    const document = { ...report, failures: report.failures.map(failureJson) }
+    const document = { ...stopKeys(report), ...report, failures: report.failures.map(failureJson) }
     process.stdout.write(`${JSON.stringify(document, null, 2)}\n`)
     // The runner reads workflow commands from stderr as from stdout, so stdout stays one document.
     for (const failure of actions ? report.failures : []) {

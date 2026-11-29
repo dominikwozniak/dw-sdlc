@@ -891,7 +891,11 @@ describe("dw-sdlc pr ship when it cannot run", () => {
     assert.deepEqual(lines(run.stderr), [
       `dw-sdlc pr ship: DW_SDLC_NOW is "yesterday", not an ISO 8601 time — unset it: it stands in for the clock in tests`
     ])
-    assert.equal(run.stdout, "")
+    assert.deepEqual(JSON.parse(run.stdout), {
+      error: `DW_SDLC_NOW is "yesterday", not an ISO 8601 time`,
+      remedy: "unset it: it stands in for the clock in tests",
+      performed: []
+    })
   })
 
   it("exits 2 naming the pull request when GitHub has no such pull request", () => {
@@ -1023,7 +1027,11 @@ describe("dw-sdlc pr ship when it cannot run", () => {
       const run = ship([...TARGET, "--json"], graphql === undefined ? {} : { graphql })
       assert.equal(run.status, 2, problem)
       assert.deepEqual(lines(run.stderr), [`dw-sdlc pr ship: the reply does not parse: ${problem} — ${REMEDY.reply}`])
-      assert.equal(run.stdout, "")
+      assert.deepEqual(JSON.parse(run.stdout), {
+        error: `the reply does not parse: ${problem}`,
+        remedy: REMEDY.reply,
+        performed: []
+      })
     }
   })
 })

@@ -2,7 +2,7 @@
 // The `dw-sdlc` bin: one row per subcommand, each a module under `commands/`. A plugin's hook or skill
 // reaches it through the plugin's `dw-sdlc` link.
 
-import { CannotRun, messageOf } from "./cannot-run.ts"
+import { CannotRun, messageOf, stopDocument } from "./cannot-run.ts"
 import * as check from "./commands/check.ts"
 import * as config from "./commands/config.ts"
 import * as doctor from "./commands/doctor.ts"
@@ -44,6 +44,34 @@ const COMMANDS = new Map<string, Command>([
   ["session ls", sessionLs]
 ])
 
+/** The commands that take `--json`, which answer exit 2 as one document too. */
+const JSON_COMMANDS = new Set([
+  "gate",
+  "check",
+  "primitives",
+  "pr ship",
+  "recap",
+  "sweep",
+  "worker start",
+  "worker ls",
+  "lead start",
+  "session ls"
+])
+
+/** The command `argv` names, and the arguments after its name. */
+function nameOf(argv: string[]): { name: string; words: number } {
+  const [first, second] = argv
+  // A two-word name, as `references sync`, before its first word alone.
+  const words = second !== undefined && COMMANDS.has(`${first} ${second}`) ? 2 : 1
+  return { name: argv.slice(0, words).join(" "), words }
+}
+
+/** Whether the call asks `name` for `--json`: the flag before any `--`, on a command that takes it. */
+function wantsJson(name: string, args: string[]): boolean {
+  const end = args.indexOf("--")
+  return JSON_COMMANDS.has(name) && (end === -1 ? args : args.slice(0, end)).includes("--json")
+}
+
 function usage(): string {
   const width = Math.max(...[...COMMANDS.keys()].map((name) => name.length)) + 2
   const rows = [...COMMANDS].map(([name, { summary }]) => `  ${name.padEnd(width)}${summary}`)
@@ -58,14 +86,12 @@ function stopText(command: string, { message, remedy, detail }: CannotRun): stri
 
 /** `dw-sdlc <argv>`: the command's exit code, or 2 with its line when it throws `CannotRun`. */
 export function dispatch(argv: string[]): number | Promise<number> {
-  const [first, second] = argv
+  const [first] = argv
   if (first === "--help" || first === "-h") {
     process.stdout.write(`${usage()}\n`)
     return 0
   }
-  // A two-word name, as `references sync`, before its first word alone.
-  const words = second !== undefined && COMMANDS.has(`${first} ${second}`) ? 2 : 1
-  const name = argv.slice(0, words).join(" ")
+  const { name, words } = nameOf(argv)
   const command = COMMANDS.get(name)
   if (command === undefined) {
     const problem = first === undefined ? "no command given" : `unknown command ${JSON.stringify(first)}`
@@ -77,6 +103,10 @@ export function dispatch(argv: string[]): number | Promise<number> {
       throw error
     }
     process.stderr.write(stopText(name, error))
+    if (wantsJson(name, argv.slice(words))) {
+      const { message, remedy, detail } = error
+      process.stdout.write(`${JSON.stringify(stopDocument(message, remedy, detail.performed), null, 2)}\n`)
+    }
     return 2
   }
   try {
@@ -93,6 +123,11 @@ if (import.meta.main) {
   } catch (error) {
     // What no command answered for stopped it before a verdict: exit 1 would read as one.
     process.stderr.write(`dw-sdlc: ${messageOf(error)}\n`)
+    const argv = process.argv.slice(2)
+    const { name, words } = nameOf(argv)
+    if (wantsJson(name, argv.slice(words))) {
+      process.stdout.write(`${JSON.stringify(stopDocument(messageOf(error)), null, 2)}\n`)
+    }
     process.exitCode = 2
   }
 }

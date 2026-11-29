@@ -27,7 +27,8 @@ pass.
 
 Exit 0 when the Check passes, 1 when it fails, 2 when it cannot run: a --root that names no
 directory, no Check of that name, an invalid config layer, a command the shell cannot find or
-execute, or an input the Check reads missing.`
+execute, or an input the Check reads missing. Under --json exit 2 prints the document with
+{ error, remedy, performed } added: the first failure, and the script that ran.`
 
 type Cli = { help: boolean; json: boolean; write: boolean; root: string | undefined; name: string | undefined }
 

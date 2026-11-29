@@ -12,6 +12,8 @@ export type Detail = {
   line?: number
   /** Lines the bin prints below the problem's, as a command's usage. */
   after?: string
+  /** The Actions the call ran before it stopped, as `--json` lists them; none where it ran nothing. */
+  performed?: readonly unknown[]
 }
 
 export class CannotRun extends Error {
@@ -28,6 +30,14 @@ export class CannotRun extends Error {
   orRemedy(remedy: string): CannotRun {
     return this.remedy === undefined ? new CannotRun(this.message, remedy, this.detail) : this
   }
+}
+
+/**
+ * What a command that takes `--json` prints on stdout when it stops: the problem, its remedy (null where
+ * it names none) and the Actions the call ran first. The one shape for every command, with no `next`.
+ */
+export function stopDocument(message: string, remedy?: string, performed: readonly unknown[] = []) {
+  return { error: message, remedy: remedy ?? null, performed }
 }
 
 /** What an error says, whatever was thrown. */
