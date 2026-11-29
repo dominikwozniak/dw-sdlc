@@ -1,0 +1,5 @@
+---
+"dw-sdlc": minor
+---
+
+`dw-sdlc setup --json` answers `{ dryRun, files, next }`: each file is `{ file, outcome, detail? }`, and `next` is the agent's steps in order. After a refused `package.json` for a new dependency, `next` is the one question: ask the dev whether to pin `dw-sdlc <version>` as a devDependency, a yes also adding the gate key, and on yes run the dry run again with `--add-package`. Any other `refused`, a new dependency's beside it included, gives an empty `next` and the run stops. A clean dry run gives the real run with the same flags and `--json`. A real run that wrote gives `<manager> install` when it wrote `package.json`, then `dw-sdlc config`, then `dw-sdlc doctor --json`, then `<manager> exec dw-sdlc gate` when it wrote the `gate` key; a run that wrote nothing gives an empty `next`. The plain answer ends with the steps as a line `next — agent: …`, and with no line when `next` is empty. `--root` and `--home` carry to `config` and `doctor`. `--help` states the answer and the exit codes, and under `--json` exit 2 prints `{ error, remedy, performed }`.

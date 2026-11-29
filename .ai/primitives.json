@@ -253,10 +253,11 @@
       "id": "tools.setup",
       "name": "Setup",
       "group": "tools",
-      "summary": "Pins dw-sdlc and adds the gate key on a yes; writes the machine's local config, excludes, deny rules, lease exception.",
+      "summary": "Pins dw-sdlc and adds the gate key on a yes; writes local config, excludes and deny rules; answers next.",
       "code": [
         "packages/dw-sdlc/src/commands/setup.ts",
         "packages/dw-sdlc/src/setup-gate.ts",
+        "packages/dw-sdlc/src/setup-next.ts",
         "packages/dw-sdlc/src/setup-rules.ts",
         "packages/dw-sdlc/src/setup-writer.ts",
         "packages/dw-sdlc/src/json-text.ts",
@@ -497,7 +498,7 @@
       "id": "skills.setup",
       "name": "sdlc-setup",
       "group": "skills",
-      "summary": "The user-invoked skill that runs the setup as a dry run, asks before it pins dw-sdlc, then runs it and the doctor.",
+      "summary": "The user-invoked skill that follows setup --json: dry run, the question on a new dependency, the write, its follow-ups.",
       "code": ["plugins/sdlc/skills/sdlc-setup/SKILL.md"],
       "docs": ["plugins/sdlc/README.md#setup"]
     },
