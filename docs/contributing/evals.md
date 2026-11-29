@@ -1,9 +1,60 @@
 # Evals
 
-A skill's evals run a real agent on its prompts, through `/skill-creator`, outside `pnpm test` and the
-Gate. Run them when the skill changes. Four skills keep them, each under its own `evals/`:
-`sdlc-pr-open`, `sdlc-recap`, `sdlc-kickoff` and `sdlc-delegate`. `evals.json` holds the behaviours, and
-`trigger.json` the queries that must start the skill and the near misses that must not.
+Two routes run a real agent on prompts, both outside `pnpm test`, the Gate and CI. Run them when the
+skill changes.
+
+- **`/skill-creator`.** Four skills keep their evals this way, each under its own `evals/`:
+  `sdlc-pr-open`, `sdlc-recap`, `sdlc-kickoff` and `sdlc-delegate`. `evals.json` holds the behaviours, and
+  `trigger.json` the queries that must start the skill and the near misses that must not.
+- **`claude plugin eval`.** The first suite of this kind, [the `sdlc-research` trigger suite](#the-claude-plugin-eval-route),
+  lives in the plugin's own `evals/` directory.
+
+## The `claude plugin eval` route
+
+`plugins/sdlc/evals/` is the default eval directory of the `sdlc` plugin, so the plain command finds it:
+no `--eval-dir`, no `experimental.evals` key in the manifest. Each case is a directory with a
+`prompt.md` and a `graders/` folder; the case name is the directory name.
+
+The suite proves that `sdlc-research` loads on the dev's research ask and stays quiet on near misses. It
+checks the trigger only, never the answer's ending or the `grilling` load.
+
+| case                            | prompt                                                   | `sdlc-research` is called |
+| ------------------------------- | -------------------------------------------------------- | ------------------------- |
+| `research-english`              | many independent subagents, no implementation, a summary | at least once             |
+| `research-polish`               | the same ask in Polish                                   | at least once             |
+| `research-with-grilling`        | the ask, then "grill me on the decisions"                | at least once             |
+| `near-plain-question`           | a question with no request for subagents                 | never                     |
+| `near-zbadaj-without-subagents` | "zbadaj X" with no subagents                             | never                     |
+| `near-findings-file`            | research written to a findings file in the repository    | never                     |
+
+Each case holds one `tool_used` grader on the `Skill` tool. Its `input_match` accepts `sdlc-research`
+with or without the `sdlc:` prefix. A near miss sets `min: 0`, `max: 0` and `arm: both`. The file near
+miss shows only that `sdlc-research` stays quiet: `/research` is not loaded in the run, so it cannot show
+`/research` winning.
+
+A run loads only the `sdlc` plugin, in an empty working directory, with the `Skill` tool alone. No
+prompt names the skill, and none comes from a transcript of the dev.
+
+### Running the suite
+
+From the plugin directory, with `--ablation none`, since a `Skill` grader is scored only there:
+
+```bash
+cd plugins/sdlc
+claude plugin eval . --ablation none --threshold 1.0
+```
+
+The default is 3 runs per case, so the suite makes 18 real model calls, each counted against the plan's
+usage or the API bill; a full run costs about $1.40 and takes about 3 minutes. `--case <name> --runs 1`
+runs one case once while a prompt is being worded.
+
+A positive case ends with `error: exit 1: Reached maximum number of turns (3)`: the run stops
+at its turn limit after the skill loads. The grader has already scored the `Skill` call, so the case
+still passes. The run writes `evals/results/`, which is never
+committed, and publishes its report to claude.ai, private to the dev, unless `--no-publish` is set.
+
+Every case must pass at the threshold of 1.0. A case that fails by noise gets reworded, never a lower
+threshold.
 
 ## The skills of `sdlc`
 
