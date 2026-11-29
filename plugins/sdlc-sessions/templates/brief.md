@@ -124,19 +124,18 @@ Brief by these rules, starts it and stays with it to the end, so the session tha
 Run, from the repository:
 
 ```bash
-dw-sdlc lead start --name <name> --prompt "/sdlc-delegate <tickets>" --json
+dw-sdlc lead start <tickets> --json
 ```
 
-- **Tickets.** `#<n>` for each issue, or a spec's path. Work with no source is filed first as an issue,
-  with its Brief as the body, so the Lead reads it as an issue; under footprint local it is a Brief file,
-  named by its path. A model and an effort follow the tickets, as `/sdlc-delegate #<n> fable xhigh`, and
-  the Lead runs every Worker on them, except one whose ticket carries its own: `#<n>:fable/xhigh` sets
-  them for that ticket alone, as [The dev's word](#the-devs-word) says.
-- **Name.** The first ticket names the Lead, the whole name 1-32 of `a-z`, `0-9`, `-` and `_`:
-  - an issue: `lead-<n>-<slug>`, `<n>` its number and the slug a word or two of its title;
-  - a Brief file: its file name with `lead-` in the place of `worker-` and no `.md`, as
-    `lead-release-tag-links` for `worker-release-tag-links.md`, cut to its first words to fit;
-  - a spec: `lead-<slug>`, the slug a word or two of its title.
+The command names the Lead from the first ticket and sends `/sdlc-delegate <tickets>` as its first message.
+Add `--name <name>` only for a name in the dev's words.
+
+- **Tickets.** `"#<n>"` for each issue, quoted, since a shell reads an unquoted `#` as a comment, or a
+  spec's path. Work with no source is filed first as an issue, with its Brief as the body, so the Lead
+  reads it as an issue; under footprint local it is a Brief file, named by its path. A model and an effort
+  follow the tickets as words, as `"#<n>" fable xhigh`, and the Lead runs every Worker on them, except one
+  whose ticket carries its own: `"#<n>:fable/xhigh"` sets them for that ticket alone, as
+  [The dev's word](#the-devs-word) says.
 - **Exit 0**: started, and the Lead took its first message. Tell the dev its name and address in one line.
 - **Exit 1**: started, but the first message is not confirmed. Run `hc read <address> --lines 60` and tell
   the dev. Never run the command again or send the message twice.
@@ -145,7 +144,9 @@ dw-sdlc lead start --name <name> --prompt "/sdlc-delegate <tickets>" --json
 
 The command takes `worker.command` of the config without `--dangerously-skip-permissions` and without
 `--worktree`: never add either, or start the Lead any other way. It refuses outside herdr, in a Worker and
-in a linked worktree, each exit 2: there `dw-sdlc worker line` builds the Worker's start line.
+in a linked worktree, each exit 2. To learn that before offering a Lead, run the same line with `--dry-run`:
+it starts nothing and answers `details.canStart`, its `reason` when false, the Lead's `name`, and its `next`,
+the start when a Lead can start, else the Worker's start line through `dw-sdlc worker line`.
 
 ## Footprint local
 

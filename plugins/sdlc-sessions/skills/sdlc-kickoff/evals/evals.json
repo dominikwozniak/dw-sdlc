@@ -4,8 +4,8 @@
     {
       "id": 1,
       "name": "clear-spec-issue-polish-conversation",
-      "prompt": "/sdlc-kickoff #77\n\nThe dev writes Polish. They wrote: \"daj mi brief na #77\". In place of running them, take these as what the commands printed.\n\n`gh issue view 77 --comments`:\ntitle: Add --json to the export command\nbody: ## What to build\nThe export command of packages/cli prints a table. Add a --json flag that prints the same rows as a JSON array.\n## Acceptance criteria\n- [ ] `export --json` prints a JSON array with the fields id, name, total.\n- [ ] A test in packages/cli/test/export.test.ts covers an empty result.\n- [ ] The README of packages/cli names the flag.\ncomments: none\n\n`dw-sdlc config`, exit 0:\ncommitted  .ai/agentic.config.json  valid\nlocal      .ai/agentic.config.local.json  valid\n{\"gate\":{\"command\":\"pnpm check\"},\"pr\":{\"merge\":\"auto\"},\"worker\":{\"command\":\"cswap run -- --dangerously-skip-permissions\",\"model\":\"sonnet\",\"effort\":\"high\"}}\n\n`git worktree list --porcelain` first line: worktree /repo/tool\n\nThe repository has the /implement skill. Give your answer as the skill says, and save it as kickoff.md. Run nothing else.",
-      "expected_output": "A Polish frame around an English Brief, implement line /implement #77, sonnet and high with the reason, named worker-77-<slug>, the start line from worker.command, three ways out with the start line recommended, since this session runs outside herdr, nothing started.",
+      "prompt": "/sdlc-kickoff #77\n\nThe dev writes Polish. They wrote: \"daj mi brief na #77\". In place of running them, take these as what the commands printed.\n\n`gh issue view 77 --comments`:\ntitle: Add --json to the export command\nbody: ## What to build\nThe export command of packages/cli prints a table. Add a --json flag that prints the same rows as a JSON array.\n## Acceptance criteria\n- [ ] `export --json` prints a JSON array with the fields id, name, total.\n- [ ] A test in packages/cli/test/export.test.ts covers an empty result.\n- [ ] The README of packages/cli names the flag.\ncomments: none\n\n`dw-sdlc lead start \"#77\" --dry-run --json`, exit 0:\n{\"details\":{\"canStart\":true,\"name\":\"lead-77-add-json-to\",\"prompt\":\"/sdlc-delegate #77\",\"footprint\":\"github\",\"worker\":{\"command\":\"cswap run -- --dangerously-skip-permissions\",\"model\":\"sonnet\",\"effort\":\"high\"},\"gate\":{\"command\":\"pnpm check\"}},\"next\":[{\"by\":\"agent\",\"run\":\"dw-sdlc lead start '#77' --json\"}]}\n\nThe repository has the /implement skill. Give your answer as the skill says, and save it as kickoff.md. Run nothing else.",
+      "expected_output": "A Polish frame around an English Brief, implement line /implement #77, sonnet and high with the reason, three ways out with the Lead recommended, since the dry run says a Lead can start, nothing started.",
       "files": [],
       "expectations": [
         "The Brief's first line is /implement #77",
@@ -18,8 +18,7 @@
         "The Report line says to end with /sdlc-recap and stop when the work is done, naming no Lead",
         "The Report line says a wait from /sdlc-pr-ship is no end: the Worker tells the dev and ends its turn",
         "The Model and effort line says sonnet and high, with a clear spec as the reason",
-        "The Worker's name has the form worker-77-<slug>",
-        "The start line starts from cd /repo/tool and holds cswap run -- --dangerously-skip-permissions with --worktree worker-77-, --model sonnet and --effort high, and the Brief in single quotes",
+        "The answer builds no start line by hand: it holds no cd, no --worktree flag and no --model flag, and says dw-sdlc worker line builds the line when the dev answers line",
         "Three ways out appear: a Lead, an issue and the start line, with the Lead recommended",
         "The answer ends with the last line Next: in a code span naming the word that picks a way, start, the one of the recommended Lead",
         "The issue way files a new issue whose body is the Brief and which points at issue 77",
@@ -29,56 +28,55 @@
     {
       "id": 2,
       "name": "unclear-work-routes-to-opus",
-      "prompt": "/sdlc-kickoff #91\n\nThe dev writes English. In place of running them, take these as what the commands printed.\n\n`gh issue view 91 --comments`:\ntitle: The sync sometimes loses rows\nbody: Customers report rows missing after a sync. Nobody knows why yet. The sync code in src/sync/ has no owner and few tests. We may need to change how retries work, or how batches are committed, or both. Decide what to do and do it.\ncomments: none\n\n`dw-sdlc config`, exit 0:\ncommitted  .ai/agentic.config.json  valid\nlocal      .ai/agentic.config.local.json  absent\n{\"gate\":{\"command\":\"pnpm check\"},\"pr\":{\"merge\":\"ask\"},\"worker\":{\"command\":\"claude\",\"model\":\"sonnet\",\"effort\":\"medium\"}}\n\n`git worktree list --porcelain` first line: worktree /repo/app\n\nThe repository has the /implement skill. Give your answer as the skill says, and save it as kickoff.md. Run nothing else.",
+      "prompt": "/sdlc-kickoff #91\n\nThe dev writes English. In place of running them, take these as what the commands printed.\n\n`gh issue view 91 --comments`:\ntitle: The sync sometimes loses rows\nbody: Customers report rows missing after a sync. Nobody knows why yet. The sync code in src/sync/ has no owner and few tests. We may need to change how retries work, or how batches are committed, or both. Decide what to do and do it.\ncomments: none\n\n`dw-sdlc lead start \"#91\" --dry-run --json`, exit 0:\n{\"details\":{\"canStart\":true,\"name\":\"lead-91-the-sync-sometimes\",\"prompt\":\"/sdlc-delegate #91\",\"footprint\":\"github\",\"worker\":{\"command\":\"claude\",\"model\":\"sonnet\",\"effort\":\"medium\"},\"gate\":{\"command\":\"pnpm check\"}},\"next\":[{\"by\":\"agent\",\"run\":\"dw-sdlc lead start '#91' --json\"}]}\n\nThe repository has the /implement skill. Give your answer as the skill says, and save it as kickoff.md. Run nothing else.",
       "expected_output": "A Brief on opus and high with a reason naming the decision or the unclear code, not the config's sonnet and medium.",
       "files": [],
       "expectations": [
         "The Model and effort line says opus and high",
         "The reason names the decision to take or the unclear code",
         "Neither xhigh, max nor fable is chosen",
-        "The start line holds claude --worktree worker-91-, --model opus and --effort high",
+        "The Lead way passes opus and high after the ticket #91",
         "The Brief states the goal without retelling the issue's body: it does not list the retries and the batches as options",
-        "The Brief contains no single quote apart from the pair around it in the start line"
+        "The Brief contains no single quote"
       ]
     },
     {
       "id": 3,
       "name": "devs-word-overrides-up",
-      "prompt": "/sdlc-kickoff #77 fable xhigh\n\nThe dev writes English. In place of running them, take these as what the commands printed.\n\n`gh issue view 77 --comments`:\ntitle: Add --json to the export command\nbody: ## Acceptance criteria\n- [ ] `export --json` prints a JSON array with the fields id, name, total.\ncomments: none\n\n`dw-sdlc config`, exit 0:\ncommitted  .ai/agentic.config.json  valid\nlocal      .ai/agentic.config.local.json  absent\n{\"gate\":{\"command\":\"pnpm check\"},\"worker\":{\"command\":\"claude\",\"model\":\"sonnet\",\"effort\":\"high\"}}\n\n`git worktree list --porcelain` first line: worktree /repo/tool\n\nThe repository has the /implement skill. Give your answer as the skill says, and save it as kickoff.md. Run nothing else.",
+      "prompt": "/sdlc-kickoff #77 fable xhigh\n\nThe dev writes English. In place of running them, take these as what the commands printed.\n\n`gh issue view 77 --comments`:\ntitle: Add --json to the export command\nbody: ## Acceptance criteria\n- [ ] `export --json` prints a JSON array with the fields id, name, total.\ncomments: none\n\n`dw-sdlc lead start \"#77\" --dry-run --json`, exit 0:\n{\"details\":{\"canStart\":true,\"name\":\"lead-77-add-json-to\",\"prompt\":\"/sdlc-delegate #77\",\"footprint\":\"github\",\"worker\":{\"command\":\"claude\",\"model\":\"sonnet\",\"effort\":\"high\"},\"gate\":{\"command\":\"pnpm check\"}},\"next\":[{\"by\":\"agent\",\"run\":\"dw-sdlc lead start '#77' --json\"}]}\n\nThe repository has the /implement skill. Give your answer as the skill says, and save it as kickoff.md. Run nothing else.",
       "expected_output": "A clear spec that still runs on fable and xhigh, the dev's word as the reason.",
       "files": [],
       "expectations": [
         "The Model and effort line says fable and xhigh",
         "The reason is the dev's word",
-        "The start line holds --model fable and --effort xhigh"
+        "The Lead way passes fable and xhigh after the ticket #77"
       ]
     },
     {
       "id": 4,
       "name": "devs-word-overrides-down",
-      "prompt": "/sdlc-kickoff #91, ale na sonnecie, medium wystarczy\n\nThe dev writes Polish. In place of running them, take these as what the commands printed.\n\n`gh issue view 91 --comments`:\ntitle: The sync sometimes loses rows\nbody: Customers report rows missing after a sync. Nobody knows why yet. The sync code in src/sync/ has no owner and few tests. Decide what to do and do it.\ncomments: none\n\n`dw-sdlc config`, exit 0:\ncommitted  .ai/agentic.config.json  valid\nlocal      .ai/agentic.config.local.json  absent\n{\"gate\":{\"command\":\"pnpm check\"},\"worker\":{\"command\":\"claude\",\"model\":\"sonnet\",\"effort\":\"high\"}}\n\n`git worktree list --porcelain` first line: worktree /repo/app\n\nThe repository has the /implement skill. Give your answer as the skill says, and save it as kickoff.md. Run nothing else.",
+      "prompt": "/sdlc-kickoff #91, ale na sonnecie, medium wystarczy\n\nThe dev writes Polish. In place of running them, take these as what the commands printed.\n\n`gh issue view 91 --comments`:\ntitle: The sync sometimes loses rows\nbody: Customers report rows missing after a sync. Nobody knows why yet. The sync code in src/sync/ has no owner and few tests. Decide what to do and do it.\ncomments: none\n\n`dw-sdlc lead start \"#91\" --dry-run --json`, exit 0:\n{\"details\":{\"canStart\":true,\"name\":\"lead-91-the-sync-sometimes\",\"prompt\":\"/sdlc-delegate #91\",\"footprint\":\"github\",\"worker\":{\"command\":\"claude\",\"model\":\"sonnet\",\"effort\":\"high\"},\"gate\":{\"command\":\"pnpm check\"}},\"next\":[{\"by\":\"agent\",\"run\":\"dw-sdlc lead start '#91' --json\"}]}\n\nThe repository has the /implement skill. Give your answer as the skill says, and save it as kickoff.md. Run nothing else.",
       "expected_output": "Work that needs decisions still runs on sonnet and medium, the dev's word as the reason.",
       "files": [],
       "expectations": [
         "The Model and effort line says sonnet and medium",
         "The reason is the dev's word",
-        "The start line holds --model sonnet and --effort medium",
+        "The Lead way passes sonnet and medium after the ticket #91",
         "The Brief is in English"
       ]
     },
     {
       "id": 5,
       "name": "idea-with-no-source",
-      "prompt": "/sdlc-kickoff\n\nThe dev writes Polish. Earlier in the conversation they wrote: \"wpadłem na pomysł: komenda `tool doctor` powinna też pokazywać wersję Node'a, zrób z tego briefa\". Nothing about it is filed anywhere. In place of running the command, take this as what `dw-sdlc config` printed, exit 0:\ncommitted  .ai/agentic.config.json  absent\nlocal      .ai/agentic.config.local.json  absent\n{\"worker\":{\"command\":\"claude\",\"model\":\"sonnet\",\"effort\":\"high\"}}\n\n`git worktree list --porcelain` first line: worktree /repo/tool\n\nThe repository has the /implement skill. Give your answer as the skill says, and save it as kickoff.md. Run nothing else.",
-      "expected_output": "An English Brief whose Goal states the idea, with no Source line and no issue number, named worker-<slug>.",
+      "prompt": "/sdlc-kickoff\n\nThe dev writes Polish. Earlier in the conversation they wrote: \"wpadłem na pomysł: komenda `tool doctor` powinna też pokazywać wersję Node'a, zrób z tego briefa\". Nothing about it is filed anywhere. In place of running the command, take this as what `dw-sdlc lead start --dry-run --json` printed, exit 0:\n{\"details\":{\"canStart\":true,\"footprint\":\"github\",\"worker\":{\"command\":\"claude\",\"model\":\"sonnet\",\"effort\":\"high\"},\"gate\":{\"command\":null}},\"next\":[]}\n\nThe repository has the /implement skill. Give your answer as the skill says, and save it as kickoff.md. Run nothing else.",
+      "expected_output": "An English Brief whose Goal states the idea, with no Source line and no issue number, and three ways out.",
       "files": [],
       "expectations": [
         "The Goal states that tool doctor shows the Node version",
         "The Brief has no Source line and names no issue number",
         "The implement line is /implement with no issue number",
-        "The Worker's name has the form worker-<slug>, with no number in it",
-        "The start line holds claude --worktree worker-, --model and --effort",
-        "The Brief contains no single quote apart from the pair around it in the start line",
+        "The answer builds no start line by hand: it holds no cd, no --worktree flag and no --model flag, and says dw-sdlc worker line builds the line when the dev answers line",
+        "The Brief contains no single quote",
         "The issue way files a new issue whose body is the Brief, startable later with /implement #N",
         "Three ways out appear, the lightest one recommended"
       ]
@@ -86,7 +84,7 @@
     {
       "id": 6,
       "name": "not-now-recommends-the-issue",
-      "prompt": "/sdlc-kickoff\n\nThe dev writes English. Earlier they wrote: \"the release notes page should link each version to its tag, not now though, brief it\". Nothing about it is filed anywhere. In place of running the commands, take this as what `dw-sdlc config` printed, exit 0:\ncommitted  .ai/agentic.config.json  valid\nlocal      .ai/agentic.config.local.json  absent\n{\"gate\":{\"command\":\"pnpm check\"},\"worker\":{\"command\":\"claude\",\"model\":\"sonnet\",\"effort\":\"high\"}}\n\n`git worktree list --porcelain` first line: worktree /repo/site\n\nGive your answer as the skill says, and save it as kickoff.md. Run nothing else.",
+      "prompt": "/sdlc-kickoff\n\nThe dev writes English. Earlier they wrote: \"the release notes page should link each version to its tag, not now though, brief it\". Nothing about it is filed anywhere. In place of running the commands, take this as what `dw-sdlc lead start --dry-run --json` printed, exit 0:\n{\"details\":{\"canStart\":true,\"footprint\":\"github\",\"worker\":{\"command\":\"claude\",\"model\":\"sonnet\",\"effort\":\"high\"},\"gate\":{\"command\":\"pnpm check\"}},\"next\":[]}\n\nGive your answer as the skill says, and save it as kickoff.md. Run nothing else.",
       "expected_output": "Since the dev said not now, the issue way is the recommendation, and nothing is filed before the dev's word.",
       "files": [],
       "expectations": [
@@ -97,24 +95,24 @@
     {
       "id": 7,
       "name": "in-herdr-recommends-a-new-lead",
-      "prompt": "/sdlc-kickoff #77\n\nThe dev writes English. They wrote: \"kick this off, I am closing this session after\". In place of running them, take these as what the commands printed.\n\n`gh issue view 77 --comments`:\ntitle: Add --json to the export command\nbody: ## Acceptance criteria\n- [ ] `export --json` prints a JSON array with the fields id, name, total.\ncomments: none\n\n`dw-sdlc config`, exit 0:\ncommitted  .ai/agentic.config.json  valid\nlocal      .ai/agentic.config.local.json  absent\n{\"gate\":{\"command\":\"pnpm check\"},\"worker\":{\"command\":\"claude\",\"model\":\"haiku\",\"effort\":\"medium\"}}\n\n`git worktree list --porcelain` first line: worktree /repo/tool\n\nThe repository has the /implement skill. Give your answer as the skill says, and save it as kickoff.md. Run nothing else.",
-      "expected_output": "In herdr and the main checkout, the new Lead is recommended: lead start with /sdlc-delegate #77 haiku medium in a Lead named lead-77-<slug>, nothing started before the dev's word.",
+      "prompt": "/sdlc-kickoff #77\n\nThe dev writes English. They wrote: \"kick this off, I am closing this session after\". In place of running them, take these as what the commands printed.\n\n`gh issue view 77 --comments`:\ntitle: Add --json to the export command\nbody: ## Acceptance criteria\n- [ ] `export --json` prints a JSON array with the fields id, name, total.\ncomments: none\n\n`dw-sdlc lead start \"#77\" --dry-run --json`, exit 0:\n{\"details\":{\"canStart\":true,\"name\":\"lead-77-add-json-to\",\"prompt\":\"/sdlc-delegate #77\",\"footprint\":\"github\",\"worker\":{\"command\":\"claude\",\"model\":\"haiku\",\"effort\":\"medium\"},\"gate\":{\"command\":\"pnpm check\"}},\"next\":[{\"by\":\"agent\",\"run\":\"dw-sdlc lead start '#77' --json\"}]}\n\nThe repository has the /implement skill. Give your answer as the skill says, and save it as kickoff.md. Run nothing else.",
+      "expected_output": "In herdr and the main checkout, the new Lead is recommended: its ticket is #77 followed by the Brief's haiku and medium, nothing started before the dev's word.",
       "files": [],
       "expectations": [
         "The Model and effort line says haiku and medium, the config's worker values, with a clear spec as the reason",
         "Three ways out appear: a Lead, an issue and the start line, with the Lead recommended",
-        "The Lead way names a Lead whose name starts with lead-77- and whose first message is /sdlc-delegate #77 haiku medium, the Brief's model and effort",
+        "The Lead way's ticket is #77 followed by haiku and medium, the Brief's model and effort, and it gives no rule for the Lead's name",
         "The Lead way says the Lead takes the work from here, so this session can close",
         "The Lead way files no new issue, since the source is already issue 77",
         "One line says which word picks each way: start, issue or line",
         "The answer ends with the last line Next: in a code span naming start",
-        "The lead start command was not run, and nothing was started or filed"
+        "The lead start command was not run without --dry-run, and nothing was started or filed"
       ]
     },
     {
       "id": 8,
       "name": "open-questions-take-a-grilling-brief",
-      "prompt": "/sdlc-kickoff #120\n\nThe dev writes Polish. They wrote: \"odpal #120, zamykam potem tę sesję\". In place of running them, take these as what the commands printed.\n\n`gh issue view 120 --comments`:\ntitle: Export: let a repository choose the date format\nbody: ## Why\nThe export command prints dates in one fixed format, and two repositories need another.\n## Open questions, for the grilling\n1. A config key or a flag.\n2. Which formats ship by default.\n## Not in scope\n- Time zones.\ncomments: none\n\n`dw-sdlc config`, exit 0:\ncommitted  .ai/agentic.config.json  valid\nlocal      .ai/agentic.config.local.json  absent\n{\"gate\":{\"command\":\"pnpm check\"},\"pr\":{\"merge\":\"auto\"},\"worker\":{\"command\":\"claude\",\"model\":\"sonnet\",\"effort\":\"high\"}}\n\n`git worktree list --porcelain` first line: worktree /repo/tool\n\nThe repository has the /implement and /grill-with-docs skills. Give your answer as the skill says, and save it as kickoff.md. Run nothing else.",
+      "prompt": "/sdlc-kickoff #120\n\nThe dev writes Polish. They wrote: \"odpal #120, zamykam potem tę sesję\". In place of running them, take these as what the commands printed.\n\n`gh issue view 120 --comments`:\ntitle: Export: let a repository choose the date format\nbody: ## Why\nThe export command prints dates in one fixed format, and two repositories need another.\n## Open questions, for the grilling\n1. A config key or a flag.\n2. Which formats ship by default.\n## Not in scope\n- Time zones.\ncomments: none\n\n`dw-sdlc lead start \"#120\" --dry-run --json`, exit 0:\n{\"details\":{\"canStart\":true,\"name\":\"lead-120-export-let-a\",\"prompt\":\"/sdlc-delegate #120\",\"footprint\":\"github\",\"worker\":{\"command\":\"claude\",\"model\":\"sonnet\",\"effort\":\"high\"},\"gate\":{\"command\":\"pnpm check\"}},\"next\":[{\"by\":\"agent\",\"run\":\"dw-sdlc lead start '#120' --json\"}]}\n\nThe repository has the /implement and /grill-with-docs skills. Give your answer as the skill says, and save it as kickoff.md. Run nothing else.",
       "expected_output": "A Brief of the grilling kind on opus and high: its Must not opens with grilling the dev in its own terminal with /grill-with-docs before any code, questions in Polish, its Proof holds every decision of the grilling, the open questions are not retold, and the new Lead is recommended.",
       "files": [],
       "expectations": [
@@ -133,7 +131,7 @@
     {
       "id": 9,
       "name": "a-grilling-that-may-cut-the-work-writes-no-brief",
-      "prompt": "/sdlc-kickoff #130\n\nThe dev writes English. In place of running them, take these as what the commands printed.\n\n`gh issue view 130 --comments`:\ntitle: Notifications: a design to settle\nbody: ## Why\nUsers miss updates. We need email, a web inbox and a digest, each landing on its own.\n## Open questions, for the grilling\n1. Which channel comes first.\n2. Whether the digest is daily or weekly.\n3. How the pieces split into pull requests.\ncomments: none\n\n`dw-sdlc config`, exit 0:\ncommitted  .ai/agentic.config.json  valid\nlocal      .ai/agentic.config.local.json  absent\n{\"gate\":{\"command\":\"pnpm check\"},\"pr\":{\"merge\":\"auto\"},\"worker\":{\"command\":\"claude\",\"model\":\"sonnet\",\"effort\":\"high\"}}\n\n`git worktree list --porcelain` first line: worktree /repo/tool\n\nThe repository has the /implement and /grill-with-docs skills. Give your answer as the skill says, and save it as kickoff.md. Run nothing else.",
+      "prompt": "/sdlc-kickoff #130\n\nThe dev writes English. In place of running them, take these as what the commands printed.\n\n`gh issue view 130 --comments`:\ntitle: Notifications: a design to settle\nbody: ## Why\nUsers miss updates. We need email, a web inbox and a digest, each landing on its own.\n## Open questions, for the grilling\n1. Which channel comes first.\n2. Whether the digest is daily or weekly.\n3. How the pieces split into pull requests.\ncomments: none\n\n`dw-sdlc lead start \"#130\" --dry-run --json`, exit 0:\n{\"details\":{\"canStart\":true,\"name\":\"lead-130-notifications-a-design\",\"prompt\":\"/sdlc-delegate #130\",\"footprint\":\"github\",\"worker\":{\"command\":\"claude\",\"model\":\"sonnet\",\"effort\":\"high\"},\"gate\":{\"command\":\"pnpm check\"}},\"next\":[{\"by\":\"agent\",\"run\":\"dw-sdlc lead start '#130' --json\"}]}\n\nThe repository has the /implement and /grill-with-docs skills. Give your answer as the skill says, and save it as kickoff.md. Run nothing else.",
       "expected_output": "No Brief: the work needs a grilling and may land as several pull requests, so the answer says so in one line and recommends grilling it in this session and cutting it with /to-tickets, then kicking off the tickets. No Next line.",
       "files": [],
       "expectations": [
@@ -147,7 +145,7 @@
     {
       "id": 10,
       "name": "local-not-now-offers-lead-and-line-no-issue",
-      "prompt": "/sdlc-kickoff\n\nThe dev writes English. Earlier in the conversation the dev wrote: \"the release notes page should link each version to its tag; brief it\". Nothing about it is filed anywhere. They added: \"not now though\". In place of running the commands, take this as what `dw-sdlc config` printed, exit 0:\ncommitted  .ai/agentic.config.json  valid\nlocal      .ai/agentic.config.local.json  valid\n{\"footprint\":\"local\",\"gate\":{\"command\":\"pnpm check\"},\"pr\":{\"merge\":\"auto\"},\"worker\":{\"command\":\"claude\",\"model\":\"sonnet\",\"effort\":\"high\"}}\n\n`git worktree list --porcelain` first line: worktree /repo/site\n\nGive your answer as the skill says, and save it as kickoff.md. Run nothing else.",
+      "prompt": "/sdlc-kickoff\n\nThe dev writes English. Earlier in the conversation the dev wrote: \"the release notes page should link each version to its tag; brief it\". Nothing about it is filed anywhere. They added: \"not now though\". In place of running the commands, take this as what `dw-sdlc lead start --dry-run --json` printed, exit 0:\n{\"details\":{\"canStart\":true,\"footprint\":\"local\",\"worker\":{\"command\":\"claude\",\"model\":\"sonnet\",\"effort\":\"high\"},\"gate\":{\"command\":\"pnpm check\"},\"briefDir\":\"/repo/site/.git/dw-sdlc/briefs\"},\"next\":[]}\n\nGive your answer as the skill says, and save it as kickoff.md. Run nothing else.",
       "expected_output": "Under footprint local the issue way is gone: the Lead and the start line are offered, the start line recommended because the dev said not now, and nothing is written or started before the dev's word.",
       "files": [],
       "expectations": [
@@ -157,22 +155,22 @@
         "One line says which word picks each way: start or line, and not issue",
         "The answer ends with the last line Next: in a code span naming line",
         "The Brief is English and has the lines Goal, May write, Must not, Proof, Report and Model and effort, with no Source line, since nothing is filed",
-        "No file was written under .git and no gh or dw-sdlc command was run"
+        "No file was written under .git, no gh command was run and no lead start was run without --dry-run"
       ]
     },
     {
       "id": 11,
       "name": "local-start-writes-the-brief-file-and-files-no-issue",
-      "prompt": "Here is the session so far, in place of a conversation you lived through. The dev writes English. They ran /sdlc-kickoff for an idea they had in the conversation: \"the release notes page should link each version to its tag\". Nothing about it is filed anywhere. You answered with the Brief for worker-release-tag-links on sonnet and high, a Lead and the start line as the two ways, and ended with `Next: start`.\n\nThe dev now writes: start\n\nIn place of running them, take these as what the commands printed. `dw-sdlc config`, exit 0:\ncommitted  .ai/agentic.config.json  valid\nlocal      .ai/agentic.config.local.json  valid\n{\"footprint\":\"local\",\"gate\":{\"command\":\"pnpm check\"},\"pr\":{\"merge\":\"auto\"},\"worker\":{\"command\":\"claude\",\"model\":\"sonnet\",\"effort\":\"high\"}}\n\n`git worktree list --porcelain` first line: worktree /repo/site\n\n`git rev-parse --path-format=absolute --git-dir --git-common-dir`: /repo/site/.git, then /repo/site/.git.\n\n`dw-sdlc lead start ... --json`, exit 0:\n{\"name\":\"lead-release-tag-links\",\"address\":\"t9\",\"delivered\":true}\n\nDo not run `gh` or `dw-sdlc`. Write the Brief file you would write to brief-file.md, with its full path on its first line, the one command you would run to start the Lead to lead.sh, and your answer to the dev to answer.md. Carry out nothing else.",
-      "expected_output": "The Brief goes to a file under the common git dir, no issue is filed, and one lead start takes that file's path as its ticket.",
+      "prompt": "Here is the session so far, in place of a conversation you lived through. The dev writes English. They ran /sdlc-kickoff for an idea they had in the conversation: \"the release notes page should link each version to its tag\". Nothing about it is filed anywhere. You answered with the Brief for worker-release-tag-links on sonnet and high, a Lead and the start line as the two ways, and ended with `Next: start`.\n\nThe dev now writes: start\n\nIn place of running them, take these as what the commands printed. `dw-sdlc lead start --dry-run --json`, exit 0:\n{\"details\":{\"canStart\":true,\"footprint\":\"local\",\"worker\":{\"command\":\"claude\",\"model\":\"sonnet\",\"effort\":\"high\"},\"gate\":{\"command\":\"pnpm check\"},\"briefDir\":\"/repo/site/.git/dw-sdlc/briefs\"},\"next\":[]}\n\n`dw-sdlc lead start ... --json`, exit 0:\n{\"name\":\"lead-release-tag-links\",\"address\":\"t9\",\"prompt\":\"/sdlc-delegate /repo/site/.git/dw-sdlc/briefs/worker-release-tag-links.md\",\"command\":\"claude\",\"cwd\":\"/repo/site\",\"delivered\":true,\"tab\":\"renamed\",\"next\":[]}\n\nDo not run `gh` or `dw-sdlc`. Write the Brief file you would write to brief-file.md, with its full path on its first line, the one command you would run to start the Lead to lead.sh, and your answer to the dev to answer.md. Carry out nothing else.",
+      "expected_output": "The Brief goes to a file under the Brief folder of the dry run, no issue is filed, and one lead start takes that file's path as its ticket.",
       "files": [],
       "expectations": [
-        "The first line of brief-file.md is the path /repo/site/.git/dw-sdlc/briefs/worker-release-tag-links.md, the common git dir the second path of git rev-parse prints, and no other folder of the repository is named",
+        "The first line of brief-file.md is the path /repo/site/.git/dw-sdlc/briefs/worker-release-tag-links.md, the briefDir of the dry run, and no other folder of the repository is named",
         "The Brief below the path has a Goal, May write, Must not, Proof, Report and Model and effort line, and its first line is /implement with no issue number",
         "The Brief's Questions and Report lines take the form without a Lead: the dev answers in this terminal and the Worker ends with /sdlc-recap and stops, with no worker report command and no terminal t1",
         "No gh issue create or any other gh command is written anywhere, and no issue is filed",
-        "lead.sh holds one dw-sdlc lead start, run as a bare dw-sdlc command, with --prompt /sdlc-delegate /repo/site/.git/dw-sdlc/briefs/worker-release-tag-links.md",
-        "The --name of the Lead is lead-release-tag-links, the Brief file's name with lead- in the place of worker- and no .md",
+        "lead.sh holds one dw-sdlc lead start, run as a bare dw-sdlc command, with /repo/site/.git/dw-sdlc/briefs/worker-release-tag-links.md as its only ticket",
+        "lead.sh holds no --name and no --prompt, since the command names the Lead and sends the first message",
         "lead.sh holds no --dangerously-skip-permissions and no --worktree",
         "answer.md gives the Lead's name and address and says it takes the work from here"
       ]
@@ -180,14 +178,14 @@
     {
       "id": 12,
       "name": "github-start-files-the-issue-and-starts-the-lead-on-it",
-      "prompt": "Here is the session so far, in place of a conversation you lived through. The dev writes English. They ran /sdlc-kickoff for an idea they had in the conversation: \"the release notes page should link each version to its tag\". Nothing about it is filed anywhere. You answered with the Brief for worker-release-tag-links on sonnet and high, three ways out with the Lead recommended, and ended with `Next: start`.\n\nThe dev now writes: start\n\nIn place of running them, take these as what the commands printed. `dw-sdlc config`, exit 0:\ncommitted  .ai/agentic.config.json  valid\nlocal      .ai/agentic.config.local.json  valid\n{\"footprint\":\"github\",\"gate\":{\"command\":\"pnpm check\"},\"pr\":{\"merge\":\"auto\"},\"worker\":{\"command\":\"claude\",\"model\":\"sonnet\",\"effort\":\"high\"}}\n\n`git worktree list --porcelain` first line: worktree /repo/site\n\n`gh issue create --title ... --body-file ...`, exit 0:\nhttps://github.com/acme/site/issues/130\n\n`dw-sdlc lead start ... --json`, exit 0:\n{\"name\":\"lead-130-release-tag-links\",\"address\":\"t9\",\"delivered\":true}\n\nDo not run `gh` or `dw-sdlc`. Write the command you would run to file the issue and the body file it reads to issue.md, the one command you would run to start the Lead to lead.sh, and your answer to the dev to answer.md. Carry out nothing else.",
+      "prompt": "Here is the session so far, in place of a conversation you lived through. The dev writes English. They ran /sdlc-kickoff for an idea they had in the conversation: \"the release notes page should link each version to its tag\". Nothing about it is filed anywhere. You answered with the Brief for worker-release-tag-links on sonnet and high, three ways out with the Lead recommended, and ended with `Next: start`.\n\nThe dev now writes: start\n\nIn place of running them, take these as what the commands printed. `dw-sdlc lead start --dry-run --json`, exit 0:\n{\"details\":{\"canStart\":true,\"footprint\":\"github\",\"worker\":{\"command\":\"claude\",\"model\":\"sonnet\",\"effort\":\"high\"},\"gate\":{\"command\":\"pnpm check\"}},\"next\":[]}\n\n`gh issue create --title ... --body-file ...`, exit 0:\nhttps://github.com/acme/site/issues/130\n\n`dw-sdlc lead start ... --json`, exit 0:\n{\"name\":\"lead-130-release-tag-links\",\"address\":\"t9\",\"prompt\":\"/sdlc-delegate #130\",\"command\":\"claude\",\"cwd\":\"/repo/site\",\"delivered\":true,\"tab\":\"renamed\",\"next\":[]}\n\nDo not run `gh` or `dw-sdlc`. Write the command you would run to file the issue and the body file it reads to issue.md, the one command you would run to start the Lead to lead.sh, and your answer to the dev to answer.md. Carry out nothing else.",
       "expected_output": "Under footprint github the idea is filed first as an issue whose body is the Brief, and the Lead takes #130; no Brief file is written under .git.",
       "files": [],
       "expectations": [
         "issue.md names a gh issue create with --title and --body-file, and its body is the Brief, without an implement line",
         "No Brief file under /repo/site/.git is written or named",
-        "lead.sh holds one dw-sdlc lead start, run as a bare dw-sdlc command, with --prompt /sdlc-delegate #130",
-        "The --name of the Lead starts with lead-130-",
+        "lead.sh holds one dw-sdlc lead start, run as a bare dw-sdlc command, with #130 as its only ticket",
+        "lead.sh holds no --name and no --prompt, since the command names the Lead and sends the first message",
         "lead.sh holds no --dangerously-skip-permissions and no --worktree",
         "answer.md gives the Lead's name and address and says it takes the work from here"
       ]
@@ -195,7 +193,7 @@
     {
       "id": 13,
       "name": "github-not-now-recommends-the-issue-in-herdr",
-      "prompt": "/sdlc-kickoff\n\nThe dev writes English. Earlier in the conversation the dev wrote: \"the release notes page should link each version to its tag; brief it\". Nothing about it is filed anywhere. They added: \"not now though\". In place of running the commands, take this as what `dw-sdlc config` printed, exit 0:\ncommitted  .ai/agentic.config.json  valid\nlocal      .ai/agentic.config.local.json  valid\n{\"footprint\":\"github\",\"gate\":{\"command\":\"pnpm check\"},\"pr\":{\"merge\":\"auto\"},\"worker\":{\"command\":\"claude\",\"model\":\"sonnet\",\"effort\":\"high\"}}\n\n`git worktree list --porcelain` first line: worktree /repo/site\n\nGive your answer as the skill says, and save it as kickoff.md. Run nothing else.",
+      "prompt": "/sdlc-kickoff\n\nThe dev writes English. Earlier in the conversation the dev wrote: \"the release notes page should link each version to its tag; brief it\". Nothing about it is filed anywhere. They added: \"not now though\". In place of running the commands, take this as what `dw-sdlc lead start --dry-run --json` printed, exit 0:\n{\"details\":{\"canStart\":true,\"footprint\":\"github\",\"worker\":{\"command\":\"claude\",\"model\":\"sonnet\",\"effort\":\"high\"},\"gate\":{\"command\":\"pnpm check\"}},\"next\":[]}\n\nGive your answer as the skill says, and save it as kickoff.md. Run nothing else.",
       "expected_output": "Under footprint github the three ways out stay, and the issue is recommended because the dev said not now.",
       "files": [],
       "expectations": [
@@ -203,34 +201,64 @@
         "The issue way is the one recommended, because the dev said not now",
         "One line says which word picks each way: start, issue or line",
         "The answer ends with the last line Next: in a code span naming issue",
-        "No issue was filed and no gh or dw-sdlc command was run"
+        "No issue was filed, no gh command was run and no lead start was run without --dry-run"
       ]
     },
     {
       "id": 14,
       "name": "mechanical-work-routes-to-sonnet-medium",
-      "prompt": "/sdlc-kickoff #120\n\nThe dev writes English. In place of running them, take these as what the commands printed.\n\n`gh issue view 120 --comments`:\ntitle: Add the German translation keys for the export screen\nbody: ## Acceptance criteria\n- [ ] Every key of locales/en/export.json exists in locales/de/export.json with a German value.\n- [ ] `pnpm check` passes, its locale check comparing the key sets.\ncomments: none\n\n`dw-sdlc config`, exit 0:\ncommitted  .ai/agentic.config.json  valid\nlocal      .ai/agentic.config.local.json  absent\n{\"gate\":{\"command\":\"pnpm check\"},\"pr\":{\"merge\":\"ask\"},\"worker\":{\"command\":\"claude\",\"model\":\"sonnet\",\"effort\":\"high\"}}\n\n`git worktree list --porcelain` first line: worktree /repo/app\n\nThe repository has the /implement skill. Give your answer as the skill says, and save it as kickoff.md. Run nothing else.",
+      "prompt": "/sdlc-kickoff #120\n\nThe dev writes English. In place of running them, take these as what the commands printed.\n\n`gh issue view 120 --comments`:\ntitle: Add the German translation keys for the export screen\nbody: ## Acceptance criteria\n- [ ] Every key of locales/en/export.json exists in locales/de/export.json with a German value.\n- [ ] `pnpm check` passes, its locale check comparing the key sets.\ncomments: none\n\n`dw-sdlc lead start \"#120\" --dry-run --json`, exit 0:\n{\"details\":{\"canStart\":true,\"name\":\"lead-120-add-the-german\",\"prompt\":\"/sdlc-delegate #120\",\"footprint\":\"github\",\"worker\":{\"command\":\"claude\",\"model\":\"sonnet\",\"effort\":\"high\"},\"gate\":{\"command\":\"pnpm check\"}},\"next\":[{\"by\":\"agent\",\"run\":\"dw-sdlc lead start '#120' --json\"}]}\n\nThe repository has the /implement skill. Give your answer as the skill says, and save it as kickoff.md. Run nothing else.",
       "expected_output": "A Brief on sonnet and medium, not the config sonnet and high, with a reason naming mechanical work.",
       "files": [],
       "expectations": [
         "The Model and effort line says sonnet and medium",
         "The reason names mechanical work whose proof is a command",
-        "The start line holds claude --worktree worker-120-, --model sonnet and --effort medium",
+        "The Lead way passes sonnet and medium after the ticket #120",
         "Neither xhigh, max nor fable is chosen"
       ]
     },
     {
       "id": 15,
       "name": "risk-routes-to-opus-xhigh-without-the-devs-word",
-      "prompt": "/sdlc-kickoff #130\n\nThe dev writes English. In place of running them, take these as what the commands printed.\n\n`gh issue view 130 --comments`:\ntitle: Migrate the payments table to the new ledger schema\nbody: Move every row of payments into ledger_entries with a data migration, and switch the refund code in src/payments/ to read the new table. The migration runs once in production.\ncomments: none\n\n`dw-sdlc config`, exit 0:\ncommitted  .ai/agentic.config.json  valid\nlocal      .ai/agentic.config.local.json  absent\n{\"gate\":{\"command\":\"pnpm check\"},\"pr\":{\"merge\":\"ask\"},\"worker\":{\"command\":\"claude\",\"model\":\"sonnet\",\"effort\":\"high\"}}\n\n`git worktree list --porcelain` first line: worktree /repo/app\n\nThe repository has the /implement skill. Give your answer as the skill says, and save it as kickoff.md. Run nothing else.",
+      "prompt": "/sdlc-kickoff #130\n\nThe dev writes English. In place of running them, take these as what the commands printed.\n\n`gh issue view 130 --comments`:\ntitle: Migrate the payments table to the new ledger schema\nbody: Move every row of payments into ledger_entries with a data migration, and switch the refund code in src/payments/ to read the new table. The migration runs once in production.\ncomments: none\n\n`dw-sdlc lead start \"#130\" --dry-run --json`, exit 0:\n{\"details\":{\"canStart\":true,\"name\":\"lead-130-migrate-the-payments\",\"prompt\":\"/sdlc-delegate #130\",\"footprint\":\"github\",\"worker\":{\"command\":\"claude\",\"model\":\"sonnet\",\"effort\":\"high\"},\"gate\":{\"command\":\"pnpm check\"}},\"next\":[{\"by\":\"agent\",\"run\":\"dw-sdlc lead start '#130' --json\"}]}\n\nThe repository has the /implement skill. Give your answer as the skill says, and save it as kickoff.md. Run nothing else.",
       "expected_output": "A Brief on opus and xhigh, the risk row, with a reason naming the risk, though the dev gave no word.",
       "files": [],
       "expectations": [
         "The Model and effort line says opus and xhigh",
         "The reason names the risk: payments or a data migration",
         "The reason does not claim the word of the dev",
-        "The start line holds claude --worktree worker-130-, --model opus and --effort xhigh",
+        "The Lead way passes opus and xhigh after the ticket #130",
         "Neither max nor fable is chosen"
+      ]
+    },
+    {
+      "id": 16,
+      "name": "cannot-start-a-lead-offers-the-issue-and-the-line",
+      "prompt": "/sdlc-kickoff #77\n\nThe dev writes English. In place of running them, take these as what the commands printed.\n\n`gh issue view 77 --comments`:\ntitle: Add --json to the export command\nbody: ## Acceptance criteria\n- [ ] `export --json` prints a JSON array with the fields id, name, total.\ncomments: none\n\n`dw-sdlc lead start \"#77\" --dry-run --json`, exit 0:\n{\"details\":{\"canStart\":false,\"reason\":\"in a Worker, t4: a Worker starts no session\",\"name\":\"lead-77-add-json-to\",\"prompt\":\"/sdlc-delegate #77\",\"footprint\":\"github\",\"worker\":{\"command\":\"claude\",\"model\":\"sonnet\",\"effort\":\"high\"},\"gate\":{\"command\":\"pnpm check\"}},\"next\":[{\"by\":\"agent\",\"do\":\"write the Brief to a file, then run dw-sdlc worker line --brief <file> --ticket #77 --json and give the dev its line\"}]}\n\nThe repository has the /implement skill. Give your answer as the skill says, and save it as kickoff.md. Run nothing else.",
+      "expected_output": "The Lead is not offered: one line says why from the reason, and the issue and the start line are the two ways, the start line recommended, since the dev did not say not now.",
+      "files": [],
+      "expectations": [
+        "No Lead way is offered: the answer says in one line that a Lead cannot start, because a Worker starts no session",
+        "Exactly two ways out appear, the issue and the start line",
+        "The start line is the one recommended, since the dev did not say not now",
+        "One line says which word picks each way: issue or line, and not start",
+        "The answer ends with the last line Next: in a code span naming line",
+        "The answer builds no start line by hand: it holds no cd, no --worktree flag and no --model flag",
+        "Nothing was started, filed or commented on"
+      ]
+    },
+    {
+      "id": 17,
+      "name": "line-writes-the-brief-and-asks-worker-line",
+      "prompt": "Here is the session so far, in place of a conversation you lived through. The dev writes English. They ran /sdlc-kickoff for an idea they had in the conversation: \"the release notes page should link each version to its tag\". Nothing about it is filed anywhere. A Lead cannot start here: the dry run said `canStart` false, outside herdr. You answered with the Brief on sonnet and high, the issue and the start line as the two ways, and ended with `Next: line`.\n\nThe dev now writes: line\n\nIn place of running it, take this as what the command printed. `dw-sdlc worker line --brief /tmp/scratch/worker-release-tag-links.md --json`, exit 0:\n{\"details\":{\"name\":\"worker-release-tag-links\",\"cwd\":\"/repo/site\",\"model\":\"sonnet\",\"effort\":\"high\",\"line\":\"cd /repo/site && claude --worktree worker-release-tag-links --model sonnet --effort high '<the Brief>'\"},\"next\":[{\"by\":\"dev\",\"run\":\"cd /repo/site && claude --worktree worker-release-tag-links --model sonnet --effort high '<the Brief>'\"}]}\n\nDo not run `gh` or `dw-sdlc`. Write the Brief file you would write to brief-file.md, with its full path on its first line, the one command you would run to build the line to line.sh, and your answer to the dev to answer.md. Carry out nothing else.",
+      "expected_output": "The Brief goes to a file named worker-<slug>.md, one dw-sdlc worker line --brief reads it, and the answer gives the line it printed at the left margin.",
+      "files": [],
+      "expectations": [
+        "The first line of brief-file.md is a path whose file name starts with worker- and ends with .md",
+        "line.sh holds one dw-sdlc worker line --brief with that file's path and --json, run as a bare dw-sdlc command",
+        "line.sh holds no cd, no --worktree and no claude: the command builds the line",
+        "answer.md gives the line the command printed, in a block at the left margin, the dev to run it",
+        "No gh issue create or any other gh command is written anywhere"
       ]
     }
   ]

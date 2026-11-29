@@ -126,9 +126,7 @@ not be read, with its reason.
 
 End this section with one line telling the dev that "go" carries out every recommendation, and that
 "go, but 2 issue" changes one. When a follow-up is `worker`, add that "go" files it and starts one new
-Lead for all `worker` follow-ups and the next session together, which carries them to the end; with no
-next session, the Lead is named after the first follow-up's ticket, its issue or its Brief file, as the
-template's Name rule says. Outside herdr,
+Lead for all `worker` follow-ups and the next session together, which carries them to the end. Outside herdr,
 where `workers` is null, or in a linked worktree, say instead that "go" hands them its start line.
 
 **Next session.** Write it only when `close.verdict` is `yes`, or your verdict is `done` or `park`, and
@@ -139,9 +137,8 @@ lines:
 
 - the issue, linked, with its title;
 - why it comes next, in one line;
-- the start line: `/sdlc-delegate #<n>` in a new Lead session named `lead-<n>-<slug>`, the slug a word or
-  two of its title, the whole name 1-32 of `a-z`, `0-9`, `-` and `_`. The `worker` follow-ups' issues
-  follow `#<n>` in the same Lead.
+- the start line: `/sdlc-delegate #<n>` in a new Lead session. The `worker` follow-ups' issues follow
+  `#<n>` in the same Lead.
 
 End it with one line telling the dev that "go" starts that Lead in a herdr terminal of its own, and that
 "go, but #<m>" starts another of `candidates` instead. Outside herdr, where `workers` is null, or in a linked
@@ -158,15 +155,16 @@ branch or a step of `next`, stays theirs to run. The Sweep follow-up is the exce
 The new Lead is the other: "go" starts it last, after every follow-up, as the section The new
 Lead of `${CLAUDE_PLUGIN_ROOT}/templates/brief.md` says, and one Lead takes every ticket: the next session's
 issue first, then the issue each `worker` follow-up was filed as. With neither, start none. Never start it
-without the dev's go, and "go, but #<m>" puts #<m> in the next session's place, named the same way. Run,
-from the repository, `#<m> ...` the follow-ups' issues:
+without the dev's go, and "go, but #<m>" puts #<m> in the next session's place. Run, from the repository,
+`"#<m>" ...` the follow-ups' issues:
 
 ```bash
-dw-sdlc lead start --name lead-<n>-<slug> --prompt "/sdlc-delegate #<n> #<m> ..." --json
+dw-sdlc lead start "#<n>" "#<m>" ... --json
 ```
 
-The Lead routes each Worker by the template. A model or an effort the dev names for one follow-up, as "go,
-but 1 on fable", stays in the one Lead, after that ticket: `/sdlc-delegate #<n> #<m>:fable ...`.
+The command names the Lead and sends its first message. The Lead routes each Worker by the template. A model
+or an effort the dev names for one follow-up, as "go, but 1 on fable", stays in the one Lead, after that
+ticket: `"#<m>:fable"`.
 
 An `issue` or a `worker` follow-up goes out as a Brief, written by the rules of the template, so that a
 session started from either has one shape. Each is filed with the Brief as its body, the way the template
@@ -179,5 +177,4 @@ Brief written to a file, unfiled: its `next` is the line. The config the templat
 Under `details.footprint` `local`, "go" files no issue: each `issue` and `worker` follow-up is a Brief
 file in `details.briefDir`, written as the template's section Footprint local says. The answer to "go"
 gives the path of each `issue`, and the new Lead takes each `worker` by its path, in the place of its
-issue. With no next session,
-the Lead's `--name` comes from the first `worker`'s Brief file, by the template's Name rule.
+issue.

@@ -198,13 +198,32 @@ describe("the sdlc-sessions plugin", () => {
     const answer = text.slice(text.lastIndexOf("## The answer"))
     assert.match(answer, /which word picks each way, `start`, `issue` or `line`/)
     assert.doesNotMatch(answer, /when this session cannot start a Lead/, "lead start decides, not the skill")
-    assert.match(answer, /its exit 2 turns the answer to the start line/)
+    assert.match(answer, /an exit 2 hands the dev\s+the first message/)
+    assert.match(answer, /When `canStart` is false, offer no Lead/)
     assert.match(
       answer,
       /End with the `Next:` line, its word the one that picks the way you recommended\. The closed list:/
     )
     assert.doesNotMatch(ownText(text), /in a code span as the last line/, "the frame holds the shape of the line")
     assert.doesNotMatch(answer, /called by another skill/, "only the dev invokes it")
+  })
+
+  it("has sdlc-kickoff read whether a Lead can start from the dry run, and no config, name rule or start line of its own", () => {
+    const text = ownText(skillText("sdlc-kickoff"))
+    assert.ok(
+      text.includes("dw-sdlc lead start <ticket> --dry-run --json"),
+      "the dry run answers canStart and the config"
+    )
+    assert.match(
+      text,
+      /Its\s+`next` is the start when `canStart`, else the Worker's start line through `dw-sdlc worker line`/
+    )
+    assert.doesNotMatch(
+      text,
+      /dw-sdlc config|git worktree list|Worker's name|lead-<n>|--prompt/,
+      "no config, name or line"
+    )
+    assert.doesNotMatch(text, /The block the template describes/, "worker line builds the line")
   })
 
   it("has sdlc-delegate list its Workers, leave the refusal to worker start, start each by the command within its limit and wait only a bounded time", () => {
@@ -248,14 +267,12 @@ describe("the sdlc-sessions plugin", () => {
       text,
       /\*\*Next session\.\*\* Write it only when `close\.verdict` is `yes`, or your verdict is `done` or `park`/
     )
-    assert.match(text, /`\/sdlc-delegate #<n>` in a new Lead session named `lead-<n>-<slug>`/)
+    assert.match(text, /`\/sdlc-delegate #<n>` in a new Lead session\./)
     assert.match(text, /"go, but #<m>" starts another/)
     assert.match(text, /Never start it\s+without the dev's go/)
-    assert.ok(
-      text.includes('dw-sdlc lead start --name lead-<n>-<slug> --prompt "/sdlc-delegate #<n> #<m> ..." --json'),
-      "go runs lead start"
-    )
-    assert.doesNotMatch(text, /lead start[^\n]*--dangerously-skip-permissions/)
+    assert.ok(text.includes('dw-sdlc lead start "#<n>" "#<m>" ... --json'), "go runs lead start")
+    assert.doesNotMatch(text, /lead start[^\n]*(--dangerously-skip-permissions|--name|--prompt)/)
+    assert.doesNotMatch(text, /lead-<n>|Name rule/, "lead start names the Lead")
     assert.match(
       text,
       /one Lead takes every ticket: the next session's\s+issue first, then the issue each `worker` follow-up was filed as/
@@ -312,8 +329,9 @@ describe("the sdlc-sessions plugin", () => {
       "`xhigh`, `max` or `fable`",
       "`details` of the command the\nskill calls",
       "## The new Lead",
-      'lead start --name <name> --prompt "/sdlc-delegate <tickets>" --json',
-      "lead-<n>-<slug>",
+      "dw-sdlc lead start <tickets> --json",
+      "--dry-run",
+      "`details.canStart`",
       "without `--dangerously-skip-permissions`",
       "hc read <address> --lines 60"
     ]
@@ -323,6 +341,7 @@ describe("the sdlc-sessions plugin", () => {
     const headings = [...template.matchAll(/^## (.+)$/gm)].map((match) => match[1])
     assert.ok(!headings.includes("The start line") && !headings.includes("The Worker's name"), "worker line owns both")
     assert.doesNotMatch(template, /worker-<issue>-<slug>|--effort <effort>|git worktree list/, "no rule of the line")
+    assert.doesNotMatch(template, /lead-<n>-<slug>|lead-<slug>|--prompt/, "lead start names the Lead")
     assert.doesNotMatch(template, /\bsonnet\b[^\n]*\bhigh\b[^\n]*\bgithub\b|dw-sdlc config/, "no config fallback")
   })
 
@@ -331,8 +350,9 @@ describe("the sdlc-sessions plugin", () => {
     const section = /^## The new Lead\n[\s\S]*?(?=\n## )/m.exec(template)?.[0] ?? ""
     assert.match(
       section,
-      /It refuses outside herdr, in a Worker and\s+in a linked worktree, each exit 2: there `dw-sdlc worker line` builds\s+the Worker's start line/
+      /It refuses outside herdr, in a Worker and\s+in a linked worktree, each exit 2\. To learn that before offering a Lead, run the same line with `--dry-run`/
     )
+    assert.match(section, /else the Worker's start line through `dw-sdlc worker line`/)
     assert.doesNotMatch(section, /rev-parse|HC_TERMINAL_ID/, "the command decides, the section names no check")
   })
 
@@ -363,23 +383,30 @@ describe("the sdlc-sessions plugin", () => {
     assert.match(template, /`#<n>:<model>\/<effort>` applies to that ticket alone/)
     assert.ok(template.includes("`/sdlc-delegate #12 #13:opus/medium`"))
     assert.match(template, /A model or an effort written with no ticket applies to every Worker/)
-    assert.ok(template.includes("`#<n>:fable/xhigh` sets"), "the new Lead's tickets carry the form")
+    assert.ok(template.includes('`"#<n>:fable/xhigh"` sets'), "the new Lead's tickets carry the form")
     const delegate = skillText("sdlc-delegate")
     assert.match(delegate, /argument-hint: "\[#issue\[:model\/effort\] \.\.\./)
     assert.match(delegate, /its model and\s+effort with the row that chose them/, "the plan table shows both")
     assert.match(delegate, /Route each Worker by its own ticket's kind/)
     const recap = skillText("sdlc-recap")
-    assert.match(recap, /stays in the one Lead, after that ticket: `\/sdlc-delegate #<n> #<m>:fable \.\.\.`/)
+    assert.match(recap, /stays in the one Lead, after that\s+ticket: `"#<m>:fable"`/)
   })
 
-  it("names the new Lead after its first ticket by one rule, a Brief file included, which sdlc-recap follows", () => {
+  it("leaves the new Lead's name to `lead start`: no skill and no template holds a rule for it", () => {
     const template = readFileSync(join(PLUGIN_ROOT, BRIEF_TEMPLATE), "utf8")
-    assert.match(template, /- an issue: `lead-<n>-<slug>`, `<n>` its number/)
-    assert.match(template, /- a Brief file: its file name with `lead-` in the place of `worker-` and no `\.md`/)
-    assert.match(template, /`lead-release-tag-links` for `worker-release-tag-links\.md`/)
-    const recap = skillText("sdlc-recap")
-    assert.match(recap, /the Lead is named after the first follow-up's ticket, its issue or its Brief file/)
-    assert.match(recap, /the Lead's `--name` comes from the first `worker`'s Brief file, by the template's Name rule/)
+    assert.match(template, /The command names the Lead from the first ticket and sends `\/sdlc-delegate <tickets>`/)
+    assert.match(template, /Add `--name <name>` only for a name in the dev's words/)
+    for (const [label, text] of [
+      ["the template", template],
+      ["sdlc-recap", skillText("sdlc-recap")],
+      ["sdlc-kickoff", skillText("sdlc-kickoff")]
+    ] as const) {
+      assert.doesNotMatch(
+        text,
+        /lead-<n>-<slug>|lead-<slug>|lead-release-tag-links|Name rule/,
+        `${label} holds no name rule`
+      )
+    }
   })
 
   it("routes work with open questions for the dev to a Brief that grills the dev before any code", () => {

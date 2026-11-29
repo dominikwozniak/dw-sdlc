@@ -51,12 +51,22 @@ and write no `Next:` line. The way past a refusal is the dev's to choose.
 
 ## Read
 
-1. `${CLAUDE_PLUGIN_ROOT}/templates/brief.md`: the form and its rules, the routing of model and effort, the
-   Worker's name, where the config comes from, the start line and the new Lead. Follow it.
+1. `${CLAUDE_PLUGIN_ROOT}/templates/brief.md`: the form and its rules, the routing of model and effort and
+   the new Lead. Follow it.
 2. The source `$ARGUMENTS` names, or the conversation's current work when it names none: an issue with
    `gh issue view <n> --comments`, a spec from its file, a follow-up from the Recap above. Read it to judge
    its kind and scope; a Brief points at it and retells none of it.
-3. The config, as the template says: `dw-sdlc config`.
+3. Whether a Lead can start, and the config the template asks for, from the dry run of the template's new
+   Lead. Its ticket is the source: `"#<n>"` for an issue, the path for a spec, and none for an idea or a
+   follow-up that nothing has filed yet.
+
+   ```bash
+   dw-sdlc lead start <ticket> --dry-run --json
+   ```
+
+   It starts nothing and exits 0. `details` holds `canStart`, its `reason` when false, and the config:
+   `footprint`, `worker.model`, `worker.effort`, `gate.command` and, under footprint `local`, `briefDir`. Its
+   `next` is the start when `canStart`, else the Worker's start line through `dw-sdlc worker line`.
 
 When you cannot tell what the work is, ask one question and stop. A model or an effort in the dev's words,
 in `$ARGUMENTS` or the conversation, is their word on the routing.
@@ -67,36 +77,44 @@ with `/to-tickets`, and stop.
 
 ## The answer
 
-Write it in the conversation's language around the Brief; the Brief itself stays English. A line naming the
-Worker, its model and effort with the reason. For a Brief that needs a grilling, a line saying the Worker
+Write it in the conversation's language around the Brief; the Brief itself stays English. A line giving the
+Brief's model and effort with the reason. For a Brief that needs a grilling, a line saying the Worker
 grills the dev in its own terminal. Then the three ways out. Recommend the lightest that fits:
 
 - the issue, when the dev said not now;
 - the Lead otherwise.
 
-1. **Lead.** A new Lead, named and started as the template's new Lead says, its ticket the source: an issue
-   or a spec as it is, and an idea or a follow-up filed first as an issue whose body is the Brief. The
-   model and effort of this Brief follow the ticket, so the Worker runs on what the dev saw. Say the Lead's
-   name and that it takes the work from here. An issue with open sub-issues runs as its sub-issues, a
-   Worker each, routed by the Lead: say so, and pass only a model or an effort in the dev's words, a word for
-   one sub-issue as `#<m>:<model>/<effort>`.
+1. **Lead.** A new Lead, started as the template's new Lead says, its ticket the source: an issue or a spec
+   as it is, and an idea or a follow-up filed first as an issue whose body is the Brief. The model and
+   effort of this Brief follow the ticket, so the Worker runs on what the dev saw. Say that the Lead takes
+   the work from here. An issue with open sub-issues runs as its sub-issues, a Worker each, routed by the
+   Lead: say so, and pass only a model or an effort in the dev's words, a word for one sub-issue as
+   `"#<m>:<model>/<effort>"`.
 2. **Issue.** A new issue whose body is the Brief, startable later with `/implement #N`, the implement line
    the template names. When the source is already an issue, the new one points at it.
-3. **Start line.** The block the template describes, at the left margin, since an indent would enter the
-   Brief. The Brief is inside it, printed once, so the dev pastes one block and reads the Brief there.
+3. **Start line.** The line `dw-sdlc worker line` builds from the Brief, which the dev runs in a terminal of
+   their own.
 
 Then one line: which word picks each way, `start`, `issue` or `line`.
 
-Under `footprint` `local` in the config, as the template's section Footprint local says, the issue way is
-gone: offer the Lead and the start line, picked by `start` or `line`, and recommend the start line when the
-dev said not now. The Lead's ticket for an idea or a follow-up is its Brief file, written on "start" in
-the place of the issue.
+When `canStart` is false, offer no Lead: say in one line why, from `reason`, and offer the issue and the
+start line, recommending the issue when the dev said not now and the start line otherwise.
+
+Under `details.footprint` `local`, as the template's section Footprint local says, the issue way is
+gone: offer the Lead, when `canStart`, and the start line, picked by `start` or `line`, and recommend the
+start line when the dev said not now. The Lead's ticket for an idea or a follow-up is its Brief file,
+written on "start" in the place of the issue.
 
 Then stop. Nothing runs before the dev's word. On "start", file the issue the Lead needs, if any, then
-start the Lead and report it by the template's exit codes; its exit 2 turns the answer to the start line. On "issue", under footprint `github`, file it with `gh issue create
+start the Lead as the template says and report it by the template's exit codes; an exit 2 hands the dev
+the first message, as the template says. On "issue", under footprint `github`, file it with `gh issue create
 --title <title> --body-file <file>`, using the Brief as the template says for an issue's body, then give
-the `/implement #N` line and a start line whose first message is that line. On "line", the start line is
-theirs to run.
+the `/implement #N` line and the start line `dw-sdlc worker line` builds for it, from a file holding that
+line, with `--ticket #<N>` and the model and effort of this Brief as `--model` and `--effort`. On "line",
+write the Brief to the file the `next` of the dry run names, else to `worker-<slug>.md`, the slug two or
+three words of the goal, in `details.briefDir` under footprint `local`, run
+`dw-sdlc worker line --brief <file> --json` and give its `details.line` in a block at the left margin,
+since an indent would enter the Brief; the dev runs it.
 
 End with the `Next:` line, its word the one that picks the way you recommended. The closed list:
 
