@@ -164,7 +164,8 @@ export function startTerminal({ name, labels, cwd, argv }: Start): string {
   if (address === undefined) {
     throw new CannotRun(
       "hc run answered no address for the terminal it started",
-      "check hc ls before starting it again"
+      "check hc ls before starting it again",
+      { performed: [{ action: "hc run", command: `hc run --bg --name ${name}`, ok: null }] }
     )
   }
   return address

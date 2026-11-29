@@ -47,7 +47,8 @@ false with exit 0 is an Action gh accepted that the read does not show yet. An u
 the head carries the base it read. When the read after an Action fails, the call exits 2 and names
 each Action that ran with gh's exit, under performed too with --json: it may have landed, so do not
 run it blind again. It exits 2 too when GitHub refuses the compare it reads after an update, which
-decides whether the update merged the base in.
+decides whether the update merged the base in. Under --json exit 2 prints { error, remedy, performed }
+on stdout, performed empty where the call ran nothing.
 --dry-run performs nothing: it parks at the first Action the script would perform, under performed
 with ok null.
 --wait polls inside the script, every recheckAfter, and prints nothing until it returns one document,
@@ -139,7 +140,7 @@ class Interrupted extends CannotRun {
   readonly performed: Performed[]
   constructor({ message, remedy }: CannotRun, performed: Performed[]) {
     const ran = performed.map(({ action, exit }) => `${action} ran (gh exit ${exit ?? "unknown"})`)
-    super(message, remedy, { after: ran.join("\n") })
+    super(message, remedy, { after: ran.join("\n"), performed })
     this.performed = performed
   }
 }
@@ -367,16 +368,7 @@ export function run(argv: string[]): number {
     ...(cli.merge ? { merge: "auto" } : {}),
     withoutCi: cli.withoutCi
   }
-  let shipped: ReturnType<typeof ship>
-  try {
-    shipped = shipUntilAnswered(cli, root, policy)
-  } catch (error) {
-    if (cli.json && error instanceof Interrupted) {
-      const { message, remedy, performed } = error
-      process.stdout.write(`${JSON.stringify({ error: message, remedy, performed }, null, 2)}\n`)
-    }
-    throw error
-  }
+  const shipped = shipUntilAnswered(cli, root, policy)
   const { pr, performed } = shipped
   const answer = shipped.answer.status === "wait" ? { ...shipped.answer, next: [waitStep(argv)] } : shipped.answer
   const output = cli.json ? JSON.stringify(documentOf(pr, answer, performed, cli.verbose), null, 2) : lineOf(answer)

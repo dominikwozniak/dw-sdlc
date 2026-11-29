@@ -29,7 +29,9 @@ Workers. The name is 1-32 of a-z, 0-9, - and _, such as lead-<issue>-<slug>.
 
 One line, or one JSON document with --json.
 
-Exit 0 started and delivered, 1 started but not delivered, 2 when it cannot run.`
+Exit 0 started and delivered, 1 started but not delivered, 2 when it cannot run.
+Under --json exit 2 prints { error, remedy, performed } on stdout; performed is empty, except when hc run
+answered no address: it lists that hc run, for a terminal may stand, so check hc ls before a retry.`
 
 const DEFAULT_WAIT = 30
 /** What a session started by a session never carries: it would run with no permission check. */

@@ -16,7 +16,8 @@ reports. The folder is the one it was launched in.
 
 Needs hc on PATH. One line a session, or one JSON array with --json.
 
-Exit 0 listed, 2 when it cannot run.`
+Exit 0 listed, 2 when it cannot run.
+Under --json exit 2 prints { error, remedy, performed } on stdout; performed is empty, as the call ran nothing.`
 
 /** The tab part of a place herdr shows a terminal at, "space / tab". */
 function tabOf(place: string | undefined): string | undefined {

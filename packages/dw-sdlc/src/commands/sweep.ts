@@ -79,7 +79,9 @@ ends the Sweep with exit 2 before anything is removed.
   dev would run for a kept item.
 
 Exit 0 nothing is kept but the default, the base or a protected branch, 1 something else is, 2 when it
-cannot run: in a linked worktree, with no base to read, when the fetch fails or when hc fails in herdr.`
+cannot run: in a linked worktree, with no base to read, when the fetch fails or when hc fails in herdr.
+Under --json exit 2 prints { error, remedy, performed } on stdout; performed is empty, as exit 2 comes before
+anything is removed.`
 
 type Shown = Item & { command?: string | null }
 

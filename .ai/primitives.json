@@ -596,6 +596,7 @@
       "summary": "Runs gate.steps to the first failure, each watched for Drift, then every Check; quiet tails, --verbose, --json, --cache.",
       "code": [
         "packages/dw-sdlc/src/commands/gate.ts",
+        "packages/dw-sdlc/src/gate-stop.ts",
         "packages/dw-sdlc/src/run-command.ts",
         "packages/dw-sdlc/src/exec.ts",
         "packages/dw-sdlc/src/report.ts",

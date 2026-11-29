@@ -54,7 +54,8 @@ One line a fact, or one document with --json. Needs an authenticated gh and a re
 herdr hc on PATH. A detached HEAD or a repository with no remote asks gh nothing, and the pull request
 fact says so; outside herdr the workers fact says so.
 
-Exit 0 the session can be closed, 1 it cannot, 2 when it cannot run.`
+Exit 0 the session can be closed, 1 it cannot, 2 when it cannot run.
+Under --json exit 2 prints { error, remedy, performed } on stdout; performed is empty, as the call ran nothing.`
 
 type ReasonId =
   | "paused"
