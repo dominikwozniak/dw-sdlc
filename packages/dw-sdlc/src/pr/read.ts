@@ -114,6 +114,11 @@ export function defaultBranch(): string {
   return parseOrCannotRun(() => parseDefaultBranch(view.stdout))
 }
 
+/** The base branch: `baseBranch` of the config when it names one, else the default branch gh names. */
+export function baseOf(configured: string): string {
+  return configured !== "" && configured !== "auto" ? configured : defaultBranch()
+}
+
 /** The time the decision reads: DW_SDLC_NOW, an ISO 8601 time a test sets, else the system clock. */
 export function now(): number {
   const given = process.env.DW_SDLC_NOW?.trim()

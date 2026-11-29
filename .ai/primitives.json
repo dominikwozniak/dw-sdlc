@@ -341,6 +341,14 @@
       "docs": ["plugins/sdlc/README.md#opening-a-pull-request", "AGENTS.md#commands"]
     },
     {
+      "id": "tools.pr-open",
+      "name": "dw-sdlc pr open",
+      "group": "tools",
+      "summary": "Makes the one write a pull request needs: renames the branch, pushes it, creates the pull request or edits the open one.",
+      "code": ["packages/dw-sdlc/src/commands/pr-open.ts", "packages/dw-sdlc/src/pr/open-pull-request.ts"],
+      "docs": ["plugins/sdlc/README.md#opening-a-pull-request", "AGENTS.md#commands"]
+    },
+    {
       "id": "tools.recap",
       "name": "dw-sdlc recap",
       "group": "tools",

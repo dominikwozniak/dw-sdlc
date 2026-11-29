@@ -9,6 +9,7 @@ import * as doctor from "./commands/doctor.ts"
 import * as gate from "./commands/gate.ts"
 import * as leadStart from "./commands/lead-start.ts"
 import * as prContext from "./commands/pr-context.ts"
+import * as prOpen from "./commands/pr-open.ts"
 import * as prShip from "./commands/pr-ship.ts"
 import * as primitives from "./commands/primitives.ts"
 import * as recap from "./commands/recap.ts"
@@ -39,6 +40,7 @@ const COMMANDS = new Map<string, Command>([
   ["references sync", referencesSync],
   ["references setup", referencesSetup],
   ["pr context", prContext],
+  ["pr open", prOpen],
   ["pr ship", prShip],
   ["recap", recap],
   ["sweep", sweep],
@@ -57,6 +59,7 @@ const JSON_COMMANDS = new Set([
   "doctor",
   "primitives",
   "pr context",
+  "pr open",
   "pr ship",
   "references inspect",
   "references add",

@@ -6,8 +6,8 @@ import { CannotRun, readArgs } from "../cannot-run.ts"
 import { SLOW_LIMIT_MS } from "../exec.ts"
 import { asked, git } from "../git.ts"
 import { type NextStep, stepsEnding } from "../next-step.ts"
-import { defaultBranch, gh, said } from "../pr/read.ts"
-import { boolean, integer, object, ReplyError, string } from "../pr/reply.ts"
+import { openPullRequest, type PullRequest } from "../pr/open-pull-request.ts"
+import { baseOf } from "../pr/read.ts"
 import { findTemplates, type Template } from "../pr/templates.ts"
 import { blockOf, primitivesDiff } from "../primitives-diff.ts"
 
@@ -37,7 +37,6 @@ dw-sdlc pr open --title <title> --body-file <file> [--draft] [--branch <new>] --
 Exit 0 with the answer, 2 when it cannot run: on a detached HEAD, with no origin, when the fetch or gh fails.
 Under --json exit 2 prints { error, remedy, performed } on stdout; performed is empty: the fetch alone is repeated safely.`
 
-type PullRequest = { number: number; url: string; title: string; draft: boolean }
 type Primitives = { block: string | null; reason?: string }
 
 type Cli = { help: boolean; json: boolean }
@@ -50,14 +49,6 @@ function parseCli(argv: string[]): Cli {
   return { help: values.help === true, json: values.json === true }
 }
 
-/** The base branch: `baseBranch` of the config, else the default branch gh names for the repository. */
-function baseOf(configured: string): string {
-  if (configured !== "" && configured !== "auto") {
-    return configured
-  }
-  return defaultBranch()
-}
-
 function fetchBase(root: string, base: string): void {
   if (asked(root, ["remote", "get-url", "origin"]) === undefined) {
     throw new CannotRun("the repository has no remote named origin", "add one with git remote add origin <url>")
@@ -68,49 +59,6 @@ function fetchBase(root: string, base: string): void {
       `git fetch origin ${base} failed: ${fetched.said}`,
       "check the network and the base, then call again"
     )
-  }
-}
-
-/** The first pull request of what `gh pr list` printed, null for none; a reply of another shape stops the command. */
-function parsePullRequest(reply: string): PullRequest | null {
-  let list: unknown
-  try {
-    list = JSON.parse(reply)
-  } catch {
-    throw new ReplyError("the reply of gh pr list is not JSON")
-  }
-  if (!Array.isArray(list)) {
-    throw new ReplyError("the reply of gh pr list is not a list")
-  }
-  const [first] = list
-  if (first === undefined) {
-    return null
-  }
-  const node = object(first, "the first pull request")
-  return {
-    number: integer(node, "number"),
-    url: string(node, "url"),
-    title: string(node, "title"),
-    draft: boolean(node, "isDraft")
-  }
-}
-
-/** The pull request the branch has open on GitHub, null for none. */
-function openPullRequest(branch: string): PullRequest | null {
-  const listed = gh(["pr", "list", "--head", branch, "--state", "open", "--json", "number,url,title,isDraft"])
-  if (listed.status !== 0) {
-    throw new CannotRun(
-      `gh pr list failed: ${said(listed.stderr)}`,
-      "check gh auth status and the network, then call again"
-    )
-  }
-  try {
-    return parsePullRequest(listed.stdout)
-  } catch (error) {
-    if (error instanceof ReplyError) {
-      throw new CannotRun(`the reply does not parse: ${error.message}`, "report it with the output of gh --version")
-    }
-    throw error
   }
 }
 
