@@ -145,10 +145,8 @@ describe("the sdlc-sessions plugin", () => {
     assert.ok(naming.includes("dw-sdlc session name lead-<topic> --role lead"))
     assert.doesNotMatch(naming, /herdr-app|hc label/)
     assert.match(naming, /Only when the dev asks/)
-    assert.match(
-      naming,
-      /already holds a name, the `name` of `hc get "\$HC_TERMINAL_ID" --json` when it is set, keeps it/
-    )
+    assert.match(naming, /with `details.previous` when it replaced another name/)
+    assert.doesNotMatch(naming, /hc get/, "session name reads the name herdr holds")
   })
 
   it("has each skill carry one Skill frame block of the sections it uses, next only where a Next line ends it", () => {
@@ -232,28 +230,56 @@ describe("the sdlc-sessions plugin", () => {
     assert.doesNotMatch(text, /The block the template describes/, "worker line builds the line")
   })
 
-  it("has sdlc-delegate list its Workers, leave the refusal to worker start, start each by the command within its limit and wait only a bounded time", () => {
+  it("has sdlc-delegate follow worker plan as the Ship skill follows pr ship, and keep no queue, timer or limit of its own", () => {
     const text = skillText("sdlc-delegate")
-    assert.ok(text.includes("dw-sdlc worker ls --json"), "it lists the Workers")
-    assert.ok(text.includes("dw-sdlc worker start --brief"), "it starts each Worker by the command")
+    assert.ok(text.includes("dw-sdlc worker plan <tickets> --json"), "the first call hands the tickets")
+    assert.match(text, /on every wake, is the\s+bare `dw-sdlc worker plan --json`/, "every wake calls the plan bare")
+    assert.match(text, /Take each next step whose `by` is `agent`, in order; print each `by: "dev"` step/)
+    assert.match(text, /- `act`: call the plan again\./)
+    assert.match(text, /- `wait`: tell the dev in a few lines what the steps showed, then end your turn/)
+    assert.match(text, /- `park`, `done`: stop\./)
+    assert.match(text, /After a `worker start` that exits other than 0, start nothing more/)
     assert.match(text, /--timeout 180/, "its one wait is bounded")
-    assert.doesNotMatch(text, /git rev-parse/, "it checks no worktree itself")
-    assert.doesNotMatch(text, /`hc get` shows `role`/, "it checks no role itself")
-    assert.match(text, /It refuses outside herdr, in a Worker and\s+in a linked worktree/)
+    assert.match(text, /Add `--max-workers <n>` only on the dev's word, to raise the three/)
     assert.ok(text.includes("printenv HC_TERMINAL_ID"), "it reads the terminal its Briefs name")
-    assert.match(
-      text,
-      /counts the Workers in flight itself, so pass `--max-workers <n>` only on the\s+dev's word/,
-      "it computes no limit"
-    )
-    assert.doesNotMatch(text, /worker start --brief[^\n]*--max-workers/, "its start line passes no limit")
+    for (const [pattern, label] of [
+      [/## Before anything/, "a check before the plan"],
+      [/dw-sdlc worker ls|dw-sdlc config|gh issue view/, "a read the plan makes"],
+      [/hc run --bg|wake-<address>|recheckAfter|sleep/, "a timer"],
+      [/hc send <address> "[^"]*(have passed|Ship script)/, "a send that wakes a Worker"],
+      [/three plus|fewer than three|start what it frees from the queue/, "limit arithmetic or a queue"],
+      [/Exit 0: started|Exit 1: started|It refuses outside herdr/, "the --help of worker start"],
+      [/git rev-parse|`hc get` shows `role`/, "a check the command makes"]
+    ] as const) {
+      assert.doesNotMatch(ownText(text), pattern, `sdlc-delegate holds ${label}`)
+    }
   })
 
-  it("has sdlc-delegate send a spec that lands as one pull request to implement-spec", () => {
+  it("has sdlc-delegate send a spec that lands as one pull request to implement-spec, and refuse a split that lands as one", () => {
     const text = skillText("sdlc-delegate")
-    const before = text.slice(text.indexOf("## Before anything"), text.indexOf("## The tickets"))
-    assert.match(before, /A spec meant to land as one pull request belongs to `implement-spec`/)
-    assert.match(before, /the dev runs\s+`\/sdlc-pr-ship <n>` and `\/sdlc-sweep`/)
+    const hand = text.slice(text.indexOf("## What to hand over"), text.indexOf("## Follow `next`"))
+    assert.match(hand, /A spec meant to land as one pull request\*\* belongs to `implement-spec`/)
+    assert.match(hand, /the dev runs `\/sdlc-pr-ship <n>` and `\/sdlc-sweep`/)
+    assert.match(hand, /refuse the split in one line, say why, and offer\s+the whole to one Worker/)
+    assert.match(hand, /hand each path to the plan as a ticket/)
+  })
+
+  it("has sdlc-delegate keep each judgement on the plan's do steps: a Recap read once, a question relayed, no grilling relayed", () => {
+    const text = skillText("sdlc-delegate")
+    for (const step of [
+      "`route by templates/brief.md#model-and-effort`",
+      "`write the Brief for <source> to <path>`",
+      "`tell the dev what it asks; never answer the dialog`",
+      "`tell the dev`",
+      "`read the Recap it sent`",
+      "`read its screen; a grilling round waits on the dev in its terminal, relay none`",
+      "`give the combined Recap from dw-sdlc recap --json`"
+    ]) {
+      assert.ok(text.includes(step), `the skill judges ${step}`)
+    }
+    assert.match(text, /A Recap you already read this session is done: skip it/)
+    assert.match(text, /relay it to the dev, numbered, with the Worker's recommendation/)
+    assert.match(text, /Answer it yourself only\s+when the Brief already holds the answer/)
   })
 
   it("has sdlc-recap offer a Sweep from `sweep` of its document, in a linked worktree none, and read no config", () => {
@@ -472,15 +498,16 @@ describe("the sdlc-sessions plugin", () => {
     assert.ok(!note.includes("Closes"), "the note speaks of no Closes sentence")
   })
 
-  it("has the Report lines of a Brief leave the wait to the Worker, and name no Review before /sdlc-pr-ship", () => {
+  it("has the Report lines of a Brief leave the wait to the Worker, a Lead told in one wait line, and name no Review before /sdlc-pr-ship", () => {
     const template = readFileSync(join(PLUGIN_ROOT, BRIEF_TEMPLATE), "utf8")
     const withLead =
       /^\s+- `end with \/sdlc-recap, write it to a file and deliver it to the Lead.+`$/m.exec(template)?.[0] ?? ""
     assert.ok(withLead.includes("--recap <file>."), "the Recap goes to the Lead")
     assert.match(
       withLead,
-      /A wait from \/sdlc-pr-ship is no end: run its --wait call yourself, in the background, and end your turn; its exit wakes you\.`$/
+      /A wait from \/sdlc-pr-ship is no end: deliver the Lead one line the same way, opening with wait: and saying what it waits on and that you wake yourself, with no recheckAfter; then run its --wait call yourself, in the background, and end your turn; its exit wakes you\.`$/
     )
+    assert.ok(!withLead.includes("'"), "the start line quotes the whole Brief in single quotes")
     const withoutLead = /^\s+- `when the work is done, end with \/sdlc-recap and stop\..+`$/m.exec(template)?.[0] ?? ""
     assert.match(
       withoutLead,

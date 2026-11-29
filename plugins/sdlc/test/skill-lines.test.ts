@@ -106,7 +106,7 @@ describe("the bin lines of a skill", () => {
       "session name <topic> --role worker --json",
       "session ls"
     ])
-    assert.ok(lines("sdlc-delegate").includes("session name lead-<topic> --role lead"))
+    assert.ok(lines("sdlc-delegate").includes("session name lead-<topic> --role lead --json"))
   })
 
   it("reach the Report line of the Brief template, a command in the middle of a sentence", () => {
