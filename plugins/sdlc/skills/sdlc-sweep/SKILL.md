@@ -59,8 +59,8 @@ and write no `Next:` line. The way past a refusal is the dev's to choose.
 ## Read the answer
 
 Exit 0, nothing kept, and exit 1, something kept, both print one document on stdout: `removed` and
-`kept`, each item with its `kind` (`branch`, `worktree`, `lock` or `terminal`), its `name`, a branch, a
-path or a terminal's address, and its `reason`; and `next`, the dev's commands for what the Sweep kept.
+`kept`, each item with its `kind`, `name` and `reason`; and `next`, the dev's commands for what the
+Sweep kept.
 
 ## The answer
 
@@ -76,8 +76,8 @@ End with this section, in this order.
 `result` is `removed`, `would remove` on a dry run, or `kept`. Under it, each step of `next`, in
 order, as a command in a code span, the dev's to run. With no item at all, one line: nothing to sweep.
 
-Nothing is swept beyond the report: leave a kept item as it is, with its command to the dev, and do not
-run the Sweep again or clean up further. Stop after the report.
+Nothing is swept beyond the report: run no step of `next`, leave each kept item as it is, and do not run
+the Sweep again or clean up further. Stop after the report.
 
 **Next.** When the dev invoked the skill, `Next: <command>` in a code span as the last line: the `run`
 of `next`'s first `by: dev` step, else none.

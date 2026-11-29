@@ -52,8 +52,8 @@ ends the Sweep with exit 2 before anything is removed.
   command? }, kind branch, worktree, lock (a lifted one) or terminal, name its path or its address, command
   the one the dev would run for a kept item.
 next holds one { by: "dev", run: <command> } for each kept item that has a command, in item order, and
-none for an item without one; the plain output ends with its steps, a line "next — dev: <command>" for
-the first and each further one after it, and with no line when next is empty.
+none for an item without one; the plain output ends with one line, "next" and each step as
+" — dev: <command>", and with no line when next is empty.
 
 Exit 0 nothing is kept but the default, the base or a protected branch, 1 something else is, 2 when it
 cannot run: in a linked worktree, with no base to read, when the fetch fails or when hc fails in herdr.
@@ -73,9 +73,7 @@ type Sweep = {
 
 /** One step for the dev per kept item that has a command, in item order. */
 function nextOf(kept: Shown[]): NextStep[] {
-  return kept.flatMap(({ command }) =>
-    command === null || command === undefined || command === "" ? [] : [{ by: "dev", run: command } as const]
-  )
+  return kept.flatMap(({ command }): NextStep[] => (command ? [{ by: "dev", run: command }] : []))
 }
 
 /** The removed items as the Sweep tells them: a stale lock lifted comes just before its worktree. */
