@@ -39,7 +39,8 @@ Workers (default 3). The name is 1-32 of a-z, 0-9, - and _; it names the worktre
 One line, or one JSON document with --json.
 
 Exit 0 started and delivered, 1 started but not delivered, 2 when it cannot run, a failed fetch included.
-Under --json exit 2 prints { error, remedy, performed } on stdout; performed is empty, as the call started nothing.`
+Under --json exit 2 prints { error, remedy, performed } on stdout; performed is empty, except when hc run
+answered no address: it lists that hc run, for a terminal may stand, so check hc ls before a retry.`
 
 const DEFAULT_MAX_WORKERS = 3
 const DEFAULT_WAIT = 30

@@ -72,6 +72,19 @@ function wantsJson(name: string, args: string[]): boolean {
   return JSON_COMMANDS.has(name) && (end === -1 ? args : args.slice(0, end)).includes("--json")
 }
 
+/** Prints the document of a stop on stdout when the call asked `name` for `--json`. */
+function printStopDocument(
+  name: string,
+  args: string[],
+  message: string,
+  remedy?: string,
+  performed?: readonly unknown[]
+) {
+  if (wantsJson(name, args)) {
+    process.stdout.write(`${JSON.stringify(stopDocument(message, remedy, performed), null, 2)}\n`)
+  }
+}
+
 function usage(): string {
   const width = Math.max(...[...COMMANDS.keys()].map((name) => name.length)) + 2
   const rows = [...COMMANDS].map(([name, { summary }]) => `  ${name.padEnd(width)}${summary}`)
@@ -103,10 +116,7 @@ export function dispatch(argv: string[]): number | Promise<number> {
       throw error
     }
     process.stderr.write(stopText(name, error))
-    if (wantsJson(name, argv.slice(words))) {
-      const { message, remedy, detail } = error
-      process.stdout.write(`${JSON.stringify(stopDocument(message, remedy, detail.performed), null, 2)}\n`)
-    }
+    printStopDocument(name, argv.slice(words), error.message, error.remedy, error.detail.performed)
     return 2
   }
   try {
@@ -125,9 +135,7 @@ if (import.meta.main) {
     process.stderr.write(`dw-sdlc: ${messageOf(error)}\n`)
     const argv = process.argv.slice(2)
     const { name, words } = nameOf(argv)
-    if (wantsJson(name, argv.slice(words))) {
-      process.stdout.write(`${JSON.stringify(stopDocument(messageOf(error)), null, 2)}\n`)
-    }
+    printStopDocument(name, argv.slice(words), messageOf(error))
     process.exitCode = 2
   }
 }

@@ -100,6 +100,29 @@ describe("dw-sdlc exit 2 under --json", () => {
     assert.equal(document.failures.length, 1)
   })
 
+  it("names the script a Check ran when it cannot run under check --json", () => {
+    const root = repo({
+      files: {
+        [COMMITTED_FILE]: {
+          version: 1,
+          gate: { checks: { run: [{ name: "lint", command: "dw-sdlc-no-such-command" }] } }
+        }
+      }
+    })
+    const run = runBin(["check", "lint", "--json"], root)
+    assert.equal(run.status, 2)
+    const document = JSON.parse(run.stdout)
+    assert.match(document.error, /dw-sdlc-no-such-command/)
+    assert.deepEqual(
+      document.performed.map(({ kind, name, status }: { kind: string; name: string; status: string }) => [
+        kind,
+        name,
+        status
+      ]),
+      [["check", "lint", "error"]]
+    )
+  })
+
   it("leaves a Gate document of any other status as it is", () => {
     const root = repo({ files: { [COMMITTED_FILE]: { version: 1, gate: { steps: ["exit 1"] } } } })
     const run = runBin(["gate", "--json"], root)

@@ -74,6 +74,16 @@ describe("dw-sdlc lead start", () => {
     assert.deepEqual(run.hc[1], runCall(run.root, ["cswap", "run", "priv", "--", "--model", "opus"]))
   })
 
+  it("lists the hc run under performed when exit 2 comes after it, since a terminal may stand", () => {
+    const run = start([...FLAGS, "--json"], { ...scenario(), hc: { ...scenario().hc, run: { stdout: "{}" } } })
+    assert.equal(run.status, 2, run.stderr)
+    assert.deepEqual(JSON.parse(run.stdout), {
+      error: "hc run answered no address for the terminal it started",
+      remedy: "check hc ls before starting it again",
+      performed: [{ action: "hc run", command: `hc run --bg --name ${NAME}`, ok: null }]
+    })
+  })
+
   it("prints what it started as JSON on request", () => {
     const run = start([...FLAGS, "--json"], scenario())
     assert.equal(run.status, 0, run.stderr)
