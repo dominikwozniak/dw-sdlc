@@ -12,10 +12,10 @@ type ProbeResult = { status: number; stderr: string }
 const FILLERS: Record<string, string> = { n: "1", head: "a".repeat(40) }
 
 /** The bare `dw-sdlc` the plugin's `bin/` puts on the Bash tool's PATH: opening a code span or a line, indented or
- * not, so prose that names the package never counts. */
-const BIN_LINE = /(?:^[ \t]*|`)dw-sdlc ([^`\n]*)/gm
+ * not, or after the `with` of a Brief's sentence, so prose that names the package never counts. */
+const BIN_LINE = /(?:^[ \t]*|`|\bwith )dw-sdlc ([^`\n]*)/gm
 
-/** The long form, `node "…/dw-sdlc/src/cli.ts"`, which no skill runs any more. */
+/** The long form, `node "…/dw-sdlc/src/cli.ts"`, which a skill must not run. */
 const LONG_LINE = /node\s+"?[^\s"`]*dw-sdlc\/src\/cli\.ts/g
 
 /** The bin `sdlc` ships, the one every skill of both plugins runs. */
@@ -38,7 +38,7 @@ function fillPlaceholders(args: string): string {
 /** Every bin line the text names, with the line it stands on and the words it passes the bin. */
 export function binLines(text: string): BinLine[] {
   return [...text.matchAll(BIN_LINE)].map((match) => {
-    const args = match[1] ?? ""
+    const args = (match[1] ?? "").split(/\. /)[0] ?? ""
     return {
       line: text.slice(0, match.index).split("\n").length,
       text: args.trim(),

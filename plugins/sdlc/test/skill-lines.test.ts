@@ -106,6 +106,11 @@ describe("the bin lines of a skill", () => {
     assert.ok(lines("sdlc-delegate").includes("session name lead-<topic> --role lead"))
   })
 
+  it("reach the Report line of the Brief template, a command in the middle of a sentence", () => {
+    const lines = binLines(readFileSync(BRIEF_TEMPLATE, "utf8")).map(({ text }) => text)
+    assert.ok(lines.includes("worker report --to <terminal> --recap <file>"), lines.join("\n"))
+  })
+
   it("fail when a skill or the Brief template runs the long `node … cli.ts` form", () => {
     for (const line of [
       'node "${CLAUDE_PLUGIN_ROOT}/dw-sdlc/src/cli.ts" pr ship --json',

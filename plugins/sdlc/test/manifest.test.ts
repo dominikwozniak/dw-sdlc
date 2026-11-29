@@ -308,6 +308,7 @@ describe("the sdlc plugin", () => {
     const text = readFileSync(join(PLUGIN_ROOT, "skills", WORD_STARTED_SKILL, "SKILL.md"), "utf8")
     assert.match(text, /^dw-sdlc sweep --json$/m)
     assert.doesNotMatch(text, /cli\.ts|from PATH|bare `dw-sdlc` command/)
+    assert.doesNotMatch(text, /^\s*(?:dw-sdlc (?!sweep )|pnpm)/m)
     assert.match(text, /Never run a kept item's command/)
   })
 
