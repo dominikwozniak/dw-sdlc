@@ -2,7 +2,8 @@
 // tip stands against the head GitHub holds. The Ship script reads it before it hands the agent a fix.
 
 import { asked, findRepository } from "../git.ts"
-import type { Answer, Step } from "./decide.ts"
+import type { NextStep } from "../next-step.ts"
+import type { Answer } from "./decide.ts"
 import type { PrState } from "./state.ts"
 import { upstreamName } from "./upstream.ts"
 
@@ -61,7 +62,7 @@ function wrongCheckout(pr: PrState, { branch, head }: Checkout, standing: "ahead
   }
 }
 
-const PULL: Step = { by: "agent", run: "git pull --rebase" }
+const PULL: NextStep = { by: "agent", run: "git pull --rebase" }
 
 /**
  * `answer` with the checkout taken into account, when it hands the agent a fix: on the pull request's

@@ -3,6 +3,7 @@
 // blockers. The last rows say who merges what no row before them holds back.
 
 import type { Footprint, PrCiUnavailable, PrMerge, ResolvedConfig } from "../agentic-config.ts"
+import { type NextStep, stepsEnding } from "../next-step.ts"
 import { shellLine } from "../shell-line.ts"
 import {
   BUDGET_MINUTES,
@@ -65,13 +66,6 @@ export function declaredPolicy({ pr, footprint, gate }: Pick<ResolvedConfig, "pr
   return { merge, footprint, ciUnavailable, gateSteps: gate.steps.length > 0, withoutCi: false }
 }
 
-/**
- * One step of an answer's `next`, the agent's or the dev's. `run` is an exact command: for the agent a
- * shell command, for the dev what they type, shell or a slash command. `do` is one line of judgement,
- * carried out on the answer's `details`.
- */
-export type Step = { by: "agent" | "dev"; run: string } | { by: "agent" | "dev"; do: string }
-
 /** An Action the pull request needs beside the one its answer names, so one push can fix several. */
 export type Blocker = {
   action: Action
@@ -79,7 +73,7 @@ export type Blocker = {
   reason: string
   details?: Record<string, unknown>
   /** The steps, in order, that answer this Action; empty when the next move is nobody's to run. */
-  next: Step[]
+  next: NextStep[]
 }
 export type Answer = Blocker & {
   status: Status
@@ -152,9 +146,9 @@ function answerable(thread: Thread): Record<string, unknown> {
   }
 }
 
-const agent = (run: string): Step => ({ by: "agent", run })
-const agentDo = (line: string): Step => ({ by: "agent", do: line })
-const dev = (run: string): Step => ({ by: "dev", run })
+const agent = (run: string): NextStep => ({ by: "agent", run })
+const agentDo = (line: string): NextStep => ({ by: "agent", do: line })
+const dev = (run: string): NextStep => ({ by: "dev", run })
 
 /** The command that runs the Gate and leaves its mark on the head it passed on. */
 export const GATE_MARK = shellLine(["dw-sdlc", "gate", "--mark"])
@@ -462,8 +456,7 @@ export function labelOf({ status, action }: Pick<Answer, "status" | "action">): 
 export function lineOf(answer: Answer): string {
   const { reason, next, recheckAfter } = answer
   const recheck = recheckAfter === undefined ? "" : `, recheck in ${recheckAfter} s`
-  const steps = next.map((step) => ` — ${step.by}: ${"run" in step ? step.run : step.do}`).join("")
-  return `${labelOf(answer)}: ${reason}${recheck}${steps}`
+  return `${labelOf(answer)}: ${reason}${recheck}${stepsEnding(next)}`
 }
 
 function blockerOf({ action, actor, reason, details, next }: Omit<Answer, "blockers">): Blocker {
