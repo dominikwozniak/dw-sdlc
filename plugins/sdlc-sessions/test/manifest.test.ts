@@ -169,7 +169,12 @@ describe("the sdlc-sessions plugin", () => {
     assert.doesNotMatch(text, /`hc get` shows `role`/, "it checks no role itself")
     assert.match(text, /It refuses outside herdr, in a Worker and\s+in a linked worktree/)
     assert.ok(text.includes("printenv HC_TERMINAL_ID"), "it reads the terminal its Briefs name")
-    assert.match(text, /--max-workers <n>/, "it counts in flight, not live terminals")
+    assert.match(
+      text,
+      /counts the Workers in flight itself, so pass `--max-workers <n>` only on the\s+dev's word/,
+      "it computes no limit"
+    )
+    assert.doesNotMatch(text, /worker start --brief[^\n]*--max-workers/, "its start line passes no limit")
   })
 
   it("has sdlc-delegate send a spec that lands as one pull request to implement-spec", () => {

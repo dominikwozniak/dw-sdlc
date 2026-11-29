@@ -10,7 +10,7 @@
   "plugins": [
     {
       "name": "sdlc",
-      "version": "0.43.0",
+      "version": "0.44.0",
       "source": "./plugins/sdlc",
       "description": "Guards on every tool call and the road from a pull request to merged, beside the engineering skills and replacing none: refuses destructive git, unvouched env files, the wrong package manager and sloppy commits; routes Bash through rtk when present; syncs References; skills to set a repository up, check a machine, open, ship and sweep pull requests, and research a question with independent subagents. Needs jq and Node 24.",
       "keywords": ["guardrails", "hooks", "skills", "git", "env", "pnpm", "worktree", "references"],
@@ -19,7 +19,7 @@
     },
     {
       "name": "sdlc-sessions",
-      "version": "0.16.0",
+      "version": "0.17.0",
       "source": "./plugins/sdlc-sessions",
       "description": "Session skills beside sdlc: /sdlc-recap says where a session stands and whether it can close, /sdlc-kickoff writes a Brief and starts a new Lead to carry it, and /sdlc-delegate makes the session a Lead that runs Workers in herdr terminals and gathers their Recaps, routing each Worker to a model and an effort by its ticket, and /sdlc-session names a herdr session as a Lead or a Worker and lists the live ones. It depends on sdlc, so every session keeps its guards.",
       "keywords": ["sessions", "recap", "skills"],

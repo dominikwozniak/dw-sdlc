@@ -81,7 +81,7 @@ the repository, such as `$TMPDIR/<name>.md`.
 ## Start the Workers
 
 ```bash
-dw-sdlc worker start --brief <file> --name <name> --model <model> --effort <effort> --max-workers <n> --json
+dw-sdlc worker start --brief <file> --name <name> --model <model> --effort <effort> --json
 ```
 
 - Exit 0: started, and the Worker took its Brief.
@@ -96,8 +96,8 @@ other `now` ticket right after it; one whose model or effort differs is proven b
 
 At most three Workers are in flight. A Worker is in flight from its start until its Recap reports its
 end: merged, parked for the dev, or done for read-only work. Its terminal often stays live after that, until
-the Sweep, and `worker start` counts live terminals, so pass `--max-workers` as three plus the Workers that
-reported their end and are still `live` in `worker ls`. Only the dev's word raises the three. A ticket ready now beyond the three waits in
+the Sweep, and `worker start` counts the Workers in flight itself, so pass `--max-workers <n>` only on the
+dev's word, to raise the three. A ticket ready now beyond the three waits in
 the queue.
 
 Tell the dev in a few lines who started, on which model and effort, and which tickets wait in the queue

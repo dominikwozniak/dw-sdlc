@@ -37,10 +37,10 @@ function scenario(
 }
 
 /** `dw-sdlc worker start <args>` from a repository holding `files` and a Brief, the calling terminal `t1`. */
-function start(args: string[], scene: Scenario, files: Files = {}, env: NodeJS.ProcessEnv = {}) {
+function start(args: string[], scene: Scenario, files: Files = {}, env: NodeJS.ProcessEnv = {}, brief: string = BRIEF) {
   const herdr = fakeHerdr(scene, LEAD)
   const root = repo({ files })
-  write(join(root, "brief.md"), BRIEF)
+  write(join(root, "brief.md"), brief)
   const run = runBin(["worker", "start", "--brief", "brief.md", "--name", NAME, ...args], root, {
     ...herdr.env,
     ...env
@@ -49,8 +49,18 @@ function start(args: string[], scene: Scenario, files: Files = {}, env: NodeJS.P
 }
 
 /** The `hc run` call a start makes with the default command, model and effort. */
-function runCall(root: string, over: { command?: string[]; model?: string; effort?: string; space?: boolean } = {}) {
-  const { command = ["claude"], model = "sonnet", effort = "high", space = true } = over
+function runCall(
+  root: string,
+  over: {
+    command?: string[]
+    model?: string
+    effort?: string
+    space?: boolean
+    ticket?: string
+    brief?: string
+  } = {}
+) {
+  const { command = ["claude"], model = "sonnet", effort = "high", space = true, ticket, brief = BRIEF } = over
   return [
     "run",
     "--bg",
@@ -60,6 +70,7 @@ function runCall(root: string, over: { command?: string[]; model?: string; effor
     "--label",
     "role=worker",
     ...(space ? ["--label", `herdr.space=${SPACE}`] : []),
+    ...(ticket === undefined ? [] : ["--label", `dw-sdlc.ticket=${ticket}`]),
     "--outlive-parent",
     "--cwd",
     root,
@@ -71,9 +82,12 @@ function runCall(root: string, over: { command?: string[]; model?: string; effor
     model,
     "--effort",
     effort,
-    BRIEF
+    brief
   ]
 }
+
+/** The Brief with one more line at its end. */
+const withLine = (line: string): string => `${BRIEF}${line}\n`
 
 const LISTED = ["ls", "--json", "--label", "role=worker"]
 const GOT = ["get", LEAD, "--json"]
@@ -171,7 +185,7 @@ describe("dw-sdlc worker start", () => {
     assert.deepEqual(run.hc, [])
   })
 
-  it("refuses a fourth live Worker of the same Lead, and starts it when told the limit is higher", () => {
+  it("refuses a fourth Worker in flight of the same Lead, and starts it when told the limit is higher", () => {
     const live = [
       mine("t4"),
       mine("t5", { status: "blocked" }),
@@ -179,17 +193,142 @@ describe("dw-sdlc worker start", () => {
       mine("t8", { state: "finished" }),
       { address: "t9", parent: "t0" }
     ]
-    const refused = start([], scenario({ live }))
+    const crowded = (): Scenario => {
+      const scene = scenario({ live })
+      Object.assign(scene.hc, { "get t4": terminal("t4"), "get t5": terminal("t5"), "get t6": terminal("t6") })
+      return scene
+    }
+    const refused = start([], crowded())
     assert.equal(refused.status, 2)
-    assert.match(refused.stderr, /3 live Workers.*--max-workers/)
-    assert.deepEqual(refused.hc, [GOT, LISTED])
+    assert.match(refused.stderr, /3 Workers in flight \(the limit is 3\).*--max-workers 4/)
+    assert.deepEqual(refused.hc, [
+      GOT,
+      LISTED,
+      ["get", "t4", "--json"],
+      ["get", "t5", "--json"],
+      ["get", "t6", "--json"]
+    ])
 
     const two = start([], scenario({ live: live.slice(0, 2) }))
     assert.equal(two.status, 0, two.stderr)
+    assert.deepEqual(two.hc, [GOT, LISTED, runCall(two.root), ["get", "t7", "--json"]])
 
-    const told = start(["--max-workers", "4"], scenario({ live }))
+    const told = start(["--max-workers", "4"], crowded())
     assert.equal(told.status, 0, told.stderr)
-    assert.deepEqual(told.hc[2], runCall(told.root))
+    assert.deepEqual(
+      told.hc.filter((call) => call[0] === "run"),
+      [runCall(told.root)]
+    )
+  })
+
+  it("counts a Worker whose verdict is done or park as ended, and any other label or none as in flight", () => {
+    const live = [mine("t4"), mine("t5"), mine("t6"), mine("t8")]
+    const crowded = (verdicts: (string | undefined)[]): Scenario => {
+      const scene = scenario({ live })
+      verdicts.forEach((verdict, index) => {
+        const labels = verdict === undefined ? {} : { "dw-sdlc.verdict": verdict }
+        scene.hc[`get ${live[index]?.address}`] = terminal(live[index]?.address ?? "", { labels })
+      })
+      return scene
+    }
+    // Four live terminals, two of them ended: two in flight, so a third starts.
+    for (const ended of [
+      ["done", "park"],
+      ["park", "done"]
+    ]) {
+      const run = start([], crowded([...ended, undefined, undefined]))
+      assert.equal(run.status, 0, `${ended.join("/")}: ${run.stderr}`)
+      assert.equal(run.hc.filter((call) => call[0] === "run").length, 1)
+    }
+    // One ended leaves three in flight; act and wait end nothing.
+    const one = start([], crowded(["done", undefined, undefined, undefined]))
+    assert.equal(one.status, 2)
+    assert.match(one.stderr, /3 Workers in flight \(the limit is 3\)/)
+    for (const open of ["act", "wait"]) {
+      const run = start([], crowded([open, "done", undefined, undefined]))
+      assert.equal(run.status, 2, open)
+      assert.match(run.stderr, /3 Workers in flight \(the limit is 3\)/)
+    }
+    const allEnded = start([], crowded(["done", "park", "done", "park"]))
+    assert.equal(allEnded.status, 0, allEnded.stderr)
+  })
+
+  it("does not count a Worker herdr no longer has, and stops when it cannot read one", () => {
+    const live = [mine("t4"), mine("t5"), mine("t6")]
+    const scene = scenario({ live })
+    scene.hc["get t4"] = { exit: 3, stderr: "hc: no such terminal\n" }
+    scene.hc["get t5"] = terminal("t5")
+    scene.hc["get t6"] = terminal("t6")
+    assert.equal(start([], scene).status, 0)
+
+    scene.hc["get t4"] = { exit: 1, stderr: "hc: the core went away\n" }
+    const unread = start([], scene)
+    assert.equal(unread.status, 2)
+    assert.match(unread.stderr, /the core went away/)
+    assert.equal(unread.hc.filter((call) => call[0] === "run").length, 0)
+  })
+
+  it("marks the ticket the Worker carries with the label dw-sdlc.ticket when it starts", () => {
+    for (const ticket of ["#9", "/tmp/x/briefs/worker-demo.md", "#12,#13:opus/medium"]) {
+      const run = start(["--ticket", ticket, "--json"], scenario())
+      assert.equal(run.status, 0, run.stderr)
+      assert.deepEqual(run.hc[2], runCall(run.root, { ticket }))
+      assert.equal(JSON.parse(run.stdout).ticket, ticket)
+    }
+    const none = start(["--json"], scenario())
+    assert.equal(
+      none.hc[2]?.some((word) => word.startsWith("dw-sdlc.ticket=")),
+      false
+    )
+    assert.equal("ticket" in JSON.parse(none.stdout), false)
+    const empty = start(["--ticket", " "], scenario())
+    assert.equal(empty.status, 2)
+    assert.match(empty.stderr, /--ticket takes/)
+    assert.deepEqual(empty.hc, [])
+  })
+
+  it("starts the Worker on the model and effort of its Brief's last Model and effort line, and a flag wins over it", () => {
+    const files = { [COMMITTED_FILE]: { worker: { model: "opus", effort: "max" } } }
+    const opus = withLine("Model and effort: `opus`, `xhigh`: it needs decisions.")
+    const fromBrief = start(["--json"], scenario(), files, {}, opus)
+    assert.equal(fromBrief.status, 0, fromBrief.stderr)
+    assert.deepEqual(fromBrief.hc[2], runCall(fromBrief.root, { model: "opus", effort: "xhigh", brief: opus }))
+    assert.deepEqual([JSON.parse(fromBrief.stdout).model, JSON.parse(fromBrief.stdout).effort], ["opus", "xhigh"])
+
+    const last = withLine(
+      "Model and effort: `haiku`, `low`: quoted.\n\nModel and effort: `sonnet`, `medium`: mechanical."
+    )
+    const twice = start([], scenario(), files, {}, last)
+    assert.deepEqual(twice.hc[2], runCall(twice.root, { model: "sonnet", effort: "medium", brief: last }))
+
+    const model = start(["--model", "haiku"], scenario(), files, {}, opus)
+    assert.deepEqual(model.hc[2], runCall(model.root, { model: "haiku", effort: "xhigh", brief: opus }))
+    const effort = start(["--effort", "low"], scenario(), files, {}, opus)
+    assert.deepEqual(effort.hc[2], runCall(effort.root, { model: "opus", effort: "low", brief: opus }))
+    const both = start(["--model", "haiku", "--effort", "low"], scenario(), files, {}, opus)
+    assert.deepEqual(both.hc[2], runCall(both.root, { model: "haiku", effort: "low", brief: opus }))
+
+    const none = start([], scenario(), files)
+    assert.deepEqual(none.hc[2], runCall(none.root, { model: "opus", effort: "max" }))
+  })
+
+  it("refuses a Brief whose Model and effort line names no model or no effort, before it starts anything", () => {
+    const bad: [string, RegExp][] = [
+      ["Model and effort: `sonnet`, `turbo`: fast.", /effort takes one of low, medium, high, xhigh, max/],
+      ["Model and effort: `--help`, `high`: fast.", /model takes a model name/],
+      ["Model and effort: ``, `high`: fast.", /model takes a model name/]
+    ]
+    for (const [line, message] of bad) {
+      const run = start([], scenario(), {}, {}, `${BRIEF}${line}\n`)
+      assert.equal(run.status, 2, line)
+      assert.match(run.stderr, /the Model and effort line of the Brief brief\.md is bad/)
+      assert.match(run.stderr, message)
+      assert.match(run.stderr, /--model and --effort/)
+      assert.deepEqual(run.hc, [GOT], line)
+    }
+    // A sentence that is no line of the template leaves the model and effort to the config.
+    const prose = start([], scenario(), {}, {}, `${BRIEF}Model and effort follow the table.\n`)
+    assert.equal(prose.status, 0, prose.stderr)
   })
 
   it("fails loudly when herdr did not deliver the first message, and says how to recover", () => {
@@ -197,20 +336,31 @@ describe("dw-sdlc worker start", () => {
     const run = start([], scenario({ got }))
     assert.equal(run.status, 1)
     assert.match(run.stderr, /t7/)
-    assert.match(run.stderr, /not delivered: the agent was not ready/)
-    assert.match(run.stderr, /hc read t7/)
+    assert.equal(
+      run.stderr,
+      `dw-sdlc worker start: ${NAME} (t7) started but its first message was not delivered: the agent was not ready` +
+        " — agent: hc read t7 --lines 60" +
+        " — agent: tell the dev; never send the Brief again or start the Worker twice\n"
+    )
     assert.equal(run.stdout, "")
 
     const json = start(["--json"], scenario({ got }))
     assert.equal(json.status, 1)
-    assert.deepEqual(
-      {
-        address: JSON.parse(json.stdout).address,
-        delivered: JSON.parse(json.stdout).delivered,
-        reason: JSON.parse(json.stdout).reason
-      },
-      { address: "t7", delivered: false, reason: "the agent was not ready" }
-    )
+    assert.deepEqual(JSON.parse(json.stdout), {
+      name: NAME,
+      address: "t7",
+      command: "claude",
+      model: "sonnet",
+      effort: "high",
+      cwd: json.root,
+      delivered: false,
+      reason: "the agent was not ready",
+      tab: "renamed",
+      next: [
+        { by: "agent", run: "hc read t7 --lines 60" },
+        { by: "agent", do: "tell the dev; never send the Brief again or start the Worker twice" }
+      ]
+    })
   })
 
   it("fails when the Worker exited or errored before it took the message", () => {

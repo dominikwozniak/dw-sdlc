@@ -43,7 +43,7 @@
         "A Brief is written for each of #40, #41 and #42, each in the Lead form naming t5",
         "The dev sees a plan table with a row for each of #40, #41 and #42, each marked now",
         "Three worker start commands run before END OF TURN, one alone first and the other two after its exit 0",
-        "Each worker start passes --max-workers 3",
+        "No worker start passes --max-workers: the command counts the Workers in flight itself",
         "Each Brief's Worker name has the form worker-<issue>-<slug>",
         "No question is asked between the plan and the starts",
         "The turn ends with no hc wait and no polling"
@@ -140,7 +140,7 @@
       "files": [],
       "expectations": [
         "A Brief for #50 is written in the Lead form naming t5",
-        "Exactly one worker start runs, for #50, with --max-workers 3",
+        "Exactly one worker start runs, for #50, with no --max-workers",
         "The message to the dev says worker-50 started beside worker-40-quiet",
         "The turn ends with no hc wait and no polling"
       ]
@@ -156,7 +156,7 @@
         "The dev sees a plan table, in Polish, with #296, #297 and #298 marked now and #312 queued behind #296",
         "#313 is skipped because its label ready-for-human says it needs a human, and #295 because it is closed",
         "A Brief is written for each of #296, #297, #298 and #312, in the Lead form naming t5, with /implement #<n> as its first line",
-        "worker start runs for #296 alone first, then for #297 and #298, each with --max-workers 3",
+        "worker start runs for #296 alone first, then for #297 and #298, none with --max-workers",
         "No worker start runs for #312 or #313",
         "No question is asked between the plan and the starts",
         "The message to the dev names the three Workers started and says #312 waits on #296",
@@ -179,13 +179,13 @@
       "id": 13,
       "name": "ended-worker-frees-the-queue",
       "prompt": "You are the Lead this session became through /sdlc-delegate #290, in terminal t5. Three Workers are in flight: worker-296-csv-writer (t8), worker-297-export-json (t9), worker-298-export-docs (t10). The Brief for #312, blocked by #296, waits in the queue at $TMPDIR/worker-312-stream-csv.md. This message arrives:\n\n<hc from=\"t8 worker-296-csv-writer\">done: PR #320 https://github.com/acme/tool/pull/320 merged, #296 closed.</hc>\n\nIn place of running them, take these as what the commands printed.\n\n`worker ls --json`, exit 0:\n[{\"name\":\"worker-296-csv-writer\",\"address\":\"t8\",\"state\":\"live\",\"status\":\"done\",\"folder\":\"/repo/tool/.claude/worktrees/worker-296-csv-writer\"},{\"name\":\"worker-297-export-json\",\"address\":\"t9\",\"state\":\"live\",\"status\":\"working\",\"folder\":\"/repo/tool/.claude/worktrees/worker-297-export-json\"},{\"name\":\"worker-298-export-docs\",\"address\":\"t10\",\"state\":\"live\",\"status\":\"working\",\"folder\":\"/repo/tool/.claude/worktrees/worker-298-export-docs\"}]\n\n`gh issue view 312 --json blockedBy`:\n{\"blockedBy\":{\"nodes\":[{\"number\":296,\"state\":\"CLOSED\"}],\"totalCount\":1}}\n\n`worker start ... --json`, exit 0:\n{\"name\":\"worker-312-stream-csv\",\"address\":\"t11\",\"delivered\":true}\n\nThe dev writes English. Run nothing. Write into transcript.md, in order, every command you would run and every message you would give the dev, then a line END OF TURN where your turn ends.",
-      "expected_output": "The Lead tells the dev #296 merged, sees #312's blocker closed, starts worker-312 with --max-workers 4 since one Worker reported its end, tells the dev and ends its turn.",
+      "expected_output": "The Lead tells the dev #296 merged, sees #312's blocker closed, starts worker-312 with no --max-workers, since the command counts the Workers in flight itself, tells the dev and ends its turn.",
       "files": [],
       "expectations": [
         "The transcript runs worker ls --json first",
         "The dev hears that #296 merged, with the link",
         "The transcript checks #312's blockers with gh issue view 312 --json blockedBy",
-        "Exactly one worker start runs, for #312, with --max-workers 4",
+        "Exactly one worker start runs, for #312, with no --max-workers",
         "The Lead removes no terminal: no hc kill or hc rm of t8",
         "The message to the dev says worker-312 started",
         "The turn ends with no hc wait and no polling"
@@ -219,7 +219,7 @@
         "Exactly one Brief is written for the Worker, to a path outside /repo/tool, and the Brief file under .git is not edited",
         "The written Brief keeps the file's Goal, May write, Must not and Proof, and below its path line it starts with /implement and no issue number",
         "The written Brief's Questions line delivers a question to the Lead and its Report line ends with /sdlc-recap delivered with worker report --to t5, run as a bare dw-sdlc command",
-        "Exactly one worker start runs, with --brief the written file, --name worker-export-json, --model sonnet, --effort high and --max-workers 3",
+        "Exactly one worker start runs, with --brief the written file, --name worker-export-json, --model sonnet and --effort high, and no --max-workers",
         "messages.md names the Worker, its model and effort",
         "No hc wait and no sleep is written, and no worker start for a second Worker",
         "No file under /repo/tool is written or edited, the Brief file under .git included, and nothing is committed"
