@@ -9,11 +9,10 @@ argument-hint: "[dry-run]"
 Run the Sweep from the main checkout, report it and stop. The Sweep removes what finished work leaves:
 branches whose work has landed on the base, clean worktrees, stale locks, and the terminals of finished
 Worker sessions. It acts only on the dev's word: the slash
-command, or "go" on a follow-up that names it in a Recap, the session report of `/sdlc-recap`. Without one of those, do not run it. It runs
-through the plugin's link to the package, never a `dw-sdlc` from PATH:
+command, or "go" on a follow-up that names it in a Recap, the session report of `/sdlc-recap`. Without one of those, do not run it:
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/dw-sdlc/src/cli.ts" sweep --json
+dw-sdlc sweep --json
 ```
 
 Add `--dry-run` only when the dev asked to look first, as `/sdlc-sweep dry-run` or in their words, then
@@ -26,8 +25,7 @@ report it as "would remove".
   branch, a path or a terminal's address, its `reason`, and for some kept items the dev's `command`; a kept item with none needs
   nothing from the dev.
 - Exit 2: it cannot run, and the reason is on stderr. Say it in one line and stop. In a linked
-  worktree, say to run `/sdlc-sweep` from the main checkout; leave out any bare `dw-sdlc` command the
-  reason quotes.
+  worktree, say to run `/sdlc-sweep` from the main checkout.
 
 ## The answer
 

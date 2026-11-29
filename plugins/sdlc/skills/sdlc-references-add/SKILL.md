@@ -20,7 +20,7 @@ problem was solved before; it is never tracked. `.ai/references.json` lists them
 ## 1. The setup
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/dw-sdlc/src/cli.ts" references setup
+dw-sdlc references setup
 ```
 
 Show its lines. Each file is written only when it would change, so a repository set up before shows
@@ -168,7 +168,7 @@ Append the entry as the last item of `references` in `.ai/references.json`, in t
 ## 8. The table
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/dw-sdlc/src/cli.ts" references setup
+dw-sdlc references setup
 ```
 
 The setup again: it rewrites the Router's table from the file, the new entry's row included, and
@@ -178,7 +178,7 @@ there names the field of the entry the parser refuses: fix the entry and run aga
 ## 9. The Sync
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/dw-sdlc/src/cli.ts" references sync <dir>
+dw-sdlc references sync <dir>
 ```
 
 Show its line. Exit 1 names why the Reference failed: an unreachable repository, a missing pin or

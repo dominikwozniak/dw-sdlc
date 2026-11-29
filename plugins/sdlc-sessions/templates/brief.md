@@ -46,8 +46,6 @@ Model and effort: `<model>`, `<effort>`: <the reason, one clause>.
   - `when the work is done, end with /sdlc-recap and stop. A wait from /sdlc-pr-ship is no end: tell the dev what it waits on, run its --wait call yourself, in the background, and end your turn; its exit wakes you.`
 - **Questions and Report, with a Lead.** When the Brief names its Lead's terminal. A Worker that ends its
   turn looks finished to its Lead, so all it stops on goes to the Lead, except a round of a grilling.
-  - In the lines, replace `dw-sdlc` with the command the skill runs it by, such as
-    `node "<path>/dw-sdlc/src/cli.ts"`, since a Worker may have no `dw-sdlc` on PATH.
   - `on a question outside this Brief, commit nothing more, deliver it to the Lead the way Report says, and end your turn. The answer comes from the Lead, which relays the word of the dev, or from the dev in this terminal.`
   - `end with /sdlc-recap, write it to a file and deliver it to the Lead in terminal <terminal> with dw-sdlc worker report --to <terminal> --recap <file>. A wait from /sdlc-pr-ship is no end: run its --wait call yourself, in the background, and end your turn; its exit wakes you.`
 
@@ -142,7 +140,7 @@ The flags are always there, because they win over the account's settings.
 A session that starts work hands its care to a new Lead: a session in a herdr terminal of its own, in the
 main checkout, whose first message is `/sdlc-delegate` with the tickets. The Lead writes each Worker's
 Brief by these rules, starts it and stays with it to the end, so the session that started it can close.
-Run, from the repository, with the path the skill runs `dw-sdlc` by:
+Run, from the repository:
 
 ```bash
 dw-sdlc lead start --name <name> --prompt "/sdlc-delegate <tickets>" --json

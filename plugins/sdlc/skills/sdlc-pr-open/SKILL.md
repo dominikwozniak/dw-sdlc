@@ -11,7 +11,7 @@ merges nothing and does not start `/sdlc-pr-ship`, which comes after.
 
 ## 1. Read the repository
 
-- The convention: `node "${CLAUDE_PLUGIN_ROOT}/dw-sdlc/src/cli.ts" config` prints two lines of layers,
+- The convention: `dw-sdlc config` prints two lines of layers,
   then JSON, on exit 1 too. Read `commit.convention` and `commit.pattern` from that JSON. With neither,
   or no JSON, the repository names no convention: follow the subjects `git log --oneline -10` shows.
   Read `footprint` there too, for the branch name in step 4.
@@ -27,7 +27,7 @@ merges nothing and does not start `/sdlc-pr-ship`, which comes after.
   config names, `.ai/primitives.json` by default. Run `git fetch origin <base>`, then:
 
   ```bash
-  node "${CLAUDE_PLUGIN_ROOT}/dw-sdlc/src/cli.ts" primitives --diff origin/<base>
+  dw-sdlc primitives --diff origin/<base>
   ```
 
   It prints the block between `<!-- primitives:start -->` and `<!-- primitives:end -->`: what the

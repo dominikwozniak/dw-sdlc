@@ -11,7 +11,7 @@ Run the doctor from the repository's root and show its lines as they are. With a
 `$ARGUMENTS`, add `--root <path>` to diagnose that repository instead.
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/dw-sdlc/src/cli.ts" doctor
+dw-sdlc doctor
 ```
 
 It installs nothing and exits 1 on a FAIL. Each WARN and FAIL names its remedy; run one only when the

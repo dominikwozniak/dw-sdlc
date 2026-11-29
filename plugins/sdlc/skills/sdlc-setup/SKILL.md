@@ -13,8 +13,8 @@ one refusal that asks instead. Nothing is installed by the setup; the only thing
 repository is read-only `git`.
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/dw-sdlc/src/cli.ts" setup --dry-run
-node "${CLAUDE_PLUGIN_ROOT}/dw-sdlc/src/cli.ts" setup
+dw-sdlc setup --dry-run
+dw-sdlc setup
 ```
 
 Pass a flag only for what the argument or the request names, to both commands; a pin the local
@@ -84,7 +84,7 @@ The setup never writes the agent map, `AGENTS.md`.
 
 ## After the run
 
-Check what the guards now see with `node "${CLAUDE_PLUGIN_ROOT}/dw-sdlc/src/cli.ts" config`
+Check what the guards now see with `dw-sdlc config`
 from the repository; from a worktree it names the main checkout as the layer's source. One run per
 repository covers its worktrees, wherever they sit, so `.worktreeinclude` needs no entry for the
 local config.
@@ -93,7 +93,7 @@ Then run the doctor from the repository and show its lines, one per check: PASS,
 INFO. It installs nothing; run a fix a line names only when the user asks.
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/dw-sdlc/src/cli.ts" doctor
+dw-sdlc doctor
 ```
 
 When the run wrote the `gate` key, run the Gate once and show its lines. `agents-map` names what the

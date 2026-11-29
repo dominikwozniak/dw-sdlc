@@ -18,7 +18,7 @@ Worker and stays with it to the end. Caring for the work is the Lead's: this ses
 2. The source `$ARGUMENTS` names, or the conversation's current work when it names none: an issue with
    `gh issue view <n> --comments`, a spec from its file, a follow-up from the Recap above. Read it to judge
    its kind and scope; a Brief points at it and retells none of it.
-3. The config, as the template says: `node "${CLAUDE_PLUGIN_ROOT}/dw-sdlc/src/cli.ts" config`.
+3. The config, as the template says: `dw-sdlc config`.
 4. Where this session runs, from the repository:
 
    ```bash
