@@ -7,27 +7,16 @@ disable-model-invocation: true
 
 # sdlc-doctor
 
-Run the doctor from the repository's root and show its lines as they are. With a path in
-`$ARGUMENTS`, add `--root <path>` to diagnose that repository instead.
+Check this machine and the repository for the sdlc plugin, and change nothing. Call it from the
+repository's root; with a path in `$ARGUMENTS`, add `--root <path>` to diagnose that repository instead:
 
 ```bash
-dw-sdlc doctor
+dw-sdlc doctor [--root <path>] --json
 ```
-
-It installs nothing and exits 1 on a FAIL. Each WARN and FAIL names its remedy; run one only when the
-user asks for it. A `package` line that starts with `drift:` means the plugin's hooks and skills run
-another `dw-sdlc` than the repository's Gate; the line names the update that brings the two in step.
-The `bin` line holds the `dw-sdlc` that a bare command runs against the plugin's `bin/dw-sdlc`; a WARN
-means another one comes first on PATH, such as a global install, so a skill runs other code than the
-plugin ships. The remedy: remove the global one, or update it to the plugin's version.
-The `sessions` line reports whether the optional `sdlc-sessions` plugin is enabled.
-The `hc` line reports whether herdr's `hc`, which a Lead starts its Workers through, is on the agent's
-PATH: PASS with its path; when absent, a WARN with `sdlc-sessions` enabled and INFO without it. It never
-fails; to run Workers, install herdr.
 
 ## Every run
 
-<!-- skill-frame:start invoker,next,exit-2,words -->
+<!-- skill-frame:start invoker,next,exit-2,dev-step,words -->
 
 **Who invoked the skill.** One of three, read from the conversation, since the CLI cannot see it:
 
@@ -48,6 +37,8 @@ command or a word. It is the dev's, never run by this skill. When the rule picks
 nothing; without `--json` it prints one line, the problem and its remedy. Show the error and the remedy,
 and what `performed` lists, then stop, unless this skill gives that command's exit 2 a rule of its own.
 
+**A dev step.** A step of `next` whose `by` is `dev` is the dev's: print it as it stands, never run it.
+
 **Words.** What this skill means by these, for a repository whose glossary does not say:
 
 - **Brief**: the fixed-shape first message a Worker starts from: its goal, a pointer to its source, what it may write and must not do, its proof, and where it reports.
@@ -59,13 +50,23 @@ and what `performed` lists, then stop, unless this skill gives that command's ex
 
 <!-- skill-frame:end -->
 
+## Read the answer
+
+Exit 0 and exit 1 both print the document: exit 1 is a FAIL among the `lines`, not a call that could
+not run. Take each line as the CLI wrote it, `text` and `remedy` included; the doctor holds the meaning
+of every line, so say none of it again.
+
+A remedy is the dev's to run. Run one only when the dev asks for that line's remedy, and run it as it
+stands.
+
 ## The answer
 
 End with this section, in this order:
 
-1. The outcome in one sentence: how many PASS, WARN and FAIL lines the doctor printed; an INFO line
+1. The outcome in one sentence: how many PASS, WARN and FAIL lines the doctor answered; an INFO line
    counts as none.
-2. The doctor's lines, as it printed them.
-3. The `Next:` line. The closed list:
-   - a FAIL: the remedy the first FAIL line names;
-   - no FAIL: no line.
+2. One table, a row per line in the doctor's order: `level`, `check`, `text`, `remedy`, each as the
+   doctor wrote it, `remedy` empty where the line has none.
+3. When the dev invoked the skill, `Next: <command>` in a code span as the last line: the `run` of
+   `next`'s first `by: dev` step, else none. From a Brief or another skill, print that step in the
+   answer, else none: the Worker's Recap carries it.

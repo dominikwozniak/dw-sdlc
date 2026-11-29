@@ -52,6 +52,7 @@ const COMMANDS = new Map<string, Command>([
 const JSON_COMMANDS = new Set([
   "gate",
   "check",
+  "doctor",
   "primitives",
   "pr context",
   "pr ship",

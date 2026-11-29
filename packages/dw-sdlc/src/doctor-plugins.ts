@@ -64,14 +64,20 @@ export function runningPluginRoot(probe: Probe, claude: string): string | undefi
 export function checkPlugin(probe: Probe, claude: string): Check {
   const list = listedPlugins(probe)
   if (list === undefined) {
-    return { name: "plugin", level: "FAIL", detail: "claude plugin list did not answer; is Claude Code installed?" }
+    return {
+      name: "plugin",
+      level: "FAIL",
+      detail: "claude plugin list did not answer",
+      remedy: "install Claude Code, so that claude is on PATH"
+    }
   }
   const entry = list.find((item) => item.id === PLUGIN_ID)
   if (entry === undefined) {
     return {
       name: "plugin",
       level: "FAIL",
-      detail: `${PLUGIN_ID} is not installed. claude plugin marketplace add dominikwozniak/dw-sdlc --sparse .claude-plugin plugins packages && claude plugin install ${PLUGIN_ID} --scope user`
+      detail: `${PLUGIN_ID} is not installed`,
+      remedy: `claude plugin marketplace add dominikwozniak/dw-sdlc --sparse .claude-plugin plugins packages && claude plugin install ${PLUGIN_ID} --scope user`
     }
   }
   const version = typeof entry.version === "string" ? entry.version : "?"
@@ -80,7 +86,8 @@ export function checkPlugin(probe: Probe, claude: string): Check {
     return {
       name: "plugin",
       level: "FAIL",
-      detail: `${version} installed but disabled, so no guard runs. claude plugin enable ${PLUGIN_ID}`
+      detail: `${version} installed but disabled, so no guard runs`,
+      remedy: `claude plugin enable ${PLUGIN_ID}`
     }
   }
   return {
@@ -115,7 +122,12 @@ export function checkPackage(probe: Probe, claude: string, root: string | undefi
   // `workspace:` or a range names no one version: the copy installed under node_modules is the one that runs.
   const pinned = EXACT_VERSION.test(spec) ? spec : manifestVersion(probe, join(root, "node_modules", PACKAGE))
   if (pinned === undefined) {
-    return { name, level: "WARN", detail: `the repository pins ${PACKAGE} ${spec}, not installed: pnpm install` }
+    return {
+      name,
+      level: "WARN",
+      detail: `the repository pins ${PACKAGE} ${spec}, not installed`,
+      remedy: "pnpm install"
+    }
   }
   const plugin = runningPluginRoot(probe, claude)
   if (plugin === undefined) {
@@ -126,7 +138,8 @@ export function checkPackage(probe: Probe, claude: string, root: string | undefi
     return {
       name,
       level: "WARN",
-      detail: `the plugin at ${plugin} carries no ${PACKAGE}: an install from GitHub needs packages in its --sparse set`
+      detail: `the plugin at ${plugin} carries no ${PACKAGE}`,
+      remedy: "install the plugin from GitHub with packages in its --sparse set"
     }
   }
   if (linked !== pinned) {
@@ -136,7 +149,8 @@ export function checkPackage(probe: Probe, claude: string, root: string | undefi
     return {
       name,
       level: "WARN",
-      detail: `drift: the plugin runs ${PACKAGE} ${linked} and the repository pins ${pinned}, so its hooks and skills run other code than the Gate. ${remedy}`
+      detail: `drift: the plugin runs ${PACKAGE} ${linked} and the repository pins ${pinned}, so its hooks and skills run other code than the Gate`,
+      remedy
     }
   }
   return { name, level: "PASS", detail: `${PACKAGE} ${linked} in the plugin and in the repository` }
@@ -163,7 +177,8 @@ export function checkBin(probe: Probe, claude: string): Check {
     return {
       name,
       level: "WARN",
-      detail: `the plugin at ${plugin} ships no bin/${PACKAGE}. claude plugin update ${PLUGIN_ID}`
+      detail: `the plugin at ${plugin} ships no bin/${PACKAGE}`,
+      remedy: `claude plugin update ${PLUGIN_ID}`
     }
   }
   const first = probe.which(PACKAGE)
@@ -178,7 +193,8 @@ export function checkBin(probe: Probe, claude: string): Check {
     return {
       name,
       level: "WARN",
-      detail: `${first} comes first on PATH, not the plugin's ${shipped}, so a skill runs other code than the plugin ships. Remove the global one, or update it to the plugin's version`
+      detail: `${first} comes first on PATH, not the plugin's ${shipped}, so a skill runs other code than the plugin ships`,
+      remedy: "remove the global one, or update it to the plugin's version"
     }
   }
   return { name, level: "PASS", detail: `${shipped} comes first on PATH` }
@@ -190,15 +206,24 @@ export function checkSessions(probe: Probe): Check {
   const list = listedPlugins(probe)
   const entry = list?.find((item) => item.id === SESSIONS_ID)
   if (entry === undefined) {
-    const detail =
-      list === undefined
-        ? "claude plugin list did not answer"
-        : `no ${SESSIONS_ID}, so no /sdlc-recap, /sdlc-kickoff or /sdlc-delegate. claude plugin install ${SESSIONS_ID} --scope user`
-    return { name, level: "INFO", detail }
+    if (list === undefined) {
+      return { name, level: "INFO", detail: "claude plugin list did not answer" }
+    }
+    return {
+      name,
+      level: "INFO",
+      detail: `no ${SESSIONS_ID}, so no /sdlc-recap, /sdlc-kickoff or /sdlc-delegate`,
+      remedy: `claude plugin install ${SESSIONS_ID} --scope user`
+    }
   }
   const version = typeof entry.version === "string" ? entry.version : "?"
   if (entry.enabled !== true) {
-    return { name, level: "WARN", detail: `${version} installed but disabled. claude plugin enable ${SESSIONS_ID}` }
+    return {
+      name,
+      level: "WARN",
+      detail: `${version} installed but disabled`,
+      remedy: `claude plugin enable ${SESSIONS_ID}`
+    }
   }
   return { name, level: "PASS", detail: `${version} enabled` }
 }

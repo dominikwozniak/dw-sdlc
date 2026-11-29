@@ -44,6 +44,8 @@ const SKILLS = [
   "sdlc-setup",
   "sdlc-sweep"
 ]
+/** The skill that follows `doctor --json`, its Next the first dev step of the answer. */
+const DOCTOR_SKILL = "sdlc-doctor"
 /** The skill a Worker starts itself, its description holding the model to a Brief's instruction. */
 const WORKER_STARTED_SKILL = "sdlc-pr-ship"
 /** The skill the model starts on the dev's word alone, "go" on a Recap follow-up, its description holding it there. */
@@ -406,6 +408,15 @@ describe("the sdlc plugin", () => {
     assert.match(answer, /From\s+a\s+Brief\s+or\s+another\s+skill,\s+none/)
   })
 
+  it("has sdlc-doctor call doctor --json, restate no line and run a remedy only when the dev asks", () => {
+    const text = readFileSync(join(PLUGIN_ROOT, "skills", DOCTOR_SKILL, "SKILL.md"), "utf8")
+    assert.match(text, /^dw-sdlc doctor \[--root <path>\] --json$/m)
+    assert.ok(frameNames(text).includes("dev-step"), "the dev's step is the frame's")
+    assert.match(text, /Run\s+one\s+only\s+when\s+the\s+dev\s+asks\s+for\s+that\s+line's\s+remedy/)
+    assert.doesNotMatch(text, /The\s+closed\s+list:/, "the first FAIL's remedy comes from `next`")
+    assert.doesNotMatch(text, /drift|`bin`|`sessions`|`hc`|`package`/, "the lines explain themselves")
+  })
+
   it("ends each skill in The answer with a closed Next list, the shape of the line and who sees it in the frame", () => {
     const next = FRAME.get("next") ?? ""
     assert.match(next, /`Next:\s+<command>`\s+in\s+a\s+code\s+span\s+as\s+the\s+last\s+line/)
@@ -421,6 +432,10 @@ describe("the sdlc plugin", () => {
       const answer = text.slice(text.lastIndexOf("## The answer"))
       if (name === "sdlc-pr-ship") {
         assert.match(answer, /the\s+last\s+answer's\s+first\s+`by:\s+dev`\s+step/)
+        continue
+      }
+      if (name === DOCTOR_SKILL) {
+        assert.match(answer, /`next`'s\s+first\s+`by:\s+dev`\s+step,\s+else\s+none/)
         continue
       }
       assert.match(answer, /The\s+closed list:/, `${name} holds a closed list`)

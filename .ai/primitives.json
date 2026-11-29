@@ -260,7 +260,7 @@
       "id": "tools.doctor",
       "name": "Doctor",
       "group": "tools",
-      "summary": "One PASS, WARN, FAIL or INFO line per machine check, a drift of plugin and package among them; exits 1 on a FAIL.",
+      "summary": "One PASS, WARN, FAIL or INFO line per machine check, each with its remedy; --json adds the first fix as next.",
       "code": ["packages/dw-sdlc/src/commands/doctor.ts", "packages/dw-sdlc/src/doctor-plugins.ts"],
       "docs": ["plugins/sdlc/README.md#doctor"]
     },
@@ -458,7 +458,7 @@
       "id": "skills.doctor",
       "name": "sdlc-doctor",
       "group": "skills",
-      "summary": "The user-invoked skill that runs the doctor from the repository and shows its lines; it fixes nothing unasked.",
+      "summary": "The user-invoked skill that shows the lines of doctor --json and the dev's first fix; it runs no remedy unasked.",
       "code": ["plugins/sdlc/skills/sdlc-doctor/SKILL.md"],
       "docs": ["plugins/sdlc/README.md#doctor"]
     },

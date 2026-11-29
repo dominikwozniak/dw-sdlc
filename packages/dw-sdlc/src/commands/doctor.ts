@@ -20,9 +20,11 @@ import {
 } from "../doctor-plugins.ts"
 import { exec, firstLine, TimedOut } from "../exec.ts"
 import { isObject } from "../json-text.ts"
+import { type NextStep, stepsEnding } from "../next-step.ts"
 
 export type Level = "PASS" | "WARN" | "FAIL" | "INFO"
-export type Check = { name: string; level: Level; detail: string }
+/** One line of the answer. `remedy` is the step that clears the line, a command where one does. */
+export type Check = { name: string; level: Level; detail: string; remedy?: string }
 
 /** What the doctor asks the machine; the tests answer from canned data. */
 export type Probe = {
@@ -120,7 +122,8 @@ function checkJq(probe: Probe): Check {
   return {
     name: "jq",
     level: "FAIL",
-    detail: "missing: every guard is silent without it. https://jqlang.org/download/"
+    detail: "missing: every guard is silent without it",
+    remedy: "install jq from https://jqlang.org/download/"
   }
 }
 
@@ -185,28 +188,31 @@ function checkRtk(probe: Probe, home: string, claude: string): Check {
     return {
       name: "rtk",
       level: "WARN",
-      detail: `rtk at ${rtk} but the plugin running here has no hooks/rtk-rewrite.sh: claude plugin update; ${meanwhile}`
+      detail: `rtk at ${rtk} but the plugin running here has no hooks/rtk-rewrite.sh; ${meanwhile}`,
+      remedy: "claude plugin update sdlc@dw-sdlc"
     }
   }
   if (byHand !== undefined) {
     return {
       name: "rtk",
       level: "FAIL",
-      detail: `${settingsPath} wires rtk by hand (${byHand}), and the plugin's rtk-rewrite.sh already runs it: remove that hook, or every git command in a linked worktree is refused by the isolation check`
+      detail: `${settingsPath} wires rtk by hand (${byHand}), and the plugin's rtk-rewrite.sh already runs it, so the isolation check refuses every git command in a linked worktree`,
+      remedy: `remove the rtk hook from ${settingsPath}`
     }
   }
   // The filters that misbehave on the installed release have to sit in exclude_commands.
   const version = probe.run("rtk", ["--version"]).stdout.trim().split(/\s+/)[1] ?? "0"
   const excludes = rtkExcludes(probe.read(rtkConfigPath(home)))
-  const missing: string[] = []
+  const missing: { command: string; why: string }[] = []
   if (versionBefore(version, RTK_FIND_EXEC_FIXED) && !excludes.includes("find")) {
-    missing.push(`find (rtk ${version} refuses find -exec; fixed in ${RTK_FIND_EXEC_FIXED})`)
+    missing.push({ command: "find", why: `find (rtk ${version} refuses find -exec; fixed in ${RTK_FIND_EXEC_FIXED})` })
   }
   if (missing.length > 0) {
     return {
       name: "rtk",
       level: "WARN",
-      detail: `rtk ${version} behind the plugin's rewrite hook, but [hooks] exclude_commands lacks ${missing.join("; ")}`
+      detail: `rtk ${version} behind the plugin's rewrite hook, but [hooks] exclude_commands lacks ${missing.map(({ why }) => why).join("; ")}`,
+      remedy: `add ${missing.map(({ command }) => command).join(", ")} to [hooks] exclude_commands in ${rtkConfigPath(home)}`
     }
   }
   return {
@@ -226,7 +232,8 @@ function checkHc(probe: Probe): Check {
     return {
       name: "hc",
       level: sessionsEnabled(probe) ? "WARN" : "INFO",
-      detail: "no hc on PATH, so no /sdlc-delegate: install herdr to run Workers"
+      detail: "no hc on PATH, so no /sdlc-delegate",
+      remedy: "install herdr to run Workers"
     }
   }
   return { name: "hc", level: "PASS", detail: `${hc}, so a Lead can start Workers` }
@@ -238,7 +245,8 @@ function checkSafeChain(probe: Probe): Check {
     return {
       name: "safe chain",
       level: "WARN",
-      detail: "absent: the agent shell reaches the registry without Aikido's blocklist. github.com/AikidoSec/safe-chain"
+      detail: "absent: the agent shell reaches the registry without Aikido's blocklist",
+      remedy: "install Safe Chain from github.com/AikidoSec/safe-chain"
     }
   }
   const npm = probe.shell("command -v npm")
@@ -249,7 +257,8 @@ function checkSafeChain(probe: Probe): Check {
     return {
       name: "safe chain",
       level: "WARN",
-      detail: `installed (${binary}) but npm resolves to ${npm}, not through it; the shell function or the --ci shims are not on this shell's PATH`
+      detail: `installed (${binary}) but npm resolves to ${npm}, not through it`,
+      remedy: "put Safe Chain's shell function or its --ci shims on this shell's PATH"
     }
   }
   return { name: "safe chain", level: "PASS", detail: `${binary}, npm goes through it` }
@@ -270,7 +279,8 @@ function checkPnpmReleaseAge(probe: Probe, home: string): Check {
     return {
       name: "pnpm release age",
       level: "WARN",
-      detail: `${state} globally: below the ${PNPM_MINIMUM_RELEASE_AGE}-minute baseline. pnpm config set --global minimumReleaseAge ${PNPM_MINIMUM_RELEASE_AGE}`
+      detail: `${state} globally: below the ${PNPM_MINIMUM_RELEASE_AGE}-minute baseline`,
+      remedy: `pnpm config set --global minimumReleaseAge ${PNPM_MINIMUM_RELEASE_AGE}`
     }
   }
   return { name: "pnpm release age", level: "PASS", detail: `${minutes} minutes globally` }
@@ -284,7 +294,8 @@ function checkCommitSigning(probe: Probe): Check {
   return {
     name: "commit signing",
     level: "WARN",
-    detail: "commit.gpgsign is off, so commits go out unsigned. git config --global commit.gpgsign true"
+    detail: "commit.gpgsign is off, so commits go out unsigned",
+    remedy: "git config --global commit.gpgsign true"
   }
 }
 
@@ -307,7 +318,8 @@ function checkConfig(config: RepositoryConfig | undefined, root: string): Check 
     return {
       name: "config",
       level: "FAIL",
-      detail: `${invalidLayerEffect(config.config)}: ${config.problems.join("; ")}`
+      detail: `${invalidLayerEffect(config.config)}: ${config.problems.join("; ")}`,
+      remedy: "fix each problem the line names in the config layer it names"
     }
   }
   // A worktree that lacks a layer reads the main checkout's; say so, since the file is not here.
@@ -339,18 +351,75 @@ export function diagnose(inputs: Inputs): Check[] {
   ]
 }
 
+/** The dev's one step: the remedy of the first FAIL, none without a FAIL. */
+export function nextSteps(checks: Check[]): NextStep[] {
+  const failed = checks.find((check) => check.level === "FAIL")
+  return failed?.remedy === undefined ? [] : [{ by: "dev", run: failed.remedy }]
+}
+
 export function render(checks: Check[]): string {
-  return checks.map((check) => `${check.level.padEnd(5)} ${check.name.padEnd(17)} ${check.detail}`).join("\n")
+  return checks
+    .map((check) => {
+      const remedy = check.remedy === undefined ? "" : ` — ${check.remedy}`
+      return `${check.level.padEnd(5)} ${check.name.padEnd(17)} ${check.detail}${remedy}`
+    })
+    .join("\n")
+}
+
+/** The plain answer: each line, then the steps of `next` on a last line of their own when there are any. */
+function plainAnswer(checks: Check[], next: NextStep[]): string {
+  return next.length === 0 ? render(checks) : `${render(checks)}\nnext${stepsEnding(next)}`
+}
+
+/** The `--json` answer: `lines` as `{ level, check, text, remedy? }`, and `next`. */
+function jsonAnswer(checks: Check[], next: NextStep[]) {
+  const lines = checks.map(({ level, name, detail, remedy }) => ({
+    level,
+    check: name,
+    text: detail,
+    ...(remedy === undefined ? {} : { remedy })
+  }))
+  return { lines, next }
 }
 
 export const summary = "one PASS / WARN / FAIL line per machine check the sdlc plugin relies on"
 
-const USAGE = `Usage: dw-sdlc doctor [--root <dir>] [--home <dir>]
+const USAGE = `Usage: dw-sdlc doctor [--root <dir>] [--home <dir>] [--json]
   or:  pnpm guardrails:doctor [--root <dir>] [--home <dir>], in a checkout of dw-sdlc
 
-One PASS / WARN / FAIL line per machine check the sdlc plugin relies on; read-only. Exit 1 when any
-check fails, 2 when --root names no directory. Claude Code's settings are read from $CLAUDE_CONFIG_DIR, or ~/.claude without it; a
---home reads <home>/.claude.`
+One PASS / WARN / FAIL / INFO line per machine check the sdlc plugin relies on; read-only, it installs
+nothing. FAIL is a guard that does not guard, WARN a layer missing, loose or out of step, INFO a check that
+does not apply here. A WARN or a FAIL carries its remedy, shown after the line's text.
+
+The answer is the lines and next, the dev's one step: the remedy of the first FAIL, empty without a FAIL.
+The plain answer ends with that step. With --json it is one document:
+  { lines: [{ level, check, text, remedy? }], next: [{ by: "dev", run }] }
+  level  PASS, WARN, FAIL or INFO
+  check  the line's name, one of the lines below
+  text   what the check found
+  remedy the step that clears a WARN or a FAIL, or applies an INFO; a command where one does
+
+The lines:
+  jq                the jq every guard needs; FAIL without it
+  plugin            sdlc@dw-sdlc installed and enabled; FAIL when absent, disabled, or claude does not answer
+  package           the dw-sdlc the plugin links against the one the repository's package.json pins; WARN
+                    "drift:" when they differ, so the plugin's hooks and skills run other code than the Gate,
+                    with the update or the pin that brings them in step; INFO with no pin
+  bin               the dw-sdlc a bare command runs against the plugin's bin/dw-sdlc; WARN when another one
+                    comes first on PATH, such as a global install, so a skill runs other code than the plugin
+                    ships; remove it, or update it to the plugin's version
+  sessions          the optional sdlc-sessions plugin; INFO when not installed, WARN when disabled; never FAIL
+  hc                herdr's hc, which a Lead starts its Workers through, on the agent's PATH; WARN when absent
+                    with sdlc-sessions enabled, INFO without it; never FAIL
+  rtk               rtk not wired by hand beside the plugin's hook, and its misbehaving filters excluded
+  safe chain        Aikido's Safe Chain with npm behind it
+  pnpm release age  pnpm's global minimumReleaseAge, 10080 minutes or more
+  commit signing    commit.gpgsign true in the global git config
+  config            the resolved config of the repository holding --root; FAIL on an invalid layer
+
+Exit 0 without a FAIL, 1 with one, 2 when --root names no directory. Under --json exit 2 prints
+{ error, remedy, performed } on stdout. Claude Code's settings are read from $CLAUDE_CONFIG_DIR, or ~/.claude
+without it; a --home reads <home>/.claude.`
 
 function repositoryConfig(root: string): RepositoryConfig {
   const resolution = resolveConfig(root)
@@ -367,7 +436,12 @@ export function run(argv: string[]): number {
   const { values } = readArgs(
     {
       args: argv,
-      options: { help: { type: "boolean", short: "h" }, root: { type: "string" }, home: { type: "string" } }
+      options: {
+        help: { type: "boolean", short: "h" },
+        json: { type: "boolean" },
+        root: { type: "string" },
+        home: { type: "string" }
+      }
     },
     USAGE
   )
@@ -384,6 +458,7 @@ export function run(argv: string[]): number {
     probe: realProbe,
     config: root === undefined ? undefined : repositoryConfig(root)
   })
-  console.log(render(checks))
+  const next = nextSteps(checks)
+  console.log(values.json === true ? JSON.stringify(jsonAnswer(checks, next), null, 2) : plainAnswer(checks, next))
   return checks.some((check) => check.level === "FAIL") ? 1 : 0
 }
