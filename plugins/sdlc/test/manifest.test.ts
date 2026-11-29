@@ -304,10 +304,10 @@ describe("the sdlc plugin", () => {
     assert.match(adr, /\*\*Model-invocable\.\*\*/)
   })
 
-  it("runs the sweep through the plugin's link, never a dw-sdlc from PATH, and never a kept item's command", () => {
+  it("runs the sweep as the bare dw-sdlc, and never a kept item's command", () => {
     const text = readFileSync(join(PLUGIN_ROOT, "skills", WORD_STARTED_SKILL, "SKILL.md"), "utf8")
-    assert.match(text, /node "\$\{CLAUDE_PLUGIN_ROOT\}\/dw-sdlc\/src\/cli\.ts" sweep --json/)
-    assert.doesNotMatch(text, /^\s*(?:dw-sdlc|pnpm)\b/m)
+    assert.match(text, /^dw-sdlc sweep --json$/m)
+    assert.doesNotMatch(text, /cli\.ts|from PATH|bare `dw-sdlc` command/)
     assert.match(text, /Never run a kept item's command/)
   })
 

@@ -11,8 +11,7 @@ effort: low
 A helper, never a required step: it names this session in herdr, the terminal manager, or lists the live
 sessions. A Lead is a session that coordinates Workers; a Worker is one that carries a ticket itself.
 
-Every subcommand acts on this session alone, the terminal `$HC_TERMINAL_ID`. Run the bin as
-`node "${CLAUDE_PLUGIN_ROOT}/dw-sdlc/src/cli.ts"`. Outside herdr (`printenv HC_TERMINAL_ID` prints nothing)
+Every subcommand acts on this session alone, the terminal `$HC_TERMINAL_ID`. Outside herdr (`printenv HC_TERMINAL_ID` prints nothing)
 refuse in one line, as `/sdlc-delegate` does, and stop.
 
 ## No arguments
@@ -36,7 +35,7 @@ Examples: `/sdlc-session lead release-notes`, `/sdlc-session worker 12-fix-links
 2. Run:
 
    ```bash
-   node "${CLAUDE_PLUGIN_ROOT}/dw-sdlc/src/cli.ts" session name <name> --role lead
+   dw-sdlc session name <name> --role lead
    ```
 
 3. Answer in one line with the name and where it came from, such as `named lead-489-session-helper, from
@@ -61,7 +60,7 @@ when it already starts with `worker-`; without one, `worker-<issue>-<slug>` from
 Lead form above finds a topic. Run:
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/dw-sdlc/src/cli.ts" session name <name> --role worker
+dw-sdlc session name <name> --role worker
 ```
 
 Answer in one line with the name and where it came from. This session keeps coding; no Lead lists it in
@@ -70,7 +69,7 @@ Answer in one line with the name and where it came from. This session keeps codi
 ## `ls`
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/dw-sdlc/src/cli.ts" session ls
+dw-sdlc session ls
 ```
 
 Show the table as it is printed: role, name, address, status and folder of every live session, not only the

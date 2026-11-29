@@ -15,7 +15,7 @@ fixed-shape first message a Worker starts from. The dev talks to the Lead while 
 From the repository, run each:
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/dw-sdlc/src/cli.ts" worker ls --json
+dw-sdlc worker ls --json
 git rev-parse --path-format=absolute --git-dir --git-common-dir
 printenv HC_TERMINAL_ID
 hc get "$HC_TERMINAL_ID" --json
@@ -75,11 +75,10 @@ start them: invoking this skill is the dev's go, so the plan asks nothing.
 
 Read `${CLAUDE_PLUGIN_ROOT}/templates/brief.md` and follow it. Route each Worker by its own ticket's kind,
 so two tickets of one delegation may run on different models and efforts. The config comes from
-`node "${CLAUDE_PLUGIN_ROOT}/dw-sdlc/src/cli.ts" config`. Write a Brief for every ticket marked `now` or
+`dw-sdlc config`. Write a Brief for every ticket marked `now` or
 queued, and none for a skipped one. Every Brief this skill writes:
 
-- takes the template's Lead form, naming `HC_TERMINAL_ID` in its Questions and Report lines, and runs
-  `dw-sdlc` there as `node "${CLAUDE_PLUGIN_ROOT}/dw-sdlc/src/cli.ts"`;
+- takes the template's Lead form, naming `HC_TERMINAL_ID` in its Questions and Report lines;
 - in a split, names in Must not the paths the other pieces own;
 - for read-only work, says in Must not that it writes no file, and drops the Ship line.
 
@@ -89,7 +88,7 @@ the repository, such as `$TMPDIR/<name>.md`.
 ## Start the Workers
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/dw-sdlc/src/cli.ts" worker start --brief <file> --name <name> --model <model> --effort <effort> --max-workers <n> --json
+dw-sdlc worker start --brief <file> --name <name> --model <model> --effort <effort> --max-workers <n> --json
 ```
 
 - Exit 0: started, and the Worker took its Brief.
@@ -118,7 +117,7 @@ Recap. herdr also tells you when a Worker blocks, errors or exits, and the dev m
 first:
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/dw-sdlc/src/cli.ts" worker ls --json
+dw-sdlc worker ls --json
 ```
 
 - `blocked`: the Worker needs the dev, on a permission or a dialog. Read it with `hc read <address> --lines 40`
@@ -170,7 +169,7 @@ The dev's own words come with these: answer them in plain text, then end your tu
 
 When every Worker has reported its end and the queue is empty, or the dev asks, give one Recap for all of
 them. Use the shape of `${CLAUDE_PLUGIN_ROOT}/skills/sdlc-recap/SKILL.md`, its facts from
-`node "${CLAUDE_PLUGIN_ROOT}/dw-sdlc/src/cli.ts" recap --json`,
+`dw-sdlc recap --json`,
 which counts the live Workers. What happened has a row a Worker with its pull request; check every
 "merged" or "green" live with `gh`. Waiting on names each Worker still live and what it waits on, and each
 ticket still queued and what it waits behind.
@@ -187,7 +186,7 @@ Waiting on.
 ## Naming the Lead
 
 Only when the dev asks, name this session `lead-<topic>`, with
-`node "${CLAUDE_PLUGIN_ROOT}/dw-sdlc/src/cli.ts" session name lead-<topic> --role lead`, which labels this
+`dw-sdlc session name lead-<topic> --role lead`, which labels this
 terminal and renames its tab. A session that already holds a name, the `name` of the `hc get` above when it is set, keeps it unless the dev
 asks for another.
 Workers are named `worker-<issue>-<slug>`.

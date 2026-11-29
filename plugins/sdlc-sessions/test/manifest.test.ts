@@ -104,9 +104,9 @@ describe("the sdlc-sessions plugin", () => {
 
   it("has sdlc-session name only this session through the bin, hold the Lead mode soft and answer orchestrator with Lead", () => {
     const text = skillText("sdlc-session")
-    assert.ok(text.includes('dw-sdlc/src/cli.ts" session name <name> --role lead'), "lead names by the bin")
-    assert.ok(text.includes('dw-sdlc/src/cli.ts" session name <name> --role worker'), "worker names by the bin")
-    assert.ok(text.includes('dw-sdlc/src/cli.ts" session ls'), "ls lists by the bin")
+    assert.ok(text.includes("dw-sdlc session name <name> --role lead"), "lead names by the bin")
+    assert.ok(text.includes("dw-sdlc session name <name> --role worker"), "worker names by the bin")
+    assert.ok(text.includes("dw-sdlc session ls"), "ls lists by the bin")
     assert.match(text, /`\/sdlc-session` alone prints this table and nothing else/)
     assert.match(text, /It writes no code and commits nothing/)
     assert.match(text, /offers `\/sdlc-delegate` in one line/)
@@ -119,7 +119,7 @@ describe("the sdlc-sessions plugin", () => {
   it("has sdlc-delegate name the Lead by the bin, not by raw herdr-app and hc lines", () => {
     const text = skillText("sdlc-delegate")
     const naming = text.slice(text.indexOf("## Naming the Lead"))
-    assert.ok(naming.includes('dw-sdlc/src/cli.ts" session name lead-<topic> --role lead'))
+    assert.ok(naming.includes("dw-sdlc session name lead-<topic> --role lead"))
     assert.doesNotMatch(naming, /herdr-app|hc label/)
     assert.match(naming, /Only when the dev asks/)
     assert.match(naming, /already holds a name, the `name` of the `hc get` above when it is set, keeps it/)
@@ -155,8 +155,8 @@ describe("the sdlc-sessions plugin", () => {
 
   it("has sdlc-delegate refuse in a Worker, list its Workers, start each by the command within its limit and wait only a bounded time", () => {
     const text = skillText("sdlc-delegate")
-    assert.ok(text.includes('dw-sdlc/src/cli.ts" worker ls --json'), "it lists the Workers")
-    assert.ok(text.includes('dw-sdlc/src/cli.ts" worker start --brief'), "it starts each Worker by the command")
+    assert.ok(text.includes("dw-sdlc worker ls --json"), "it lists the Workers")
+    assert.ok(text.includes("dw-sdlc worker start --brief"), "it starts each Worker by the command")
     assert.match(text, /--timeout 180/, "its one wait is bounded")
     assert.ok(text.includes('hc get "$HC_TERMINAL_ID" --json'), "it reads its own labels to refuse in a Worker")
     assert.match(text, /--max-workers <n>/, "it counts in flight, not live terminals")
@@ -171,7 +171,7 @@ describe("the sdlc-sessions plugin", () => {
 
   it("has sdlc-recap offer a Sweep from its dry run in the main checkout, and in a linked worktree none", () => {
     const text = skillText("sdlc-recap")
-    assert.ok(text.includes('dw-sdlc/src/cli.ts" sweep --dry-run --json'), "it reads the dry-run Sweep")
+    assert.ok(text.includes("dw-sdlc sweep --dry-run --json"), "it reads the dry-run Sweep")
     assert.match(text, /`worktree\.linked` is false/, "it reads the dry run in the main checkout only")
     assert.match(text, /In a linked worktree, list none/)
     assert.match(text, /`\/sdlc-sweep`/, "the follow-up names the skill the dev's go runs")
@@ -187,9 +187,7 @@ describe("the sdlc-sessions plugin", () => {
     assert.match(text, /"go, but #<m>" starts another/)
     assert.match(text, /Never start it\s+without the dev's go/)
     assert.ok(
-      text.includes(
-        'dw-sdlc/src/cli.ts" lead start --name lead-<n>-<slug> --prompt "/sdlc-delegate #<n> #<m> ..." --json'
-      ),
+      text.includes('dw-sdlc lead start --name lead-<n>-<slug> --prompt "/sdlc-delegate #<n> #<m> ..." --json'),
       "go runs lead start"
     )
     assert.doesNotMatch(text, /lead start[^\n]*--dangerously-skip-permissions/)

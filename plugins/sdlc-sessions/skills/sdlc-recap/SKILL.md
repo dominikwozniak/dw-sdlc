@@ -13,7 +13,7 @@ so it stays short, fixed in shape and true.
 From the repository, run:
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/dw-sdlc/src/cli.ts" recap --json
+dw-sdlc recap --json
 ```
 
 Exit 0 means the session can be closed, 1 that it cannot. Both print a document. Exit 2 means it cannot
@@ -83,7 +83,7 @@ removes landed branches, clean worktrees, stale locks and finished Workers' term
 below. In a linked worktree, list none: the Sweep refuses there, so a Worker never offers it.
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/dw-sdlc/src/cli.ts" sweep --dry-run --json
+dw-sdlc sweep --dry-run --json
 ```
 
 Exit 0 and exit 1 both print a document, and its `removed` is what a Sweep would remove. It fetches
@@ -132,7 +132,7 @@ without the dev's go, and "go, but #<m>" puts #<m> in the next session's place, 
 from the repository, `#<m> ...` the follow-ups' issues:
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/dw-sdlc/src/cli.ts" lead start --name lead-<n>-<slug> --prompt "/sdlc-delegate #<n> #<m> ..." --json
+dw-sdlc lead start --name lead-<n>-<slug> --prompt "/sdlc-delegate #<n> #<m> ..." --json
 ```
 
 The Lead routes each Worker by the template. A model or an effort the dev names for one follow-up, as "go,
@@ -143,7 +143,7 @@ session started from either has one shape. Each is filed with the Brief as its b
 says for an issue, and a `worker` goes on to the new Lead. The `issue` of work that needs a grilling and may
 land as several pull requests is the one exception: its body holds its open questions and no Brief. Where this session cannot start a Lead, a
 `worker` goes back to the dev as the template's start line, unfiled. The config the template asks for
-comes from `node "${CLAUDE_PLUGIN_ROOT}/dw-sdlc/src/cli.ts" config`.
+comes from `dw-sdlc config`.
 
 Under `footprint` `local` in that config, "go" files no issue: each `issue` and `worker` follow-up is a Brief
 file, written as the template's section Footprint local says. The answer to "go" gives the path of each
