@@ -11,3 +11,6 @@ ideas/*
 references/*
 !references/AGENTS.md
 !references/CLAUDE.md
+
+# The report `claude plugin eval` writes; a run is never committed.
+plugins/sdlc/evals/results/

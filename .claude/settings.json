@@ -1,6 +1,6 @@
 {
   "permissions": {
-    "deny": ["Edit(/references/**)", "Write(/references/**)"]
+    "deny": ["Edit(/references/**)"]
   },
   "claudeMdExcludes": [
     "**/references/*/CLAUDE.md",
