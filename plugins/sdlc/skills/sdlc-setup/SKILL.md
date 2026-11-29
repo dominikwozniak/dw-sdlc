@@ -66,12 +66,13 @@ answer, not a failure: `next` holds what follows. Show the lines of each run.
 
 - **A new dependency.** The `do` step asks the dev, in one message, before anything is written. A yes
   adds `dw-sdlc` to `package.json` and the `gate` key to `.ai/agentic.config.json`, both committed; the
-  dry run does not show the key yet. The key turns on `agents-map`, `markdown-refs`, `temporal-language`
-  and `comment-budget`; every other Check stays `false` until the repository adds what it reads. On no,
-  stop and run nothing more.
+  dry run does not show the key yet. The key turns on the four Checks that judge the tree as it is; every
+  other Check stays `false` until the repository adds what it reads. On no, stop and run nothing more.
 - **Any other refusal** ends the run, since `next` is empty: show the line and stop.
 - **A `by hand` line** names an edit the setup leaves to the dev, such as an `enabledPlugins` entry.
   Show it; never edit `enabledPlugins` yourself.
+- **Worktrees.** One run per repository covers its worktrees, wherever they sit, so `.worktreeinclude`
+  needs no entry for the local config.
 - **The install.** One the release-age gate refuses is shown and ends the run; an exclusion for it is the
   owner's call.
 - **The doctor** installs nothing. Run a fix a line names only when the dev asks.
