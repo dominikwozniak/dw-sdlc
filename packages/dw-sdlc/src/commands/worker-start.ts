@@ -30,8 +30,9 @@ Worker carries which ticket.
 
 The model and the effort come from the last line of the Brief that reads Model and effort: \`<model>\`,
 \`<effort>\`: <reason>. --model and --effort override it, each its own value. A Brief with no such line takes
-worker.model and worker.effort of the config. A line whose values are no model or no effort is exit 2: a
-Worker must not run on what its Brief does not say.
+worker.model and worker.effort of the config. A line whose model is no model name (empty, a flag, or a
+<placeholder>) or whose effort is no effort is exit 2, unless a flag overrides that value: a Worker must not
+run on what its Brief does not say.
 
 It reads the terminal back for up to --wait seconds (default 30), until the Worker shows work: its status
 turns working, blocked or done. It fails when herdr reports the first message as unsent, the terminal has
@@ -82,7 +83,9 @@ type Cli = {
 
 /** Why `model` is no model name, else undefined. */
 function badModel(model: string): string | undefined {
-  return model.trim() === "" || model.startsWith("-") ? `takes a model name, not ${JSON.stringify(model)}` : undefined
+  return model.trim() === "" || model.startsWith("-") || /[<>]/.test(model)
+    ? `takes a model name, not ${JSON.stringify(model)}`
+    : undefined
 }
 
 /** Why `effort` is no effort, else undefined. */
@@ -157,21 +160,27 @@ function readBrief(file: string): string {
 }
 
 /**
- * The model and effort of the Brief's `Model and effort:` line, none for a Brief without the line. A line
- * whose values are no model or no effort stops the start.
+ * The model and effort of the Brief's `Model and effort:` line, none for a Brief without the line. A value
+ * that is no model or no effort stops the start, unless its flag overrides it.
  */
-function modelOf(brief: string, file: string): { model: string; effort: string } | undefined {
+function modelOf(
+  brief: string,
+  file: string,
+  flags: { model: string | undefined; effort: string | undefined }
+): { model?: string; effort?: string } {
   const line = [...brief.matchAll(MODEL_LINE)].at(-1)
   if (line === undefined) {
-    return undefined
+    return {}
   }
   const [, model = "", effort = ""] = line
-  const modelProblem = badModel(model)
-  const problem = modelProblem === undefined ? badEffort(effort) : modelProblem
-  if (problem !== undefined) {
-    const which = modelProblem === undefined ? "effort" : "model"
+  const problems = [
+    flags.model === undefined ? { which: "model", problem: badModel(model) } : undefined,
+    flags.effort === undefined ? { which: "effort", problem: badEffort(effort) } : undefined
+  ]
+  const bad = problems.find((found) => found?.problem !== undefined)
+  if (bad !== undefined) {
     throw new CannotRun(
-      `the Model and effort line of the Brief ${file} is bad: ${which} ${problem}`,
+      `the Model and effort line of the Brief ${file} is bad: ${bad.which} ${bad.problem}`,
       "fix the line in the Brief, or name the model and the effort with --model and --effort"
     )
   }
@@ -207,9 +216,9 @@ async function start(cli: Cli): Promise<number> {
   if (command.length === 0) {
     throw new CannotRun("worker.command holds no command", "set it in .ai/agentic.config.local.json, or remove the key")
   }
-  const fromBrief = modelOf(brief, cli.brief)
-  const model = cli.model ?? fromBrief?.model ?? worker.model
-  const effort = cli.effort ?? fromBrief?.effort ?? worker.effort
+  const fromBrief = modelOf(brief, cli.brief, cli)
+  const model = cli.model ?? fromBrief.model ?? worker.model
+  const effort = cli.effort ?? fromBrief.effort ?? worker.effort
 
   // Terminals still live are no more than the Workers in flight, so the limit under them needs no read.
   const live = workersOf(leadId, false).filter(isLive)

@@ -316,7 +316,8 @@ describe("dw-sdlc worker start", () => {
     const bad: [string, RegExp][] = [
       ["Model and effort: `sonnet`, `turbo`: fast.", /effort takes one of low, medium, high, xhigh, max/],
       ["Model and effort: `--help`, `high`: fast.", /model takes a model name/],
-      ["Model and effort: ``, `high`: fast.", /model takes a model name/]
+      ["Model and effort: ``, `high`: fast.", /model takes a model name/],
+      ["Model and effort: `<model>`, `high`: fast.", /model takes a model name/]
     ]
     for (const [line, message] of bad) {
       const run = start([], scenario(), {}, {}, `${BRIEF}${line}\n`)
@@ -326,6 +327,14 @@ describe("dw-sdlc worker start", () => {
       assert.match(run.stderr, /--model and --effort/)
       assert.deepEqual(run.hc, [GOT], line)
     }
+    // A value a flag overrides is not read, so a bad one in the Brief stops nothing.
+    const broken = withLine("Model and effort: `<model>`, `turbo`: fast.")
+    const flagged = start(["--model", "haiku", "--effort", "low"], scenario(), {}, {}, broken)
+    assert.equal(flagged.status, 0, flagged.stderr)
+    assert.deepEqual(flagged.hc[2], runCall(flagged.root, { model: "haiku", effort: "low", brief: broken }))
+    const half = start(["--model", "haiku"], scenario(), {}, {}, broken)
+    assert.equal(half.status, 2)
+    assert.match(half.stderr, /bad: effort takes one of/)
     // A sentence that is no line of the template leaves the model and effort to the config.
     const prose = start([], scenario(), {}, {}, `${BRIEF}Model and effort follow the table.\n`)
     assert.equal(prose.status, 0, prose.stderr)
