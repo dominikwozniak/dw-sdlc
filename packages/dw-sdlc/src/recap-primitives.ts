@@ -29,5 +29,8 @@ export function rollup(root: string, branch: string, defaultOf: () => string): R
   if ("problems" in answer) {
     return { primitives: [], unread: answer.problems.join("; ") }
   }
+  if ("none" in answer) {
+    return { primitives: [] }
+  }
   return { primitives: answer.primitives.map(({ id, class: kind }) => ({ id, class: kind })) }
 }

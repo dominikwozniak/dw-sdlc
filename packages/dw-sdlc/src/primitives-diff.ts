@@ -22,13 +22,15 @@ export type Change = {
 
 export type PrimitivesDiff = { base: string; primitives: Change[]; outside: number }
 
+/** A repository with no catalogue at HEAD has no Primitives to diff: no block, no failure. */
+export type NoCatalogue = { none: true }
+
 /** Why a diff cannot be answered: each problem with its remedy. */
 export type Refusal = { problems: string[] }
 
 const CLASSES: PrimitiveClass[] = ["removes", "adds", "extends"]
 
 const REMEDIES = {
-  missing: "create it, or point gate.checks.primitives.file at the catalogue",
   invalid: "fix the catalogue; dw-sdlc gate names each problem under the primitives Check",
   base: "fetch it, or name a ref that exists",
   git: "check the repository with git status"
@@ -81,11 +83,11 @@ function describe(primitive: Primitive, kind: PrimitiveClass, files: number, cha
  * the checkout; the catalogue is read at `HEAD` and at the merge-base, from the commits and not the tree.
  * A file's owners are the nearest entries of the catalogue it is read against, as `--paths` answers.
  */
-export function primitivesDiff(root: string, base: string): PrimitivesDiff | Refusal {
+export function primitivesDiff(root: string, base: string): PrimitivesDiff | NoCatalogue | Refusal {
   const file = catalogueFile(resolveConfig(root).config.gate.checks)
   const head = readAt(root, "HEAD", file)
   if (head.state === "missing") {
-    return refuse(`${file}: the catalogue does not exist at HEAD`, REMEDIES.missing)
+    return { none: true }
   }
   if (head.state === "invalid") {
     return { problems: head.problems.map((problem) => `${file}: ${problem} — ${REMEDIES.invalid}`) }
