@@ -12,7 +12,10 @@ describe("the worker commands' usage", () => {
     assert.match(run.stdout, /^ {2}worker start {2,}start a Worker on a Brief in a herdr terminal$/m)
     assert.match(run.stdout, /^ {2}worker ls {2,}list the Workers this Lead started and their states$/m)
     assert.match(run.stdout, /^ {2}worker report {2,}deliver a Recap to the Lead, retrying while it is blocked$/m)
-    assert.match(run.stdout, /^ {2}worker resume {2,}clear this Worker's done or park verdict as a message resumes it$/m)
+    assert.match(
+      run.stdout,
+      /^ {2}worker resume {2,}clear this Worker's done or park verdict as a message resumes it$/m
+    )
   })
 
   it("prints each command's options outside herdr", () => {
