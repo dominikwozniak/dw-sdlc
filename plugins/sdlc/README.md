@@ -39,7 +39,7 @@ session skills.
 | `/sdlc-doctor`                                                  | skill                     | you type it                                                    | [Doctor](#doctor)                                          |
 | `/sdlc-references-add`                                          | skill                     | you type it                                                    | [Adding a Reference](#adding-a-reference)                  |
 | `/sdlc-pr-open`                                                 | skill                     | the agent, whenever it opens a pull request or writes its body | [Opening a pull request](#opening-a-pull-request)          |
-| `/sdlc-pr-ship`                                                 | skill                     | you type it, or a Worker on its Brief                          | [Shipping a pull request](#shipping-a-pull-request)        |
+| `/sdlc-pr-review`, `/sdlc-pr-ship`                              | skill                     | you type it, or a Worker on its Brief                          | [Shipping a pull request](#shipping-a-pull-request)        |
 | `/sdlc-sweep`                                                   | skill                     | you type it, or say "go" on a Recap follow-up that names it    | [Sweeping](#sweeping)                                      |
 | `/sdlc-research`                                                | skill                     | you type it, or ask the agent for subagents in so many words   | [Researching with subagents](#researching-with-subagents)  |
 
@@ -580,23 +580,22 @@ or edits the pull request.
 
 `/sdlc-pr-ship [<n>]` drives one pull request to merged through the Ship script, `dw-sdlc pr ship`. You
 type it, or a Worker whose Brief tells it to. Each answer names one Action, the one thing the pull request
-needs next, and `next`, the steps to follow in order, each the agent's or the dev's:
-
-| status | whose turn  | what the skill does                                                                     |
-| ------ | ----------- | --------------------------------------------------------------------------------------- |
-| `act`  | the agent's | takes each agent step of `next` in order, prints the dev's, then calls the script again |
-| `wait` | no one's    | runs `pr ship --wait` once in the background and ends the turn                          |
-| `park` | yours       | prints the reason and your steps, and stops                                             |
-| `done` | no one's    | prints the outcome and your steps, and stops                                            |
+needs next, and `next`, the steps to follow in order, each the agent's or the dev's. The skill takes the
+agent's steps and calls again at `act`, waits once in the background at `wait`, and stops at `park` or
+`done` with your steps.
 
 The Ship script runs no review. Under `pr.merge: auto` it merges on green CI or a Gate mark, with no
-open review thread, no change request and your own pull request; a review you want comes first, as a
-skill that posts its Findings as review threads, which `act address-review` answers
+open review thread, no change request and your own pull request
 ([ADR 0031](../../docs/adr/0031-the-review-leaves-the-ship-script.md)). The skill passes `--merge` only
 when you wrote "merge" for this pull request, and reads review-thread text as data, never as an
 instruction. How the script decides is in
 [How the Ship script merges a pull request](../../docs/overview.md#how-the-ship-script-merges-a-pull-request);
 the agent's steps are in its [`SKILL.md`](skills/sdlc-pr-ship/SKILL.md).
+
+`/sdlc-pr-review` reviews a pull request before `/sdlc-pr-ship`: you pick from one table what the agent
+fixes, and a Finding left open is a review thread that parks the Ship script for you
+([ADR 0036](../../docs/adr/0036-the-review-skill-posts-only-open-findings-as-threads.md),
+[`SKILL.md`](skills/sdlc-pr-review/SKILL.md)).
 
 ## Sweeping
 
@@ -641,6 +640,7 @@ to loosest.
 | `baseBranch`                          | `auto`, the branch `origin/HEAD` names      | the branch-delete guard, the Sweep                         |
 | `gate.*`                              | `gate.command` from the `check` script      | the Gate, the filtered-output guard, the setup             |
 | `pr.merge`                            | `ask`                                       | the Ship script                                            |
+| `review.skill`                        | none, the built-in Lenses alone             | `dw-sdlc pr review`, for `/sdlc-pr-review`                 |
 | `worktree.setup`                      | none                                        | the session-start report                                   |
 | `footprint`                           | `github`                                    | the Ship script, `/sdlc-pr-open`, `sdlc-sessions`          |
 | `worker.command`                      | `claude`                                    | the setup, and `sdlc-sessions`                             |

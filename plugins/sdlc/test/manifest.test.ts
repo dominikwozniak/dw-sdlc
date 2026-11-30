@@ -40,6 +40,7 @@ const GIT_HOOKS = ["commit-msg.sh"]
 const SKILLS = [
   "sdlc-doctor",
   "sdlc-pr-open",
+  "sdlc-pr-review",
   "sdlc-pr-ship",
   "sdlc-references-add",
   "sdlc-research",
@@ -50,6 +51,8 @@ const SKILLS = [
 const DOCTOR_SKILL = "sdlc-doctor"
 /** The skill a Worker starts itself, its description holding the model to a Brief's instruction. */
 const WORKER_STARTED_SKILL = "sdlc-pr-ship"
+/** The review a Brief may name beside it, its description holding the model to /sdlc-pr-review and a Brief. */
+const REVIEW_SKILL = "sdlc-pr-review"
 /** The skill the model starts on the dev's word alone, "go" on a Recap follow-up, its description holding it there. */
 const WORD_STARTED_SKILL = "sdlc-sweep"
 /** The skill the model starts itself, whenever it opens a pull request or writes the body of one. */
@@ -57,8 +60,8 @@ const SELF_STARTED_SKILL = "sdlc-pr-open"
 /** The skill the model starts when the dev asks for subagents in so many words, its description holding it there. */
 const ASK_STARTED_SKILL = "sdlc-research"
 /** The skills whose `Next:` is the first dev step of their command's last answer, not a closed list. */
-const FOLLOWS_NEXT = ["sdlc-pr-ship", "sdlc-references-add", "sdlc-pr-open", "sdlc-setup"]
-const MODEL_REACHABLE = [WORKER_STARTED_SKILL, WORD_STARTED_SKILL, SELF_STARTED_SKILL, ASK_STARTED_SKILL]
+const FOLLOWS_NEXT = ["sdlc-pr-ship", "sdlc-references-add", "sdlc-pr-open", "sdlc-setup", "sdlc-pr-review"]
+const MODEL_REACHABLE = [WORKER_STARTED_SKILL, REVIEW_SKILL, WORD_STARTED_SKILL, SELF_STARTED_SKILL, ASK_STARTED_SKILL]
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -161,7 +164,7 @@ describe("the sdlc plugin", () => {
     assert.match(text, /^- It carries no "Generated with" footer\.$/m)
   })
 
-  it("leaves each skill for the user to invoke, never the model, but the four the model, a Brief, the dev's go or the dev's ask for subagents starts", () => {
+  it("leaves each skill for the user to invoke, never the model, but the five the model, a Brief, the dev's go or the dev's ask for subagents starts", () => {
     for (const name of SKILLS.filter((skill) => !MODEL_REACHABLE.includes(skill))) {
       assert.match(skillFrontmatter(name), /^disable-model-invocation: true$/m, `${name} is user-invoked`)
     }
@@ -179,6 +182,43 @@ describe("the sdlc plugin", () => {
       'Drive one pull request to merged with the Ship script, doing the agent\'s part until a wait, a park or done. Invoke it only when the dev types /sdlc-pr-ship, or when a Brief tells this session, as a Worker, to carry its pull request through it. A request in the dev\'s words, such as "merge it", "push this" or "open a PR", is never this skill.'
     )
     assert.doesNotMatch(description, /: /, "a colon and a space end a plain YAML value")
+  })
+
+  it("lets a Brief reach sdlc-pr-review, its description limiting the model to /sdlc-pr-review and a Brief", () => {
+    const frontmatter = skillFrontmatter(REVIEW_SKILL)
+    assert.doesNotMatch(frontmatter, /^disable-model-invocation:/m, "a Worker starts it through the Skill tool")
+    assert.match(frontmatter, /^argument-hint: "\[<n>\] \[light\|standard\|deep\] \[<reviewer>\]"$/m)
+    const description = /^description: (.+)$/m.exec(frontmatter)?.[1] ?? ""
+    assert.equal(
+      description,
+      'Review a pull request\'s changes with fresh subagents, report one table with a recommendation on every row, fix what the dev picks and post the review to the pull request, where a Finding left open holds the merge. Invoke it only when the dev types /sdlc-pr-review, or when a Brief tells this session, as a Worker, to review its pull request with it. A request in the dev\'s words, such as "review this" or "zrób review", is never this skill, and a branch with no pull request is /code-review.'
+    )
+    assert.doesNotMatch(description, /: /, "a colon and a space end a plain YAML value")
+  })
+
+  it("has sdlc-pr-review ask the dev before any edit, leave decisions open under a Brief and post only open Findings as threads", () => {
+    const text = readFileSync(join(PLUGIN_ROOT, "skills", REVIEW_SKILL, "SKILL.md"), "utf8")
+    assert.match(text, /model\s+`opus`/)
+    assert.match(text, /\*\*Fresh eyes\*\*/)
+    assert.match(text, /The\s+edits\s+start\s+with\s+the\s+choice/)
+    assert.match(text, /`AskUserQuestion`/)
+    assert.match(text, /take\s+every\s+`fix`\s+row\s+and\s+leave\s+every\s+`decide`\s+row\s+open/)
+    assert.match(text, /one\s+per\s+Finding\s+left\s+open/)
+    assert.match(text, /`pref`\s+is\s+never\s+a\s+Finding/)
+    assert.match(text, /never\s+the\s+head\s+after\s+the\s+fixes/)
+    const lenses = readFileSync(join(PLUGIN_ROOT, "skills", REVIEW_SKILL, "references", "lenses.md"), "utf8")
+    for (const lens of [
+      "## Common block",
+      "## Light",
+      "## Correctness",
+      "## Canon",
+      "## Reviewer",
+      "## Sweep",
+      "## Re-check"
+    ]) {
+      assert.ok(lenses.includes(lens), `lenses.md lacks ${lens}`)
+    }
+    assert.match(lenses, /pass\s+no\s+flag\s+that\s+posts/)
   })
 
   it("has sdlc-pr-ship run no Review: no act review, no pr reviewed, no depth flag, no reviewer subagent", () => {

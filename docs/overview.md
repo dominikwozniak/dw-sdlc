@@ -15,6 +15,7 @@ is built and released is under [`contributing/`](contributing/development.md).
 | the Gate, `pnpm check`                           | before a change lands, locally and in CI      | you, a Brief's Proof, CI                | [How the Gate runs](#how-the-gate-runs)                                  |
 | `/sdlc-setup`, `/sdlc-doctor`                    | once per repository and machine, then at will | you                                     | [Adopting it](#adopting-it-in-your-repository)                           |
 | `/sdlc-pr-open`                                  | when a pull request is wanted                 | the agent, once you or a Brief want one | [plugin README](../plugins/sdlc/README.md#opening-a-pull-request)        |
+| `/sdlc-pr-review`                                | before the Ship script                        | you, or a Brief                         | [plugin README](../plugins/sdlc/README.md#shipping-a-pull-request)       |
 | `/sdlc-pr-ship` and the Ship script              | from an open pull request to merged           | you, or a Brief                         | [How the Ship script merges](#how-the-ship-script-merges-a-pull-request) |
 | `/sdlc-recap`, `/sdlc-kickoff`, `/sdlc-delegate` | at a session's end, or to hand work on        | you, or a Brief; offered, then waits    | [How a Lead runs Workers](#how-a-lead-runs-workers)                      |
 | `/sdlc-sweep`                                    | once work has landed                          | you, or your "go" on a Recap follow-up  | [How a Sweep removes](#how-a-sweep-removes-what-finished-work-leaves)    |
@@ -320,9 +321,9 @@ The script runs its own Actions in the same call, each at most once, then reads 
   base, and an update would spend GitHub Actions minutes on a rule no one set.
 - **It merges on green CI or a Gate mark, and nothing else.** The dev's "merge without CI" (`--without-ci`) lets a Gate mark stand in for CI and merges with `--admin`. Under `pr.merge: auto`, a pull request
   with no open review thread, no change request and the viewer's own authorship merges as CI ends.
-  The script runs no Review and reads no status of one: a review is a skill that runs before it and
-  posts its Findings as review threads, which `act address-review` answers
-  ([ADR 0031](adr/0031-the-review-leaves-the-ship-script.md)).
+  The script runs no Review and reads no status of one: a review is `/sdlc-pr-review`, which runs
+  before it and leaves each open Finding as a review thread, a park for the dev
+  ([ADR 0036](adr/0036-the-review-skill-posts-only-open-findings-as-threads.md)).
 - **It squash merges with `--match-head-commit`**, so a push during the decision never merges blind.
   Who merges follows `pr.merge`: the script under `auto`, the dev under `ask`, the default. `--merge`
   lets the script merge for one call.

@@ -37,8 +37,8 @@ such as `then` or `do`. Its options are read with it, so the command behind stay
 A command segment's shell words with the quotes gone and quoted prose dropped.
 
 **Word walker**:
-The one reader of a shell command the Bash guards share, written in bash: it walks the Scan by its words to
-find each Command position and the Plain words after it, with no shell parser behind it.
+The one reader of a shell command the Bash guards share: it walks the Scan by its words to
+find each Command position and the Plain words after it.
 _Avoid_: parser
 
 ### Config
@@ -48,7 +48,7 @@ One source of a repository's agent rules: inferred, committed or local, each win
 
 **Inferred layer**:
 The values read from the repository itself when no file sets them: the package manager from the lockfile
-and the Gate command from the manifest's `check` script. It never names a commit convention.
+and the Gate command from the manifest's `check` script.
 
 **Strictest set**:
 The guardrails in force while any layer is invalid: every force push, env file, filtered check output
@@ -60,7 +60,7 @@ _Avoid_: commit format, commit style
 
 **Footprint**:
 What dw-sdlc leaves on GitHub: under `github` its Gate mark, issues and branch names; under `local`
-nothing, its state kept under `.git/dw-sdlc/`.
+nothing.
 _Avoid_: stealth mode
 
 ### Git and pull requests
@@ -104,8 +104,17 @@ _Avoid_: approval (a person's verdict on GitHub), code review (the skill that ma
 What a Review reports that holds the merge, citing `file:line`: a concrete harm the pull request's own
 changes cause, a doc or Primitive summary they make false, a miss against the spec, a bug fix without
 its regression test, or a broken rule of the Coding standards. A Review with none is clean. A Finding
-reaches the Ship script as a review thread, which `act address-review` answers.
+left open is a review thread, which holds the merge.
 _Avoid_: nit, smell (a judgement call the agent may decline), issue (a GitHub Issue)
+
+**Lens**:
+One fresh reader in a Review, handed the change and one question.
+
+**Review level**:
+How many Lenses a Review spends: `light`, `standard` or `deep`.
+
+**Re-check**:
+A Review of only the commits since the last Review of the same pull request.
 
 **Coding standards**:
 The judgement-call rules a Review holds a change to, in `CODING_STANDARDS.md`. A mechanical rule is a
@@ -115,8 +124,8 @@ _Avoid_: review checklist, rules
 ### Sessions
 
 **Lead**:
-The session that cuts the dev's work into Briefs, hands each to a Worker and answers the dev for all of them.
-The `/sdlc-session` helper names a session a Lead, which coordinates and writes no code until the dev says otherwise.
+The session that cuts the dev's work into Briefs, hands each to a Worker and answers the dev for all of them;
+it writes no code until the dev says otherwise.
 _Avoid_: orchestrator (the skill understands it and answers with Lead)
 
 **Worker**:
@@ -227,7 +236,7 @@ _Avoid_: vendored repo
 
 **Router**:
 The file an agent reads first under a repository's References: the rules for reading them and a
-table of each one's `dir` and `when` that the setup writes from their list.
+table of each one's `dir` and `when`.
 _Avoid_: manifest, Task Router (the Agent map's table)
 
 **Sync**:

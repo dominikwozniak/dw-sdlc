@@ -39,6 +39,9 @@ export type PrConfig = {
   ciUnavailable: PrCiUnavailable
 }
 
+/** How `/sdlc-pr-review` reviews: the reviewer the repository runs beside the built-in lenses, if any. */
+export type ReviewConfig = { skill?: string }
+
 /** Claude Code's effort levels, lowest first: what `worker.effort` takes. */
 export const WORKER_EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const
 export type WorkerEffort = (typeof WORKER_EFFORTS)[number]
@@ -97,6 +100,7 @@ export type AgenticConfig = {
   commit?: { convention?: CommitConvention; pattern?: string; trailer?: string }
   gate?: GateLayer
   pr?: Partial<PrConfig>
+  review?: ReviewConfig
   worker?: Partial<WorkerConfig>
   worktree?: { setup?: string[] }
   footprint?: Footprint
@@ -111,6 +115,7 @@ export type ResolvedConfig = {
   commit: { convention?: CommitConvention; pattern?: string; trailer?: string }
   gate: Gate
   pr: PrConfig
+  review: ReviewConfig
   worker: WorkerConfig
   worktree: { setup: string[] }
   footprint: Footprint
@@ -312,6 +317,7 @@ export function inferConfig(root: string): ResolvedConfig {
     commit: {},
     gate: inferGate(root),
     pr: { ...DEFAULT_PR },
+    review: {},
     worker: { ...DEFAULT_WORKER },
     worktree: { setup: [] },
     footprint: "github"
@@ -331,6 +337,7 @@ function applyLayer(base: ResolvedConfig, layer: AgenticConfig): ResolvedConfig 
     commit: { ...base.commit, ...layer.commit },
     gate: { ...base.gate, ...layer.gate, checks: { ...base.gate.checks, ...layer.gate?.checks } },
     pr: { ...base.pr, ...layer.pr },
+    review: { ...base.review, ...layer.review },
     worker: { ...base.worker, ...layer.worker },
     worktree: { setup: layer.worktree?.setup ?? base.worktree.setup },
     footprint: layer.footprint ?? base.footprint

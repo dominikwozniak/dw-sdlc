@@ -11,14 +11,14 @@ unclean Reviews and a limit, were most of what `pr ship --help` said and about h
 Each rule answered a loop the Review made, and each loop needed the next rule: a depth to price the
 read, a mark to pin it, a carry to spare a second one, a limit to end it.
 
-So the Review leaves the Ship script entirely. A review is a skill that runs before the Ship script
-(#509), and the script knows nothing of it. Under `pr.merge: auto` the script merges when CI is green
+So the Review leaves the Ship script entirely. A review is a skill that runs before the Ship script,
+`/sdlc-pr-review`, and the script knows nothing of it. Under `pr.merge: auto` the script merges when CI is green
 or a Gate mark stands in, no review thread is open, no change request stands, and the pull request is
 the viewer's own. Nothing else is waited for. A `dw-sdlc/review` status on a head changes nothing.
 
-The review skill keeps one seam to the script: it posts its Findings as review threads, and
-`act address-review` answers them. An open thread holds the merge whoever wrote it, so a review before
-the Ship script holds the merge with no rule of the script's own.
+The review skill keeps one seam to the script: the review threads it posts. An open thread holds the
+merge whoever wrote it, so a review before the Ship script holds the merge with no rule of the script's
+own. ADR 0036 settles which Findings become threads.
 
 A Finding, as the review skill reports it, is one of:
 
