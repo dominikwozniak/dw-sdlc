@@ -325,10 +325,9 @@ The script runs its own Actions in the same call, each at most once, then reads 
 - **It squash merges with `--match-head-commit`**, so a push during the decision never merges blind.
   Who merges follows `pr.merge`: the script under `auto`, the dev under `ask`, the default. `--merge`
   lets the script merge for one call.
-- **It never merges on skipped CI.** A ready head whose every check was skipped counts as having no
-  CI: the script waits for the run that marking it ready starts. A check the draft left skipped is no
-  run either, even beside a passed one: the head waits `unverified` for a run after the ready, at most
-  120 s.
+- **It never merges on skipped CI.** A ready head whose every check was skipped has no CI: the script
+  waits for the run its ready starts. Each workflow the draft skipped waits `unverified` for its own run
+  after the ready, at most 120 s, even beside a passed check. A skip, however late, is never that run.
 - **Under `pr.ciUnavailable: gate`, a Gate mark stands in for a job GitHub never ran.**
 - **It checks the checkout before it hands the agent a fix.** On the pull request's branch behind
   `head`, `git pull --rebase` comes first in `next`; on another branch it parks `wrong-checkout` with

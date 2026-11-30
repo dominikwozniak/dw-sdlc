@@ -36,18 +36,25 @@ export function inGraceOf(pr: PrState, now: number): boolean {
 }
 
 /**
- * Whether the head still waits for the runs its ready starts: a check on it skipped, and no CI check on
- * it started after the ready. A check with no start is no run since the ready.
+ * Whether the head, committed by the ready so it may have run as a draft, still waits for a skipped
+ * workflow's own run started after the ready. A skip is never that run, however late GitHub records it.
  */
 export function awaitsReadyRunsOf(pr: PrState): boolean {
-  if (pr.readyAt === null) {
+  if (pr.readyAt === null || Date.parse(pr.headCommittedAt) > Date.parse(pr.readyAt)) {
     return false
   }
   const ready = Date.parse(pr.readyAt)
-  const sinceReady = ({ startedAt }: CiCheck) => startedAt !== null && Date.parse(startedAt) > ready
   const ci = ciOf(pr)
-  return !ci.some(sinceReady) && ci.some((check) => check.bucket === "skipping")
+  const ran = new Set(
+    ci
+      .filter(({ bucket, startedAt }) => bucket !== "skipping" && startedAt !== null && Date.parse(startedAt) > ready)
+      .map(runOf)
+  )
+  return ci.some((check) => check.bucket === "skipping" && !ran.has(runOf(check)))
 }
+
+/** What a check is a run of: its workflow, or its own name for another app's check. */
+const runOf = ({ workflow, name }: CiCheck): string => workflow ?? name
 
 export function pendingOf(pr: PrState): CiCheck[] {
   return ciOf(pr).filter((check) => check.bucket === "pending")

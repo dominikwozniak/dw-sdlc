@@ -33,7 +33,8 @@ const MERGED_READ = 10
 
 /** The fields of one context of a commit's rollup, the head's and each history commit's alike. */
 const CONTEXT_FIELDS = `
-          ... on CheckRun { name status conclusion detailsUrl startedAt isRequired(pullRequestNumber: $number) steps(first: 1) { totalCount } }
+          ... on CheckRun { name status conclusion detailsUrl startedAt isRequired(pullRequestNumber: $number) steps(first: 1) { totalCount }
+            checkSuite { workflowRun { workflow { name } } } }
           ... on StatusContext { context state targetUrl createdAt isRequired(pullRequestNumber: $number) }`
 
 export const QUERY = `query($owner: String!, $name: String!, $number: Int!) {
@@ -66,6 +67,8 @@ export type CiCheck = {
   /** The command that prints a failed GitHub Actions job's log; null for any other CI. */
   log: string[] | null
   startedAt: string | null
+  /** The GitHub Actions workflow whose run the check belongs to; null for another app's check or a status. */
+  workflow: string | null
   /** A GitHub Actions job that ended failed with no step run: GitHub never ran it, as under a billing lock. */
   unstarted: boolean
 }
@@ -156,6 +159,12 @@ function logCommand(link: string | null, repo: string): string[] | null {
   return job === undefined ? null : ["gh", "run", "view", "--job", job, "-R", repo, "--log-failed"]
 }
 
+/** The workflow of a CheckRun's suite: another app's suite has no workflow run. */
+function workflowOf(run: Node): string | null {
+  const workflowRun = childOrNull(child(run, "checkSuite"), "workflowRun")
+  return workflowRun === null ? null : string(child(workflowRun, "workflow"), "name")
+}
+
 /** A CheckRun has a name and a status; a StatusContext has a context and a state. */
 function checkOf(context: Node, repo: string): CiCheck {
   if ("name" in context.value) {
@@ -171,6 +180,7 @@ function checkOf(context: Node, repo: string): CiCheck {
       link,
       log: logCommand(link, repo),
       startedAt: timeOrNull(context, "startedAt"),
+      workflow: workflowOf(context),
       unstarted: conclusion !== null && REFUSED.has(conclusion) && stepless && link !== null && ACTIONS_RUN.test(link)
     }
   }
@@ -183,6 +193,7 @@ function checkOf(context: Node, repo: string): CiCheck {
       link,
       log: logCommand(link, repo),
       startedAt: time(context, "createdAt"),
+      workflow: null,
       unstarted: false
     }
   }

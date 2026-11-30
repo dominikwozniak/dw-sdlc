@@ -90,6 +90,8 @@ export type Context = {
   /** When a CheckRun completed: none when left out. */
   completedAt?: string | null
   required?: boolean
+  /** The GitHub Actions workflow whose run a CheckRun belongs to: another app's check run when left out. */
+  workflow?: string
   /** How many steps a CheckRun's job ran: none while it runs, one once it completed, when left out. */
   steps?: number
 }
@@ -186,7 +188,17 @@ export const GREEN: Pr = {
 const RUNNING = new Set(["QUEUED", "IN_PROGRESS", "WAITING", "PENDING", "REQUESTED"])
 
 function contextOf(context: Context): object {
-  const { kind, name, state, link = null, startedAt = null, completedAt = null, required = false, steps } = context
+  const {
+    kind,
+    name,
+    state,
+    link = null,
+    startedAt = null,
+    completedAt = null,
+    required = false,
+    workflow,
+    steps
+  } = context
   if (kind === "status") {
     return { context: name, state, targetUrl: link, createdAt: startedAt ?? GREEN.committedAt, isRequired: required }
   }
@@ -199,6 +211,7 @@ function contextOf(context: Context): object {
     startedAt,
     completedAt,
     isRequired: required,
+    checkSuite: { workflowRun: workflow === undefined ? null : { workflow: { name: workflow } } },
     steps: { totalCount: steps ?? (running ? 0 : 1) }
   }
 }

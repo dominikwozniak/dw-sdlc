@@ -1,6 +1,6 @@
 // `dw-sdlc pr ship` on a head it has just marked ready, under a CI that skips drafts: the draft's run
-// left its check SKIPPED, and another check already passed. Until a run after the ready registers, the
-// skip is no run: the head waits as unverified, never green, and never merges on it.
+// left its check SKIPPED, and another check already passed. Until each skipped workflow's own run after
+// the ready registers, its skip is no run: the head waits as unverified, never green, and never merges on it.
 
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
@@ -25,9 +25,33 @@ const SCANNED_AT = 47
 const READY_AT = 63
 const RUN_AT = 75
 
-const SKIPPED: Context = { kind: "run", name: "Check", state: "SKIPPED", link: RUN, startedAt: after(SKIPPED_AT) }
-const SCAN: Context = { kind: "run", name: "secrets scan", state: "SUCCESS", startedAt: after(SCANNED_AT) }
-const READY_RUN: Context = { kind: "run", name: "Check / Check", state: "IN_PROGRESS", startedAt: after(RUN_AT) }
+// The names GitHub gives them: the draft's skip and the ready's run of one workflow differ by job name.
+const GATE = "Quality Gate"
+const SKIPPED: Context = {
+  kind: "run",
+  name: "Check",
+  state: "SKIPPED",
+  link: RUN,
+  startedAt: after(SKIPPED_AT),
+  workflow: GATE
+}
+const SCAN: Context = {
+  kind: "run",
+  name: "secrets scan",
+  state: "SUCCESS",
+  startedAt: after(SCANNED_AT),
+  workflow: "Secrets"
+}
+const READY_RUN: Context = {
+  kind: "run",
+  name: "Check / Check",
+  state: "IN_PROGRESS",
+  startedAt: after(RUN_AT),
+  workflow: GATE
+}
+/** A second workflow that skips drafts, whose run after the ready registers later than the Gate's. */
+const E2E_SKIPPED: Context = { ...SKIPPED, name: "e2e", workflow: "E2E" }
+const E2E_RUN: Context = { ...READY_RUN, name: "e2e / e2e", startedAt: after(RUN_AT + 20), workflow: "E2E" }
 
 /** The draft as the script first reads it, and the head once it is ready. */
 const DRAFT: Pr = { ...GREEN, draft: true, checks: [SKIPPED, SCAN] }
@@ -91,12 +115,42 @@ describe("dw-sdlc pr ship on a head whose draft run skipped", () => {
     }
   })
 
+  it("waits for each workflow the draft skipped, the first workflow's run after the ready ending no other's", () => {
+    const passed = { ...READY_RUN, state: "SUCCESS" }
+    const first = ship([served({ ...READIED, checks: [SKIPPED, E2E_SKIPPED, SCAN, passed] })], after(RUN_AT + 10))
+    assert.equal(first.status, 20, first.stderr)
+    assert.deepEqual([first.answer.status, first.answer.reason], ["wait", "unverified"])
+    assert.equal(first.merged, false, JSON.stringify(first.calls))
+
+    const both = { ...READIED, checks: [SKIPPED, E2E_SKIPPED, SCAN, passed, { ...E2E_RUN, state: "SUCCESS" }] }
+    const merging = ship([served(both), served({ ...both, state: "MERGED" })], after(RUN_AT + 60))
+    assert.equal(merging.merged, true, merging.stderr)
+  })
+
+  it("waits on the draft's skip that GitHub records after the ready, a skip no run since it", () => {
+    const late = { ...READIED, checks: [{ ...SKIPPED, startedAt: after(READY_AT + 2) }, SCAN] }
+    const run = ship([served(late)], after(READY_AT + 8))
+    assert.equal(run.status, 20, run.stderr)
+    assert.deepEqual([run.answer.status, run.answer.reason], ["wait", "unverified"])
+    assert.equal(run.merged, false, JSON.stringify(run.calls))
+  })
+
+  it("waits on another app's skip until a check of its name runs after the ready", () => {
+    const app: Context = { kind: "run", name: "coverage", state: "NEUTRAL", startedAt: after(SKIPPED_AT) }
+    const run = ship(
+      [served({ ...READIED, checks: [app, SCAN, { ...READY_RUN, state: "SUCCESS" }] })],
+      after(RUN_AT + 10)
+    )
+    assert.equal(run.status, 20, run.stderr)
+    assert.deepEqual([run.answer.status, run.answer.reason], ["wait", "unverified"])
+  })
+
   it("reads the draft's skip as any skip past the grace, when no run after the ready came", () => {
     const run = ship([served(READIED), served({ ...READIED, state: "MERGED" })], after(READY_AT + 121))
     assert.equal(run.merged, true, run.stderr)
   })
 
-  it("counts a skip on a head pushed after the ready as a run", () => {
+  it("reads a skip on a head committed after the ready as any skip, the head never a draft's", () => {
     const pushed = { ...GREEN, readyAt: after(-600), checks: [SKIPPED, SCAN] }
     const run = ship([served(pushed), served({ ...pushed, state: "MERGED" })], after(SCANNED_AT + 10))
     assert.equal(run.merged, true, run.stderr)
