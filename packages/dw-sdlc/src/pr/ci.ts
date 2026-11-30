@@ -4,7 +4,10 @@
 import { shellLine } from "../shell-line.ts"
 import { type CiCheck, GATE, OWN_PREFIX, type PrState } from "./state.ts"
 
-/** How long a head may carry no check before it parks as unverified, from when its CI could start. */
+/**
+ * How long a head may carry no check, or only the skips its draft left, before it no longer waits as
+ * unverified, from when its CI could start.
+ */
 export const GRACE_SECONDS = 120
 /** How long CI may stay pending before it parks as stuck, from the first start among the pending checks. */
 export const BUDGET_MINUTES = 40
@@ -25,6 +28,25 @@ const ciChecks = (checks: CiCheck[]): CiCheck[] => checks.filter((check) => !che
 
 export function ciOf(pr: PrState): CiCheck[] {
   return ciChecks(pr.checks)
+}
+
+/** Whether `now` is within the grace from when the head's CI could start. */
+export function inGraceOf(pr: PrState, now: number): boolean {
+  return now - ciStartOf(pr) <= GRACE_SECONDS * 1000
+}
+
+/**
+ * Whether the head still waits for the runs its ready starts: a check on it skipped, and no CI check on
+ * it started after the ready. A check with no start is no run since the ready.
+ */
+export function awaitsReadyRunsOf(pr: PrState): boolean {
+  if (pr.readyAt === null) {
+    return false
+  }
+  const ready = Date.parse(pr.readyAt)
+  const sinceReady = ({ startedAt }: CiCheck) => startedAt !== null && Date.parse(startedAt) > ready
+  const ci = ciOf(pr)
+  return !ci.some(sinceReady) && ci.some((check) => check.bucket === "skipping")
 }
 
 export function pendingOf(pr: PrState): CiCheck[] {
