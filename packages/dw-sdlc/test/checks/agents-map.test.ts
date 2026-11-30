@@ -2,7 +2,7 @@
 // skills and lock break one rule at a time: the exit code and each failure line word for word.
 
 import assert from "node:assert/strict"
-import { mkdirSync, rmSync, symlinkSync } from "node:fs"
+import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, it } from "node:test"
 
@@ -258,6 +258,45 @@ describe("the agents-map Check on the skills", () => {
     assert.equal(runBin(["gate"], root).status, 0)
     rmSync(join(root, ".claude"), { recursive: true })
     rmSync(join(root, "skills-lock.json"))
+    assert.equal(runBin(["gate"], root).status, 0)
+  })
+})
+
+/** What pnpm writes for an approved dependency's skill: a link into node_modules and a `.gitignore` of `pnpm-*`. */
+function linkDependencySkill(root: string, dir: string, name: string): void {
+  mkdirSync(join(root, "node_modules/@acme/kit/skills/kit"), { recursive: true })
+  mkdirSync(join(root, dir), { recursive: true })
+  symlinkSync(join(root, "node_modules/@acme/kit/skills/kit"), join(root, dir, name))
+  writeFileSync(join(root, dir, ".gitignore"), "pnpm-*\n")
+}
+
+describe("the agents-map Check on skills a dependency links", () => {
+  it("passes the links pnpm adds to .agents/skills and .claude/skills, and the .gitignore beside them", () => {
+    const root = withMap()
+    linkDependencySkill(root, ".agents/skills", "pnpm-@acme+kit-kit")
+    linkDependencySkill(root, ".claude/skills", "pnpm-@acme+kit-kit")
+    assert.equal(runBin(["gate"], root).status, 0)
+  })
+
+  it("still fails a skill the repository owns that git does not ignore", () => {
+    const root = withMap({ ".agents/skills/grill/SKILL.md": "" })
+    linkDependencySkill(root, ".agents/skills", "pnpm-@acme+kit-kit")
+    linkDependencySkill(root, ".claude/skills", "pnpm-@acme+kit-kit")
+    const run = runBin(["gate"], root)
+    assert.equal(run.status, 1)
+    assert.deepEqual(failures(run.stdout), [
+      '.agents/skills/grill: agents-map: skill "grill" is not in skills-lock.json — add it through the skills CLI, or remove the directory',
+      '.claude/skills/grill: agents-map: skill "grill" has no link here — link it to ../../.agents/skills/grill'
+    ])
+  })
+
+  it("passes a repository outside git, where nothing is ignored", () => {
+    const root = repo({
+      git: false,
+      files: { [CONFIG]: { version: 1, gate: { checks: { "agents-map": true } } }, ...TREE }
+    })
+    symlinkSync("AGENTS.md", join(root, "CLAUDE.md"))
+    link(root, "tdd")
     assert.equal(runBin(["gate"], root).status, 0)
   })
 })

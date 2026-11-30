@@ -16,6 +16,7 @@ import { join, normalize } from "node:path"
 
 import type { Gate } from "../agentic-config.ts"
 import { CannotRun, messageOf } from "../cannot-run.ts"
+import { asked } from "../git.ts"
 import { codeSpans, tableRows } from "../markdown.ts"
 import { type Check, type Finding, optionsOf } from "./check.ts"
 import { overBudget } from "./markdown-budget.ts"
@@ -117,14 +118,29 @@ function judgeLink(root: string, map: string): Finding[] {
   return []
 }
 
-/** The names of the directories in `dir`, sorted; empty when there is no `dir`. */
-function directories(dir: string): string[] {
-  if (!existsSync(dir)) {
+/**
+ * The entries of `dir`, sorted, without those git ignores: a skill a dependency links belongs to the
+ * dependency, not to the repository. Outside a repository nothing is ignored.
+ */
+function owned(root: string, dir: string): string[] {
+  const names = readdirSync(join(root, dir)).toSorted()
+  const paths = names.map((name) => `${dir}/${name}`)
+  const out = asked(root, ["check-ignore", "-z", "--stdin"], {
+    input: paths.map((path) => `${path}\0`).join(""),
+    raw: true
+  })
+  const ignored = new Set(out?.split("\0").filter(Boolean))
+  return names.filter((name) => !ignored.has(`${dir}/${name}`))
+}
+
+/** The names of the directories in `dir` that the repository owns, sorted; empty when there is no `dir`. */
+function directories(root: string, dir: string): string[] {
+  if (!existsSync(join(root, dir))) {
     return []
   }
-  return readdirSync(dir)
-    .filter((name) => statSync(join(dir, name), { throwIfNoEntry: false })?.isDirectory() === true)
-    .toSorted()
+  return owned(root, dir).filter(
+    (name) => statSync(join(root, dir, name), { throwIfNoEntry: false })?.isDirectory() === true
+  )
 }
 
 /** The skills `skills-lock.json` pins, or why it cannot be read. */
@@ -151,7 +167,7 @@ function lockedSkills(root: string): string[] | { problem: string } {
  */
 function judgeSkills(root: string): Finding[] {
   const dir = existsSync(join(root, AGENTS_SKILLS)) ? AGENTS_SKILLS : CLAUDE_SKILLS
-  const skills = directories(join(root, dir))
+  const skills = directories(root, dir)
   const findings: Finding[] = []
 
   if (existsSync(join(root, LOCK))) {
@@ -171,7 +187,8 @@ function judgeSkills(root: string): Finding[] {
   }
 
   if (dir === AGENTS_SKILLS && existsSync(join(root, CLAUDE_SKILLS))) {
-    const entries = readdirSync(join(root, CLAUDE_SKILLS)).toSorted()
+    // The `.gitignore` beside the links holds the rules that skip them; it is not a skill.
+    const entries = owned(root, CLAUDE_SKILLS).filter((name) => name !== ".gitignore")
     for (const skill of skills) {
       const file = `${CLAUDE_SKILLS}/${skill}`
       const remedy = `link it to ../../${AGENTS_SKILLS}/${skill}`
