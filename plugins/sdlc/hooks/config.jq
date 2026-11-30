@@ -53,6 +53,7 @@ def defaults($inferred): {
   commit: {},
   gate: ({steps: [], drift: "fail", checks: {run: []}} + ($inferred.gate // {})),
   pr: {merge: "ask", ciUnavailable: "ci"},
+  review: {},
   worker: {command: "claude", model: "sonnet", effort: "high"},
   worktree: {setup: []},
   footprint: "github"
@@ -71,6 +72,7 @@ def apply($layer):
       commit: ($base.commit + ($layer.commit // {})),
       gate: (($base.gate + ($layer.gate // {})) | .checks = ($base.gate.checks + ($layer.gate.checks // {}))),
       pr: ($base.pr + ($layer.pr // {})),
+      review: ($base.review + ($layer.review // {})),
       worker: ($base.worker + ($layer.worker // {})),
       worktree: {setup: ($layer.worktree.setup // $base.worktree.setup)},
       footprint: ($layer.footprint // $base.footprint)

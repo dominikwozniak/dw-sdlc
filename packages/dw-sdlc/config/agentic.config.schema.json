@@ -482,6 +482,18 @@
       },
       "additionalProperties": false
     },
+    "review": {
+      "description": "How `/sdlc-pr-review` reviews a pull request, read by `dw-sdlc pr review`. The Ship script reads none of it. No strictness order: any layer sets any key freely.",
+      "type": "object",
+      "properties": {
+        "skill": {
+          "description": "The reviewer this repository runs beside the built-in lenses from Review level `standard` up: a skill or a slash command, such as `/pr-review-toolkit:review-pr` or a repository's own review skill. It reports to the review and posts nothing itself. Unset, the built-in lenses run alone. A reviewer the dev names in the call wins over it.",
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
     "worker": {
       "description": "How a Worker's Claude Code session starts: the command, the model and the effort. No strictness order: any layer sets any key freely.",
       "type": "object",

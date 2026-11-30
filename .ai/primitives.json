@@ -223,6 +223,17 @@
       "docs": ["docs/overview.md#where-the-rules-come-from", "docs/adr/0003-invalid-config-layer-runs-strictest.md"]
     },
     {
+      "id": "config.review",
+      "name": "review key",
+      "group": "config",
+      "summary": "review.skill: a repository's own reviewer that /sdlc-pr-review runs as one more Lens; the Ship script ignores it.",
+      "code": ["packages/dw-sdlc/config/agentic.config.schema.json"],
+      "docs": [
+        "plugins/sdlc/README.md#shipping-a-pull-request",
+        "docs/adr/0036-the-review-skill-posts-only-open-findings-as-threads.md"
+      ]
+    },
+    {
       "id": "config.worker",
       "name": "worker key",
       "group": "config",
@@ -364,6 +375,18 @@
       "summary": "Makes the one write a pull request needs: renames the branch, pushes it, creates the pull request or edits the open one.",
       "code": ["packages/dw-sdlc/src/commands/pr-open.ts", "packages/dw-sdlc/src/pr/open-pull-request.ts"],
       "docs": ["plugins/sdlc/README.md#opening-a-pull-request", "AGENTS.md#commands"]
+    },
+    {
+      "id": "tools.pr-review",
+      "name": "dw-sdlc pr review",
+      "group": "tools",
+      "summary": "Reads a pull request's change, its Review level and Lenses, or a re-check's base; --post publishes the review.",
+      "code": [
+        "packages/dw-sdlc/src/commands/pr-review.ts",
+        "packages/dw-sdlc/src/review-scope.ts",
+        "packages/dw-sdlc/src/review-post.ts"
+      ],
+      "docs": ["plugins/sdlc/README.md#shipping-a-pull-request", "AGENTS.md#commands"]
     },
     {
       "id": "tools.recap",
@@ -540,6 +563,18 @@
       "summary": "Opens the branch's pull request or rewrites its body, titled by the convention, template filled; the model starts it.",
       "code": ["plugins/sdlc/skills/sdlc-pr-open/"],
       "docs": ["plugins/sdlc/README.md#opening-a-pull-request"]
+    },
+    {
+      "id": "skills.pr-review",
+      "name": "sdlc-pr-review",
+      "group": "skills",
+      "summary": "Reviews a pull request with fresh Lenses; the dev picks from one table, and Findings left open are posted as threads.",
+      "code": ["plugins/sdlc/skills/sdlc-pr-review/"],
+      "docs": [
+        "plugins/sdlc/README.md#shipping-a-pull-request",
+        "docs/adr/0036-the-review-skill-posts-only-open-findings-as-threads.md",
+        "GLOSSARY.md"
+      ]
     },
     {
       "id": "skills.pr-ship",

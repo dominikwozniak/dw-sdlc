@@ -21,7 +21,7 @@ the skills that run sessions: a Recap, a Brief, a Lead with Workers.
 | hand work to a session      | nothing                                                      | `/sdlc-kickoff`, `/sdlc-delegate`                    |
 | implement                   | `implement`, `implement-spec`, `tdd`                         | the guards judge every tool call; the Gate proves it |
 | open the pull request       | nothing                                                      | `/sdlc-pr-open`                                      |
-| review                      | `code-review`                                                | nothing                                              |
+| review                      | `code-review`                                                | `/sdlc-pr-review`                                    |
 | fix CI, merge               | nothing                                                      | `/sdlc-pr-ship` and the Ship script                  |
 | close the session           | `handoff`                                                    | `/sdlc-recap`, `/sdlc-sweep`                         |
 
@@ -29,15 +29,15 @@ Where each one starts and stops: [overview](docs/overview.md#where-dw-sdlc-sits-
 
 ## Requirements
 
-| tool                                                            | needed for                                                          | without it                                                        |
-| --------------------------------------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Claude Code, git, bash                                          | everything                                                          | nothing runs                                                      |
-| `jq`                                                            | every guard                                                         | every guard is silent; the session start and the doctor say so    |
-| Node 24                                                         | the Sync at session start, setup, doctor, the Gate, the Ship script | each session start prints that the Sync failed; those skills fail |
-| `gh`, signed in                                                 | `/sdlc-pr-open`, `/sdlc-pr-ship`, `/sdlc-recap`, `/sdlc-delegate`   | those skills cannot read or write GitHub                          |
-| [herdr](https://herdr.dev) and its `hc`, optional               | `/sdlc-delegate`, `dw-sdlc lead` and `dw-sdlc worker`               | no Workers; everything else runs                                  |
-| `rtk`, optional                                                 | the plugin's rewrite hook, which trims command output               | the hook stays silent                                             |
-| [safe-chain](https://github.com/AikidoSec/safe-chain), optional | checking the packages an agent installs against a malware blocklist | the doctor's `safe chain` line warns; the guards are unaffected   |
+| tool                                                            | needed for                                                                           | without it                                                        |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| Claude Code, git, bash                                          | everything                                                                           | nothing runs                                                      |
+| `jq`                                                            | every guard                                                                          | every guard is silent; the session start and the doctor say so    |
+| Node 24                                                         | the Sync at session start, setup, doctor, the Gate, the Ship script                  | each session start prints that the Sync failed; those skills fail |
+| `gh`, signed in                                                 | `/sdlc-pr-open`, `/sdlc-pr-review`, `/sdlc-pr-ship`, `/sdlc-recap`, `/sdlc-delegate` | those skills cannot read or write GitHub                          |
+| [herdr](https://herdr.dev) and its `hc`, optional               | `/sdlc-delegate`, `dw-sdlc lead` and `dw-sdlc worker`                                | no Workers; everything else runs                                  |
+| `rtk`, optional                                                 | the plugin's rewrite hook, which trims command output                                | the hook stays silent                                             |
+| [safe-chain](https://github.com/AikidoSec/safe-chain), optional | checking the packages an agent installs against a malware blocklist                  | the doctor's `safe chain` line warns; the guards are unaffected   |
 
 **Works with** [`mattpocock/skills`](https://github.com/mattpocock/skills), recommended rather than
 required. Two places call them: a Brief starts with `/implement`, and `/sdlc-delegate` reads the
@@ -104,7 +104,8 @@ would on the statuses.
    line per check. A FAIL stops a guard, such as a missing `jq`. A WARN is hardening the plugin does
    not need, such as `commit signing`, `pnpm release age` or `safe chain`, and its line names the fix.
 5. **Ship a change.** Work as usual, with the engineering skills or without them. When you want a
-   pull request, ask for one: `/sdlc-pr-open` writes it. Then `/sdlc-pr-ship` drives it through the
+   pull request, ask for one: `/sdlc-pr-open` writes it, and `/sdlc-pr-review` reviews it when you want a
+   review. Then `/sdlc-pr-ship` drives it through the
    CI and the merge, and stops where it needs you.
 
 ## What it stops
@@ -138,6 +139,7 @@ Each rule holds at every command position, within its [known limits](plugins/sdl
 | `/sdlc-doctor`         | `sdlc`          | you type it                                   | check this machine and repository, read-only                    |
 | `/sdlc-references-add` | `sdlc`          | you type it                                   | add a repository the agent reads for prior art                  |
 | `/sdlc-pr-open`        | `sdlc`          | the agent, whenever it opens a pull request   | write a pull request's title and body                           |
+| `/sdlc-pr-review`      | `sdlc`          | you type it, or a Brief tells a Worker to     | review a pull request and post the Findings left open           |
 | `/sdlc-pr-ship`        | `sdlc`          | you type it, or a Brief tells a Worker to     | drive one pull request to merged                                |
 | `/sdlc-sweep`          | `sdlc`          | you type it                                   | remove the branches and worktrees finished work leaves          |
 | `/sdlc-recap`          | `sdlc-sessions` | you type it, or a Brief tells a Worker to     | say where a session stands and whether it can close             |

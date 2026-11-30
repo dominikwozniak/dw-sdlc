@@ -1,0 +1,5 @@
+---
+"dw-sdlc": minor
+---
+
+`dw-sdlc pr review [<n>] [-R owner/name] [--level light|standard|deep] [--reviewer <skill>] [--json]` reads what `/sdlc-pr-review` needs to review a pull request from a checkout of its head: the pull request and the issues it closes, the mode (`full`, `recheck` since the head an earlier posted review read, or `reviewed`), the Review level and why (`light` up to 100 changed lines, lockfiles left out; `standard` past them or on a workflow, hook, schema or migration; `deep` on `--level`), the Lenses it runs, the reviewer, the diff command with each file's changed head ranges, the written rules at the root and the Primitives the change touches. `--post <file> --reviewed <sha>` publishes the review in the file, `{ body, threads }`, as one `COMMENT` review on the head, the body marked with the head the review read; a thread off the head's changed lines stops it before anything posts. The new `review.skill` key names a reviewer the repository runs beside the built-in Lenses; the Ship script reads none of it. Exit 0 with the answer, 2 when it cannot run.

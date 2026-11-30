@@ -320,16 +320,15 @@ The script runs its own Actions in the same call, each at most once, then reads 
   base, and an update would spend GitHub Actions minutes on a rule no one set.
 - **It merges on green CI or a Gate mark, and nothing else.** The dev's "merge without CI" (`--without-ci`) lets a Gate mark stand in for CI and merges with `--admin`. Under `pr.merge: auto`, a pull request
   with no open review thread, no change request and the viewer's own authorship merges as CI ends.
-  The script runs no Review and reads no status of one: a review is a skill that runs before it and
-  posts its Findings as review threads, which `act address-review` answers
-  ([ADR 0031](adr/0031-the-review-leaves-the-ship-script.md)).
+  The script runs no Review: `/sdlc-pr-review` runs before it, and a Finding it leaves open is a review
+  thread ([ADR 0036](adr/0036-the-review-skill-posts-only-open-findings-as-threads.md)).
 - **It squash merges with `--match-head-commit`**, so a push during the decision never merges blind.
   Who merges follows `pr.merge`: the script under `auto`, the dev under `ask`, the default. `--merge`
   lets the script merge for one call.
 - **It never merges on skipped CI.** A ready head whose every check was skipped counts as having no
-  CI: the script waits for the run that marking it ready starts. A check the draft's run left skipped
-  is no run either, even when another check passed. The head waits as `unverified` until a run starts
-  after the ready, for at most 120 s from the ready.
+  CI: the script waits for the run that marking it ready starts. A check the draft left skipped is no
+  run either, even beside a passed one: the head waits `unverified` for a run after the ready, at most
+  120 s.
 - **Under `pr.ciUnavailable: gate`, a Gate mark stands in for a job GitHub never ran.**
 - **It checks the checkout before it hands the agent a fix.** On the pull request's branch behind
   `head`, `git pull --rebase` comes first in `next`; on another branch it parks `wrong-checkout` with
