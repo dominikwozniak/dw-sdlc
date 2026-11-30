@@ -213,7 +213,8 @@ describe("dw-sdlc pr review", () => {
     change(work, "main.txt", 1)
     git(work, "push", "-q", "origin", "main")
     git(root, "fetch", "-q", "origin")
-    git(root, "merge", "-q", "--no-edit", "origin/main")
+    // A merge commits, so it takes the fixed identity `commit` uses: CI has none.
+    git(root, "-c", "user.email=t@example.com", "-c", "user.name=t", "merge", "-q", "--no-edit", "origin/main")
     const head = git(root, "rev-parse", "HEAD").trim()
     const earlier = reviews(markerOf(first))
     const moved = ok(review(root, ["--json"], { "pr view": view(head), "api --paginate": earlier })).details
