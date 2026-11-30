@@ -40,10 +40,10 @@ export function inGraceOf(pr: PrState, now: number): boolean {
  * workflow's own run started after the ready. A skip is never that run, however late GitHub records it.
  */
 export function awaitsReadyRunsOf(pr: PrState): boolean {
-  if (pr.readyAt === null || Date.parse(pr.headCommittedAt) > Date.parse(pr.readyAt)) {
+  const ready = pr.readyAt === null ? null : Date.parse(pr.readyAt)
+  if (ready === null || Date.parse(pr.headCommittedAt) > ready) {
     return false
   }
-  const ready = Date.parse(pr.readyAt)
   const ci = ciOf(pr)
   const ran = new Set(
     ci
@@ -54,7 +54,7 @@ export function awaitsReadyRunsOf(pr: PrState): boolean {
 }
 
 /** What a check is a run of: its workflow, or its own name for another app's check. */
-const runOf = ({ workflow, name }: CiCheck): string => workflow ?? name
+const runOf = ({ workflow, name }: CiCheck): string => (workflow === null ? `check ${name}` : `workflow ${workflow}`)
 
 export function pendingOf(pr: PrState): CiCheck[] {
   return ciOf(pr).filter((check) => check.bucket === "pending")

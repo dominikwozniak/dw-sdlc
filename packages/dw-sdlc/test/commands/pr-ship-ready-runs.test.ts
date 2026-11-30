@@ -26,14 +26,14 @@ const READY_AT = 63
 const RUN_AT = 75
 
 // The names GitHub gives them: the draft's skip and the ready's run of one workflow differ by job name.
-const GATE = "Quality Gate"
+const CHECK_WORKFLOW = "Quality Gate"
 const SKIPPED: Context = {
   kind: "run",
   name: "Check",
   state: "SKIPPED",
   link: RUN,
   startedAt: after(SKIPPED_AT),
-  workflow: GATE
+  workflow: CHECK_WORKFLOW
 }
 const SCAN: Context = {
   kind: "run",
@@ -47,7 +47,7 @@ const READY_RUN: Context = {
   name: "Check / Check",
   state: "IN_PROGRESS",
   startedAt: after(RUN_AT),
-  workflow: GATE
+  workflow: CHECK_WORKFLOW
 }
 /** A second workflow that skips drafts, whose run after the ready registers later than the Gate's. */
 const E2E_SKIPPED: Context = { ...SKIPPED, name: "e2e", workflow: "E2E" }
@@ -143,6 +143,7 @@ describe("dw-sdlc pr ship on a head whose draft run skipped", () => {
     )
     assert.equal(run.status, 20, run.stderr)
     assert.deepEqual([run.answer.status, run.answer.reason], ["wait", "unverified"])
+    assert.equal(run.merged, false, JSON.stringify(run.calls))
   })
 
   it("reads the draft's skip as any skip past the grace, when no run after the ready came", () => {
