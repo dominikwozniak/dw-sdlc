@@ -272,7 +272,8 @@ defaults, an options object, or `false`. Its options and defaults are in its sch
 
 The Checks that read many files judge only what git tracks or would track. So a link to an ignored
 file fails on a Mac as it fails in CI. A glob's `*` and `**` skip a name that starts with a dot, as a
-shell does.
+shell does. `agents-map` judges the skills the repository owns and skips the entries git ignores, so
+the links pnpm adds from an approved dependency, and the `.gitignore` beside them, stay out of it.
 
 A Ratchet is a Check whose recorded baseline may only shrink. `dw-sdlc gate --update-baseline` lowers
 it and never lets a file join. No default Ratchet holds markdown, since a long doc should shrink, not be
