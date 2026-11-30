@@ -6,6 +6,7 @@ import type { Footprint, PrCiUnavailable, PrMerge, ResolvedConfig } from "../age
 import { type NextStep, stepsEnding } from "../next-step.ts"
 import { shellLine } from "../shell-line.ts"
 import {
+  awaitsReadyRunsOf,
   BUDGET_MINUTES,
   ciOf,
   ciStartOf,
@@ -83,7 +84,7 @@ export type Answer = Blocker & {
 }
 
 type Row = {
-  when: (pr: PrState, policy: Policy) => boolean
+  when: (pr: PrState, policy: Policy, now: number) => boolean
   answer: (pr: PrState, now: number, policy: Policy, asBlocker: boolean) => Omit<Answer, "blockers">
   /** A row that wins answers with no blockers: a merged, closed or still-computing pull request. */
   alone?: true
@@ -324,9 +325,14 @@ const ROWS: Row[] = [
     answer: (pr) => proveLocally(`--without-ci: no Gate mark on ${pr.head.slice(0, 7)} stands in for CI`)
   },
   {
-    // A head whose every check was skipped, or that has none, has run nothing. A draft's runs skip or
-    // never start until `ready` starts the run, so a draft is no case of it: `mark-ready` is its row.
-    when: (pr) => !pr.draft && (ciOf(pr).length === 0 || ciOf(pr).every((check) => check.bucket === "skipping")),
+    // A head whose every check was skipped, or that has none, has run nothing; nor, within the grace,
+    // one whose draft run skipped and no run since its ready registered. A draft runs nothing until
+    // `ready` starts the run, so it is no case of it: `mark-ready` is its row.
+    when: (pr, _, now) =>
+      !pr.draft &&
+      (ciOf(pr).length === 0 ||
+        ciOf(pr).every((check) => check.bucket === "skipping") ||
+        (awaitsReadyRunsOf(pr) && now - ciStartOf(pr) <= GRACE_SECONDS * 1000)),
     answer: (pr, now, policy) =>
       now - ciStartOf(pr) <= GRACE_SECONDS * 1000
         ? { status: "wait", action: "wait", actor: "script", reason: "unverified", recheckAfter: 15, next: [] }
@@ -466,13 +472,13 @@ function blockerOf({ action, actor, reason, details, next }: Omit<Answer, "block
 /** The Action `pr` needs at `now`, milliseconds since the epoch, under `policy`. */
 export function decide(pr: PrState, now: number, policy: Policy): Answer {
   const rows = policy.withoutCi ? ROWS.filter((row) => row.ci !== true) : ROWS
-  const index = rows.findIndex((row) => row.when(pr, policy))
+  const index = rows.findIndex((row) => row.when(pr, policy, now))
   const row = rows[index]
   if (row === undefined) {
     throw new Error(`no row of the decision matches ${pr.url} under pr.merge ${policy.merge}`)
   }
   const later =
-    row.alone === true ? [] : rows.slice(index + 1).filter((other) => !other.merging && other.when(pr, policy))
+    row.alone === true ? [] : rows.slice(index + 1).filter((other) => !other.merging && other.when(pr, policy, now))
   return {
     ...row.answer(pr, now, policy, false),
     blockers: later.map((other) => blockerOf(other.answer(pr, now, policy, true)))

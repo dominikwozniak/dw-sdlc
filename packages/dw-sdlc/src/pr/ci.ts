@@ -27,6 +27,20 @@ export function ciOf(pr: PrState): CiCheck[] {
   return ciChecks(pr.checks)
 }
 
+/**
+ * Whether the head still waits for the runs its ready starts: a check on it skipped while the pull request
+ * was a draft, and every CI check on it started before the ready. A run since the ready ends the wait.
+ */
+export function awaitsReadyRunsOf(pr: PrState): boolean {
+  if (pr.readyAt === null) {
+    return false
+  }
+  const ready = Date.parse(pr.readyAt)
+  const ci = ciOf(pr)
+  const beforeReady = ci.filter(({ startedAt }) => startedAt !== null && Date.parse(startedAt) < ready)
+  return beforeReady.length === ci.length && beforeReady.some((check) => check.bucket === "skipping")
+}
+
 export function pendingOf(pr: PrState): CiCheck[] {
   return ciOf(pr).filter((check) => check.bucket === "pending")
 }
