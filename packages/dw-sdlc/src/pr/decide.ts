@@ -9,10 +9,10 @@ import {
   awaitsReadyRunsOf,
   BUDGET_MINUTES,
   ciOf,
-  ciStartOf,
   failingOf,
   failure,
   GRACE_SECONDS,
+  inGraceOf,
   limitedOf,
   pendingOf,
   pendingStartOf,
@@ -332,9 +332,9 @@ const ROWS: Row[] = [
       !pr.draft &&
       (ciOf(pr).length === 0 ||
         ciOf(pr).every((check) => check.bucket === "skipping") ||
-        (awaitsReadyRunsOf(pr) && now - ciStartOf(pr) <= GRACE_SECONDS * 1000)),
+        (awaitsReadyRunsOf(pr) && inGraceOf(pr, now))),
     answer: (pr, now, policy) =>
-      now - ciStartOf(pr) <= GRACE_SECONDS * 1000
+      inGraceOf(pr, now)
         ? { status: "wait", action: "wait", actor: "script", reason: "unverified", recheckAfter: 15, next: [] }
         : {
             status: "park",

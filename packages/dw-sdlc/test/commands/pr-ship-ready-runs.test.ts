@@ -18,7 +18,7 @@ function after(seconds: number): string {
   return new Date(Date.parse(GREEN.committedAt) + seconds * 1000).toISOString()
 }
 
-// The timeline of issue #503, from the head's commit: the draft run skips, the secrets scan passes, the
+// The timeline, in seconds from the head's commit: the draft run skips, the secrets scan passes, the
 // script marks the pull request ready, and only then does the run ready_for_review starts register.
 const SKIPPED_AT = 29
 const SCANNED_AT = 47
@@ -80,6 +80,15 @@ describe("dw-sdlc pr ship on a head whose draft run skipped", () => {
     assert.equal(run.status, 10, run.stderr)
     assert.equal(run.answer.action, "fix-ci")
     assert.equal(run.merged, false)
+  })
+
+  it("waits on a check with no start, and on one started the second of the ready, as no run since it", () => {
+    for (const startedAt of [null, after(READY_AT)]) {
+      const run = ship([served({ ...READIED, checks: [SKIPPED, { ...SCAN, startedAt }] })], after(READY_AT + 8))
+      assert.equal(run.status, 20, `${startedAt}: ${run.stderr}`)
+      assert.deepEqual([run.answer.status, run.answer.reason], ["wait", "unverified"], String(startedAt))
+      assert.equal(run.merged, false, String(startedAt))
+    }
   })
 
   it("reads the draft's skip as any skip past the grace, when no run after the ready came", () => {
