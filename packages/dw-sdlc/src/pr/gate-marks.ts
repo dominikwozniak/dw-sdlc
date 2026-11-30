@@ -71,6 +71,7 @@ const GATE_CHECK: CiCheck = {
   link: null,
   log: null,
   startedAt: null,
+  workflow: null,
   unstarted: false
 }
 

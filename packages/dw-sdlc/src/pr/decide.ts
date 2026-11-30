@@ -326,7 +326,7 @@ const ROWS: Row[] = [
   },
   {
     // A head whose every check was skipped, or that has none, has run nothing; nor, within the grace,
-    // one whose draft run skipped and no run since its ready registered. A draft runs nothing until
+    // one with a workflow its draft skipped whose own run since the ready has not registered. A draft runs nothing until
     // `ready` starts the run, so it is no case of it: `mark-ready` is its row.
     when: (pr, _, now) =>
       !pr.draft &&

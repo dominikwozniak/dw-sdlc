@@ -111,7 +111,15 @@ const MIXED: Pr = {
   reviewDecision: "REVIEW_REQUIRED",
   viewerDidAuthor: false,
   checks: [
-    { kind: "run", name: "Check", state: "FAILURE", link: RUN, startedAt: "2026-10-31T11:01:00Z", required: true },
+    {
+      kind: "run",
+      name: "Check",
+      state: "FAILURE",
+      link: RUN,
+      startedAt: "2026-10-31T11:01:00Z",
+      required: true,
+      workflow: "Quality Gate"
+    },
     {
       kind: "run",
       name: "Lint",
@@ -308,6 +316,7 @@ describe("dw-sdlc pr ship", () => {
           link: RUN,
           log: ["gh", "run", "view", "--job", "124272841543", "-R", "byarcadia-app/foundation", "--log-failed"],
           startedAt: "2026-10-31T11:01:00Z",
+          workflow: "Quality Gate",
           unstarted: false
         },
         {
@@ -317,10 +326,29 @@ describe("dw-sdlc pr ship", () => {
           link: "https://ci.example.com/7",
           log: null,
           startedAt: "2026-10-31T11:02:00Z",
+          workflow: null,
           unstarted: false
         },
-        { name: "Docs", bucket: "skipping", required: false, link: null, log: null, startedAt: null, unstarted: false },
-        { name: "Deploy", bucket: "fail", required: false, link: null, log: null, startedAt: null, unstarted: false },
+        {
+          name: "Docs",
+          bucket: "skipping",
+          required: false,
+          link: null,
+          log: null,
+          startedAt: null,
+          workflow: null,
+          unstarted: false
+        },
+        {
+          name: "Deploy",
+          bucket: "fail",
+          required: false,
+          link: null,
+          log: null,
+          startedAt: null,
+          workflow: null,
+          unstarted: false
+        },
         {
           name: "ci/legacy",
           bucket: "pending",
@@ -328,6 +356,7 @@ describe("dw-sdlc pr ship", () => {
           link: null,
           log: null,
           startedAt: "2026-10-31T11:03:00Z",
+          workflow: null,
           unstarted: false
         }
       ],
