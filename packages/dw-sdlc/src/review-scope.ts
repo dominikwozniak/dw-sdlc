@@ -11,7 +11,7 @@ export type Lens = "light" | "correctness" | "canon" | "reviewer" | "sweep" | "r
 /** The head's changed lines of each file, as `[from, to]` pairs. */
 export type Ranges = Map<string, [number, number][]>
 
-/** One changed file:its lines added and removed, and the head's lines it changes, as `12-20,40`. */
+/** One changed file: its lines added and removed, and the head's lines it changes, as `12-20,40`. */
 export type ChangedFile = { path: string; added: number; removed: number; ranges: string }
 
 /** The lines a change may reach under `light`, lockfiles left out. */
@@ -76,12 +76,13 @@ export function autoLevel(files: ChangedFile[]): { level: Level; reason: string 
  * The lenses a full review runs at `level`. The reviewer the config names runs from `standard` up; one the
  * dev names in the call runs at every level.
  */
-export function lensesOf(level: Level, reviewer: { skill: string; named: boolean } | null): Lens[] {
+export function lensesOf(level: Level, reviewer: "config" | "named" | null): Lens[] {
   const withReviewer: Lens[] = reviewer === null ? [] : ["reviewer"]
   if (level === "light") {
-    return ["light", ...(reviewer?.named === true ? withReviewer : [])]
+    return reviewer === "named" ? ["light", "reviewer"] : ["light"]
   }
-  return ["correctness", "canon", ...withReviewer, ...(level === "deep" ? (["sweep"] as Lens[]) : [])]
+  const sweep: Lens[] = level === "deep" ? ["sweep"] : []
+  return ["correctness", "canon", ...withReviewer, ...sweep]
 }
 
 /** The head line ranges of `git diff -U0`'s hunk headers, per file, as `{ path: [[from, to], …] }`. */

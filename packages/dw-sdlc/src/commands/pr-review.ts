@@ -44,8 +44,9 @@ checkout must hold the pull request's head: the lenses read its files and its fi
                reviewer when one is set and sweep at deep; recheck alone on a re-check
   reviewer     --reviewer, else review.skill of the config, else null; the config's runs from standard up
   diff         the git diff command every lens runs, its lines, and each file with its changed head ranges
-  standards    the written rules tracked at the root: AGENTS.md, CLAUDE.md, CODING_STANDARDS.md, CONTRIBUTING.md
-  primitives   the Primitives the change touches, each with its docs; null with no catalogue
+  standards    the written rules tracked at the root: AGENTS.md, CODING_STANDARDS.md, CONTRIBUTING.md
+  primitives   the Primitives the change touches, each with its docs; null with no catalogue, and with an
+               invalid one, whose problems primitivesProblem names
 
 --post <file> publishes the review in <file>, JSON { body, threads: [{ path, line, body }] }, as one
 COMMENT review on the head: the body with the marker naming --reviewed, the head the review read, and
@@ -192,7 +193,9 @@ function earlierReview(pr: ViewedPr): string | null {
   return lastReviewed(parsed(() => reviewBodies(listed.stdout)))
 }
 
-type Mode = { mode: "full" | "recheck" | "reviewed"; since: string | null; why: string | null }
+type Mode =
+  | { mode: "full"; since: string | null; why: string | null }
+  | { mode: "recheck" | "reviewed"; since: string; why: null }
 
 /** Full, re-check or already reviewed: from the earlier review, the level asked and whether the base moved under it. */
 function modeOf(root: string, pr: ViewedPr, mergeBase: string, earlier: string | null, level: Level | undefined): Mode {
@@ -214,11 +217,16 @@ function modeOf(root: string, pr: ViewedPr, mergeBase: string, earlier: string |
   return { mode: "recheck", since: earlier, why: null }
 }
 
-const STANDARDS = ["AGENTS.md", "CLAUDE.md", "CODING_STANDARDS.md", "CONTRIBUTING.md"]
+// CLAUDE.md is left out: where it is no link to AGENTS.md, Claude Code loads it into every lens already.
+const STANDARDS = ["AGENTS.md", "CODING_STANDARDS.md", "CONTRIBUTING.md"]
 
-function primitivesOf(root: string, base: string): Change[] | null {
+/** The Primitives the change touches; null with no catalogue, or with the problems of an invalid one. */
+function primitivesOf(root: string, base: string): { primitives: Change[] | null; problem: string | null } {
   const answer = primitivesDiff(root, `origin/${base}`)
-  return "primitives" in answer ? answer.primitives : null
+  if ("primitives" in answer) {
+    return { primitives: answer.primitives, problem: null }
+  }
+  return { primitives: null, problem: "problems" in answer ? answer.problems.join("; ") : null }
 }
 
 type Answer = {
@@ -233,12 +241,13 @@ type Answer = {
   diff: { command: string; lines: number; files: ChangedFile[] }
   standards: string[]
   primitives: Change[] | null
+  primitivesProblem: string | null
 }
 
-function nextOf({ pullRequest, mode, level }: Answer): NextStep[] {
+function nextOf({ pullRequest, mode }: Answer): NextStep[] {
   const { number, repo, head } = pullRequest
   if (mode === "reviewed") {
-    return [{ by: "dev", run: `/sdlc-pr-review ${number} ${level}` }]
+    return [{ by: "dev", run: "/sdlc-pr-ship" }]
   }
   const post = shellLine(["dw-sdlc", "pr", "review", String(number), "-R", repo, "--post"])
   return [
@@ -260,15 +269,16 @@ function read(cli: Cli): Answer {
   const { root, mergeBase } = checkoutAt(pr)
   const { config } = resolveConfig(root)
   const mode = modeOf(root, pr, mergeBase, earlierReview(pr), cli.level)
-  const from = mode.mode === "recheck" && mode.since !== null ? mode.since : mergeBase
+  const from = mode.mode === "recheck" ? mode.since : mergeBase
   const { files } = filesSince(root, from)
   const whole = from === mergeBase ? files : filesSince(root, mergeBase).files
   const picked = cli.level === undefined ? autoLevel(whole) : { level: cli.level, reason: "set by --level" }
   const skill = cli.reviewer ?? config.review.skill
-  const reviewer = skill === undefined ? null : { skill, named: cli.reviewer !== undefined }
+  const reviewer = skill === undefined ? null : cli.reviewer === undefined ? "config" : "named"
   const lenses: Lens[] =
     mode.mode === "recheck" ? ["recheck"] : mode.mode === "reviewed" ? [] : lensesOf(picked.level, reviewer)
   const { body, ...rest } = pr
+  const touched = primitivesOf(root, pr.base)
   return {
     pullRequest: { ...rest, intent: body },
     mode: mode.mode,
@@ -277,10 +287,11 @@ function read(cli: Cli): Answer {
     level: picked.level,
     levelReason: picked.reason,
     lenses,
-    reviewer: reviewer?.skill ?? null,
+    reviewer: skill ?? null,
     diff: { command: shellLine(["git", "diff", from, pr.head]), lines: linesOf(files), files },
     standards: STANDARDS.filter((file) => asked(root, ["ls-files", "--error-unmatch", file]) !== undefined),
-    primitives: primitivesOf(root, pr.base)
+    primitives: touched.primitives,
+    primitivesProblem: touched.problem
   }
 }
 

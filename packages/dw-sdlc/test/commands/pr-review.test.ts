@@ -124,7 +124,7 @@ describe("dw-sdlc pr review", () => {
       files: [{ path: "src/a.ts", added: 10, removed: 0, ranges: "1-10" }]
     })
     assert.deepEqual(details.standards, ["AGENTS.md", "CODING_STANDARDS.md"])
-    assert.equal(details.primitives, null)
+    assert.deepEqual([details.primitives, details.primitivesProblem], [null, null])
     assert.deepEqual(
       next.map((step: Record<string, string>) => step.by),
       ["agent", "agent", "agent", "agent"]
@@ -137,6 +137,21 @@ describe("dw-sdlc pr review", () => {
       "number,url,title,body,state,baseRefName,headRefOid,closingIssuesReferences"
     ])
     assert.deepEqual(run.calls[1], ["api", "--paginate", "--slurp", "repos/o/r/pulls/7/reviews"])
+  })
+
+  it("names the problem of an invalid catalogue in place of the Primitives, never reading it as none", () => {
+    const { root } = checkout({ ".ai/primitives.json": { version: 1 } })
+    const head = change(root, "src/a.ts", 3)
+    const { details } = ok(review(root, ["--json"], { "pr view": view(head) }))
+    assert.equal(details.primitives, null)
+    assert.match(details.primitivesProblem, /\S/)
+  })
+
+  it("stops on a pull request whose url names no repository", () => {
+    const { root } = checkout()
+    const head = change(root, "src/a.ts", 3)
+    const { error } = stopped(review(root, ["--json"], { "pr view": view(head, { url: "https://github.com/o" }) }))
+    assert.match(error, /url is "https:\/\/github.com\/o", not the address of a pull request/)
   })
 
   it("takes standard past 100 lines and runs the config's reviewer there, but not at light", () => {
@@ -179,14 +194,14 @@ describe("dw-sdlc pr review", () => {
     assert.equal(details.level, "standard", "110 lines in all")
   })
 
-  it("answers reviewed when the earlier review read the head, with the dev's call for a full one", () => {
+  it("answers reviewed when the earlier review read the head, the dev's next step the Ship script", () => {
     const { root } = checkout()
     const head = change(root, "src/a.ts", 5)
     const { details, next } = ok(
       review(root, ["--json"], { "pr view": view(head), "api --paginate": reviews(markerOf(head)) })
     )
     assert.deepEqual([details.mode, details.lenses], ["reviewed", []])
-    assert.deepEqual(next, [{ by: "dev", run: "/sdlc-pr-review 7 light" }])
+    assert.deepEqual(next, [{ by: "dev", run: "/sdlc-pr-ship" }])
   })
 
   it("reviews in full when --level is given, or when the base moved under the earlier review", () => {

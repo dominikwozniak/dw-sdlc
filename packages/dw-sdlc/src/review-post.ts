@@ -55,6 +55,10 @@ function list(value: unknown, at: string): unknown[] {
 export function parseView(reply: string): ViewedPr & { state: string } {
   const root = rootOf(reply, "the reply of gh pr view")
   const url = string(root, "url")
+  const repo = /^https:\/\/[^/]+\/([^/]+\/[^/]+)\/pull\/\d+/.exec(url)?.[1]
+  if (repo === undefined) {
+    throw new ReplyError(`url is ${shown(url)}, not the address of a pull request`)
+  }
   const closing = fieldOf(root, "closingIssuesReferences")
   return {
     number: integer(root, "number"),
@@ -62,7 +66,7 @@ export function parseView(reply: string): ViewedPr & { state: string } {
     title: string(root, "title"),
     body: string(root, "body"),
     state: string(root, "state"),
-    repo: /^https:\/\/[^/]+\/([^/]+\/[^/]+)\/pull\/\d+/.exec(url)?.[1] ?? "",
+    repo,
     base: string(root, "baseRefName"),
     head: string(root, "headRefOid"),
     closes: list(closing.value, closing.at).map((issue, index) =>

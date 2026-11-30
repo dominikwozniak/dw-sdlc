@@ -85,7 +85,7 @@ session's view of the change, since a reviewer handed a thesis confirms it.
    still checked.
 3. **Our change only.** A row stays when its line is in a changed range of `details.diff.files`, or when
    it names the changed line that makes old code run in a new way. The rest is one clause under
-   `Not ours:`.
+   `Not ours:`. On a re-check, an earlier row still open stays wherever its line is.
 4. **Merge** duplicates into one row, sources joined, at the higher severity the check bears out.
 5. **Sev**, one of four:
    - `crit`: a security hole, money, personal data, a secret written or logged, a permission widened, a
@@ -108,7 +108,7 @@ session's view of the change, since a reviewer handed a thesis confirms it.
    | `follow-up` | real and reached by this change, but its place is another pull request    |
    | `drop`      | checked and real, not worth it here; every `pref` row by default          |
 
-7. **Verdict**, the first that holds: `blocked` (a `crit` row at `decide` or `follow-up`), `request
+7. **Overall**, the first that holds: `blocked` (a `crit` row at `decide` or `follow-up`), `request
    changes` (a `fix` row), `needs you` (a `decide` row), `clean`.
 
 **Ends on:** every row checked, with its Sev and its Rec; the footers filled.
@@ -134,7 +134,8 @@ Not ours: <file>:<line> — <what> · +n
 Unconfirmed: <source> <file>:<line> — <the run that would settle it>
 ```
 
-A re-check's title says `re-check of <short sha>` and holds a row for each earlier row the fixes leave
+The title names the level and why. A full review after an earlier one says why, from
+`details.modeReason`. A re-check's title says `re-check of <short sha>` and holds a row for each earlier row the fixes leave
 undone, and one for each harm they cause. An empty footer is left out. A clean review is the title, the
 `Reviewed:` and `Lenses:` lines and `Recommend: nothing to change`.
 
@@ -160,12 +161,12 @@ saying why. Run the Gate, commit in the repository's convention and push.
 Write the review to a file outside the repository, in the session's scratchpad directory when the
 system prompt names one, as JSON `{ body, threads }`, in English:
 
-- `body`: the report, each row's Rec followed by its outcome: `fixed in <short sha>`, `open` or
-  `dropped`.
+- `body`: the report, each row's Rec followed by its outcome: `fixed in <short sha>`, `open`,
+  `follow-up` or `dropped`.
 - `threads`: one per Finding left open, a `fix` or `decide` row the run did not fix and the dev did not
   drop: `{ path, line, body }`, the body its Sev, what to change and why, and a `decide` row's question
-  and default. Its line is a line the head adds or changes: the row's own, or the changed line that
-  causes it.
+  and default. Its line is a line of the head after the fixes, which the post reads: the row's own
+  line, moved by any fix above it in the file, or the changed line that causes it.
 
 Run the post step of `next` with the file and the `--reviewed` head it names, which is the head the
 lenses read, never the head after the fixes. A thread off the changed lines stops it with nothing
@@ -175,7 +176,7 @@ posted: anchor it on the changed line that causes it, else move it into the body
 
 End with this, in order:
 
-1. The outcome in one sentence: the verdict, the review's URL and the threads left open.
+1. The outcome in one sentence: the overall word, the review's URL and the threads left open.
 2. One line per `follow-up` row, offering `gh issue create` for it.
 3. When the dev invoked the skill, `Next: <command>` in a code span as the last line: the last answer's
    first `by: dev` step, else none. From a Brief or another skill, none: the Worker's Recap carries the

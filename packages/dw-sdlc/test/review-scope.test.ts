@@ -99,14 +99,12 @@ describe("review scope", () => {
   })
 
   it("runs the lenses of each level, the config's reviewer from standard up and a named one at every level", () => {
-    const config = { skill: "/pr-review-toolkit:review-pr", named: false }
-    const named = { ...config, named: true }
     assert.deepEqual(lensesOf("light", null), ["light"])
-    assert.deepEqual(lensesOf("light", config), ["light"])
-    assert.deepEqual(lensesOf("light", named), ["light", "reviewer"])
+    assert.deepEqual(lensesOf("light", "config"), ["light"])
+    assert.deepEqual(lensesOf("light", "named"), ["light", "reviewer"])
     assert.deepEqual(lensesOf("standard", null), ["correctness", "canon"])
-    assert.deepEqual(lensesOf("standard", config), ["correctness", "canon", "reviewer"])
-    assert.deepEqual(lensesOf("deep", config), ["correctness", "canon", "reviewer", "sweep"])
+    assert.deepEqual(lensesOf("standard", "config"), ["correctness", "canon", "reviewer"])
+    assert.deepEqual(lensesOf("deep", "config"), ["correctness", "canon", "reviewer", "sweep"])
   })
 
   it("finds the head the last posted review read, past reviews without the marker", () => {
