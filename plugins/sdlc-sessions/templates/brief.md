@@ -98,7 +98,8 @@ decisions". Its Worker settles the open questions with the dev, in its own termi
   `decide the open questions alone: before any code, grill the dev in this terminal with /grill-with-docs, questions in <the conversation's language>;`.
   `grill-with-docs` is a skill of the engineering skills. Where this session lists none, the line names
   `/grilling`, and with neither, no skill.
-- **Proof** opens with `every decision of the grilling carried out`.
+- **Proof** opens with `every decision of the grilling carried out`, and names no check that takes an
+  open question's answer for granted, since the grilling has not decided it yet.
 - **Questions**, with a Lead, ends with
   `The grilling itself is with the dev in this terminal, not through the Lead.`
 - **Open questions only this conversation holds**, for an idea or a Recap follow-up, go into the issue the
@@ -157,8 +158,9 @@ Reading an issue that already exists, such as a source, stays as it is.
   needs a grilling, writes the same text to a file instead: `<git common dir>/dw-sdlc/briefs/<name>.md`,
   the common dir being the second path `git rev-parse --path-format=absolute --git-dir --git-common-dir`
   prints, so a Worker's worktree and the main checkout read one folder that git never commits. `<name>` is
-  the Worker's name. The file keeps its implement line, since no issue number starts it, and its Questions
-  and Report lines take the form without a Lead.
+  the Worker's name, `worker-<slug>`, the slug two or three words of the goal. The file keeps its
+  implement line, since no issue number starts it, and its Questions and Report lines take the form
+  without a Lead.
 - **The new Lead.** Its tickets name the Brief file by its path in the place of the issue it would be
   filed as: `/sdlc-delegate <path>`.
 - **The issue way.** It is gone: a session that would offer to file the work for later offers the start

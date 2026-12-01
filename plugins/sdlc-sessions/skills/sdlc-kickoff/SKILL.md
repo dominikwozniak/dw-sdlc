@@ -72,8 +72,8 @@ When you cannot tell what the work is, ask one question and stop. A model or an 
 in `$ARGUMENTS` or the conversation, is their word on the routing.
 
 Work that needs a grilling and may land as several pull requests gets no Brief, as the template's section A
-grilling says. Say so in one line, recommend what that section has this session do, a grilling and a cut
-with `/to-tickets`, and stop.
+grilling says. Say so in one line, since one Worker carries one pull request, recommend what that section
+has this session do, a grilling and a cut with `/to-tickets`, and stop.
 
 ## The answer
 
@@ -86,8 +86,9 @@ grills the dev in its own terminal. Then the three ways out. Recommend the light
 
 1. **Lead.** A new Lead, started as the template's new Lead says, its ticket the source: an issue or a spec
    as it is, and an idea or a follow-up filed first as an issue whose body is the Brief. The model and
-   effort of this Brief follow the ticket, so the Worker runs on what the dev saw. Say that the Lead takes
-   the work from here. An issue with open sub-issues runs as its sub-issues, a Worker each, routed by the
+   effort of this Brief follow the ticket as words, `dw-sdlc lead start "#<n>" <model> <effort> --json`,
+   so the Worker runs on what the dev saw; the dry run's `next` holds the ticket alone, so add them. Say
+   that the Lead takes the work from here. An issue with open sub-issues runs as its sub-issues, a Worker each, routed by the
    Lead: say so, and pass only a model or an effort in the dev's words, a word for one sub-issue as
    `"#<m>:<model>/<effort>"`.
 2. **Issue.** A new issue whose body is the Brief, startable later with `/implement #N`, the implement line
