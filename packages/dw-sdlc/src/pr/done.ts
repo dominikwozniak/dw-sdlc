@@ -7,6 +7,7 @@ import { shellLine } from "../shell-line.ts"
 import type { Checkout } from "./checkout.ts"
 import type { Answer } from "./decide.ts"
 import type { PrState } from "./state.ts"
+import { upstreamName } from "./upstream.ts"
 
 const SWEEP: NextStep = { by: "dev", run: "/sdlc-sweep" }
 
@@ -22,20 +23,23 @@ function localTip(root: string, name: string): string | undefined {
  * a branch stays. A fork's branch is its author's: nothing deletes it and nothing names it.
  */
 function mainCheckoutSteps(root: string, pr: PrState, at: Checkout): NextStep[] {
+  // The checkout is on the pull request's branch by its own name or by the name its upstream gives.
+  const onBranch = at.branch !== null && (at.branch === pr.branch || upstreamName(root, at.branch) === pr.branch)
+  const local = onBranch && at.branch !== null ? at.branch : pr.branch
   const commands = [
     // A detached HEAD is no branch to stay on: the pull needs one.
-    ...(at.branch === pr.branch || at.branch === null ? [shellLine(["git", "switch", pr.base])] : []),
+    ...(onBranch || at.branch === null ? [shellLine(["git", "switch", pr.base])] : []),
     "git pull --rebase"
   ]
   const steps: NextStep[] = []
-  const tip = pr.fromFork ? undefined : localTip(root, pr.branch)
+  const tip = pr.fromFork ? undefined : localTip(root, local)
   const stays: NextStep[] = []
   if (tip === pr.head) {
-    commands.push(shellLine(["git", "branch", "-D", pr.branch]))
+    commands.push(shellLine(["git", "branch", "-D", local]))
   } else if (tip !== undefined) {
     stays.push({
       by: "agent",
-      do: `tell the dev ${pr.branch} stays: its tip ${short(tip)} is not the merged head ${short(pr.head)}`
+      do: `tell the dev ${local} stays: its tip ${short(tip)} is not the merged head ${short(pr.head)}`
     })
   }
   steps.push({ by: "agent", run: commands.join(" && ") }, ...stays)
