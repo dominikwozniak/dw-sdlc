@@ -47,4 +47,5 @@ A Finding reaches the Ship script only as an open thread, and only through the d
 none of the skill's threads. A pull request the skill reviewed under a Brief parks `awaiting-reply` when
 the review left a decision open, and the dev decides on GitHub. A thread anchors on a line the head adds
 or changes, since GitHub refuses one off the diff; a Finding in an untouched doc anchors on the changed
-line that makes it false. The Ship script and its tests do not change.
+line that makes it false. An open thread holds the merge even when a later push makes it outdated: the
+Ship script reads every unresolved thread, as GitHub's "require conversation resolution" does.

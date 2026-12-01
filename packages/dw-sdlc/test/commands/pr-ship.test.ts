@@ -376,6 +376,14 @@ describe("dw-sdlc pr ship", () => {
           author: "ghost",
           body: "A file-level note.",
           lastByViewer: false
+        },
+        {
+          id: "PRRT_outdated",
+          path: "src/d.ts",
+          line: 2,
+          author: "dominikwozniak",
+          body: "Moved.",
+          lastByViewer: false
         }
       ],
       cutOff: []
@@ -795,15 +803,16 @@ describe("dw-sdlc pr ship hands the pull request to the agent", () => {
     assert.deepEqual(fieldsOf(green.document, ["action", "blockers"]), { action: "ready-to-merge", blockers: [] })
   })
 
-  it("hands the agent the threads someone else spoke last on; resolved and outdated threads do not count", () => {
+  it("hands the agent the threads someone else spoke last on, outdated or not; resolved threads do not count", () => {
     const ghost: Thread = { id: "PRRT_ghost", path: "src/b.ts", line: null, author: null, body: "A file-level note." }
+    const outdated: Thread = { ...THREAD, id: "PRRT_outdated", outdated: true }
     const run = json({
       ...GREEN,
       threads: [
         THREAD,
         ghost,
         { ...THREAD, id: "PRRT_replied", lastByViewer: true },
-        { ...THREAD, id: "PRRT_outdated", outdated: true },
+        outdated,
         { ...THREAD, id: "PRRT_resolved", resolved: true }
       ]
     })
@@ -815,8 +824,14 @@ describe("dw-sdlc pr ship hands the pull request to the agent", () => {
       status: "act",
       action: "address-review",
       actor: "agent",
-      reason: "2 unresolved thread(s)",
-      details: { threads: [answerable(LISTED), answerable({ ...ghost, author: "ghost" })] },
+      reason: "3 unresolved thread(s)",
+      details: {
+        threads: [
+          answerable(LISTED),
+          answerable({ ...ghost, author: "ghost" }),
+          answerable({ ...LISTED, id: "PRRT_outdated" })
+        ]
+      },
       next: [TRIAGE],
       blockers: [
         {
@@ -831,12 +846,35 @@ describe("dw-sdlc pr ship hands the pull request to the agent", () => {
     })
   })
 
-  it("parks a pull request whose open threads the viewer answered last, the reply the dev's to await", () => {
+  it("does not merge past a decide thread a push made outdated", () => {
+    const run = json({ ...GREEN, threads: [{ ...THREAD, body: "decide: keep the cache?", outdated: true }] })
+    assert.equal(run.status, 10, run.stderr)
+    assert.deepEqual(fieldsOf(run.document, ["action", "performed"]), { action: "address-review", performed: [] })
+  })
+
+  it("reads an outdated thread with no current line, listed by its path", () => {
+    const run = json({
+      ...GREEN,
+      threads: [
+        { id: "PRRT_gone", path: "src/e.ts", line: null, author: "dominikwozniak", body: "Gone.", outdated: true }
+      ]
+    })
+    assert.equal(run.status, 10, run.stderr)
+    assert.deepEqual(fieldsOf(run.document, ["details"]), {
+      details: {
+        threads: [
+          answerable({ id: "PRRT_gone", path: "src/e.ts", line: null, author: "dominikwozniak", body: "Gone." })
+        ]
+      }
+    })
+  })
+
+  it("parks a pull request whose open threads the viewer answered last, outdated or not, the reply the dev's to await", () => {
     const run = json({
       ...GREEN,
       threads: [
         { ...THREAD, lastByViewer: true },
-        { ...THREAD, outdated: true }
+        { ...THREAD, id: "PRRT_outdated", outdated: true, lastByViewer: true }
       ]
     })
     assert.equal(run.status, 30, run.stderr)
@@ -847,8 +885,8 @@ describe("dw-sdlc pr ship hands the pull request to the agent", () => {
       status: "park",
       action: "awaiting-reply",
       actor: "dev",
-      reason: "1 thread(s) await a reply",
-      details: { threads: [LISTED] },
+      reason: "2 thread(s) await a reply",
+      details: { threads: [LISTED, { ...LISTED, id: "PRRT_outdated" }] },
       next: [],
       blockers: [],
       performed: []

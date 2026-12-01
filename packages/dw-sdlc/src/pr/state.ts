@@ -44,7 +44,7 @@ export const QUERY = `query($owner: String!, $name: String!, $number: Int!) {
       baseRefOid baseRef { target { oid } } viewerDidAuthor mergeCommit { oid }
       ready: timelineItems(last: 1, itemTypes: [READY_FOR_REVIEW_EVENT]) { nodes { ... on ReadyForReviewEvent { createdAt } } }
       latestReviews(first: 100) { nodes { state author { login } commit { oid } } }
-      reviewThreads(first: ${THREADS_READ}) { pageInfo { hasNextPage } nodes { id isResolved isOutdated path line
+      reviewThreads(first: ${THREADS_READ}) { pageInfo { hasNextPage } nodes { id isResolved path line
         comments(first: 1) { nodes { author { login } body } }
         latest: comments(last: 1) { nodes { viewerDidAuthor } } } }
       commits(last: 1) { nodes { commit { committedDate statusCheckRollup {
@@ -120,7 +120,7 @@ export type PrState = {
   baseOid: string
   mergeCommit: string | null
   checks: CiCheck[]
-  /** The threads neither resolved nor outdated. */
+  /** The threads not resolved, outdated or not: a push that moves a thread's line does not answer it. */
   unresolvedThreads: Thread[]
   /** Each reviewer's latest review that requests changes, in the order GitHub lists them. */
   changeRequests: ChangeRequest[]
@@ -321,7 +321,7 @@ export function parsePr(reply: string, repo: string): PrState {
     mergeCommit: mergeCommit === null ? null : string(mergeCommit, "oid"),
     checks: checksOf(commit, repo),
     unresolvedThreads: nodes(pr, "reviewThreads")
-      .filter((thread) => !boolean(thread, "isResolved") && !boolean(thread, "isOutdated"))
+      .filter((thread) => !boolean(thread, "isResolved"))
       .map(threadOf),
     changeRequests: changeRequestsOf(pr, commits),
     cutOff: [

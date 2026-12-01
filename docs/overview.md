@@ -319,7 +319,7 @@ The script runs its own Actions in the same call, each at most once, then reads 
   branch be up to date. A branch only behind its base merges as it is: CI ran on its merge with the
   base, and an update would spend Actions minutes on a rule no one set.
 - **It merges on green CI or a Gate mark, and nothing else.** The dev's "merge without CI" (`--without-ci`) lets a Gate mark stand in for CI and merges with `--admin`, bar the merge named at a partial read. Under `pr.merge: auto`, a pull request
-  with no open thread or change request and the viewer's own authorship merges as CI ends.
+  with no unresolved thread or change request and the viewer's authorship merges at CI end.
   The script runs no Review: `/sdlc-pr-review` runs before it, and an open Finding is a review
   thread ([ADR 0036](adr/0036-the-review-skill-posts-only-open-findings-as-threads.md)).
 - **It squash merges with `--match-head-commit`**, so a push during the decision never merges blind.
