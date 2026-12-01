@@ -592,8 +592,8 @@ instruction. How the script decides is in
 [How the Ship script merges a pull request](../../docs/overview.md#how-the-ship-script-merges-a-pull-request);
 the agent's steps are in its [`SKILL.md`](skills/sdlc-pr-ship/SKILL.md).
 
-`/sdlc-pr-review` reviews a pull request before `/sdlc-pr-ship`: you pick from one table what the agent
-fixes, and a Finding left open is a review thread that parks the Ship script for you
+`/sdlc-pr-review` reviews a pull request before `/sdlc-pr-ship`: on your own pull request you pick from
+one table what the agent fixes, on another author's it only reports and posts, and a Finding left open is a review thread that parks the Ship script for you
 ([ADR 0036](../../docs/adr/0036-the-review-skill-posts-only-open-findings-as-threads.md),
 [`SKILL.md`](skills/sdlc-pr-review/SKILL.md)).
 

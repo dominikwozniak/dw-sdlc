@@ -568,7 +568,7 @@
       "id": "skills.pr-review",
       "name": "sdlc-pr-review",
       "group": "skills",
-      "summary": "Reviews a pull request with fresh Lenses; the dev picks from one table, and Findings left open are posted as threads.",
+      "summary": "Reviews a pull request with fresh Lenses; fixes only the dev's own, and posts Findings left open as threads.",
       "code": ["plugins/sdlc/skills/sdlc-pr-review/"],
       "docs": [
         "plugins/sdlc/README.md#shipping-a-pull-request",
