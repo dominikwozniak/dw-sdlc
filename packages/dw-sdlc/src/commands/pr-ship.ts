@@ -68,11 +68,12 @@ step, and a red Gate is fixed and pushed as under fix-ci. CI unavailable answers
 with gate.steps or without. It moves aside the CI rows only, fix-ci, unverified, ci-pending, ci-stuck
 and ci-limit; conflicts, threads, changes requested, a required approval, a draft, another author's
 pull request and a partial read hold the merge under it too. It does not imply
---merge: the merge follows pr.merge. Every merge it runs or names for the dev is gh pr merge <n>
+--merge: the merge follows pr.merge. Every merge it runs or names for the dev, bar the one at partial-read, is gh pr merge <n>
 --admin --squash --match-head-commit <head>, since gh turns on auto-merge in place of merging while
 required checks have not passed. A merge GitHub refuses, as for a viewer whose role cannot bypass the
-rules, parks ready-to-merge with that command as the dev's step. Without --without-ci no merge carries
---admin.
+rules, parks ready-to-merge with that command as the dev's step. The merge named at partial-read carries
+no --admin: GitHub keeps enforcing its protection on what the read missed, and the dev adds --admin by
+hand once they have looked. Without --without-ci no merge carries --admin.
 Under footprint local in .ai/agentic.config.json or its local layer, the script reads no dw-sdlc/gate
 status: the Gate marks come from .git/dw-sdlc/gates/<n>.json, under the common git dir, the file
 gate --mark writes. Every decision is the one the status would give.

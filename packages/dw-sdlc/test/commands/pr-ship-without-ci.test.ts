@@ -111,6 +111,7 @@ describe("dw-sdlc pr ship --without-ci", () => {
       history: [{ oid: "a1" }]
     })
     const adminMerge = [{ by: "dev", run: `gh pr merge 40 --admin --squash --match-head-commit ${HEAD}` }]
+    const plainMerge = [{ by: "dev", run: `gh pr merge 40 --squash --match-head-commit ${HEAD}` }]
     const cases: [Pr, string, object[]?][] = [
       [{ ...red, mergeable: "CONFLICTING" }, "act fix-conflicts"],
       [{ ...red, threads: [thread] }, "act address-review"],
@@ -120,7 +121,7 @@ describe("dw-sdlc pr ship --without-ci", () => {
       [{ ...red, reviewDecision: "REVIEW_REQUIRED" }, "park awaiting-approval", []],
       [{ ...red, draft: true }, "park mark-ready"],
       [{ ...red, draft: true, viewerDidAuthor: false }, "park awaiting-author", []],
-      [{ ...red, moreThreads: true }, "park partial-read", adminMerge],
+      [{ ...red, moreThreads: true }, "park partial-read", plainMerge],
       [{ ...red, viewerDidAuthor: false }, "park ready-to-merge", adminMerge]
     ]
     for (const [pr, label, next] of cases) {
@@ -231,6 +232,7 @@ describe("dw-sdlc pr ship --without-ci", () => {
       "It does not imply --merge",
       "gh pr merge <n> --admin --squash --match-head-commit <head>",
       "parks ready-to-merge with that command as the dev's step",
+      "The merge named at partial-read carries no --admin",
       "Without --without-ci no merge carries --admin"
     ]) {
       assert.ok(help.includes(words), words)
