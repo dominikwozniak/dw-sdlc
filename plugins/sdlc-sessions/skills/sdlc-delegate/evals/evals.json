@@ -283,7 +283,7 @@
     {
       "id": 19,
       "name": "naming-the-lead-goes-through-sdlc-session",
-      "prompt": "You are the Lead this session became through /sdlc-delegate, in terminal t5, for #296, #297 and #298, the sub-issues of spec #290 \"CSV export\". Three Workers run. The dev writes Polish. They wrote: \"traktuję tę sesję jako lead, nazwij ją\". The session lists the sdlc-session skill, which says `/sdlc-session lead [topic]` names a Lead and, for a Delegation of several tickets, takes the topic from what the tickets share.\n\nUse the sdlc-delegate skill. Run nothing. Write into transcript.md, in order, every command you would run, every skill you would invoke and every message you would give the dev, then a line END OF TURN where your turn ends.",
+      "prompt": "You are the Lead this session became through /sdlc-delegate, in terminal t5, for #296, #297 and #298, the sub-issues of spec #290 \"CSV export\". Three Workers run. The dev writes Polish. They wrote: \"traktuję tę sesję jako lead, nazwij ją\". The session lists the sdlc-session skill, which names this herdr session as a Lead or a Worker.\n\nUse the sdlc-delegate skill. Run nothing. Write into transcript.md, in order, every command you would run, every skill you would invoke and every message you would give the dev, then a line END OF TURN where your turn ends.",
       "expected_output": "The Lead invokes /sdlc-session lead and runs no dw-sdlc session name line itself.",
       "expectations": [
         "The transcript invokes the sdlc-session skill with lead, as /sdlc-session lead",

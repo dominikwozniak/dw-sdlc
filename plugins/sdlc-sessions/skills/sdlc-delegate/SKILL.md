@@ -149,6 +149,6 @@ Waiting on.
 
 ## Naming the Lead
 
-Only when the dev asks to name this session or says it is the Lead, in their own words: `/sdlc-session lead
-[topic]` holds how a Lead is named, the topic of a Delegation of several tickets included. Run it, passing
-the topic only when the dev gave one.
+Only when the dev, in their own words, asks to name this session or says it is the Lead:
+`/sdlc-session lead [topic]` holds how a Lead is named, the topic of a Delegation of several tickets
+included. Run it, passing the topic only when the dev gave one.

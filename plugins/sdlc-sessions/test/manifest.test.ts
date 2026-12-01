@@ -143,8 +143,8 @@ describe("the sdlc-sessions plugin", () => {
     const text = skillText("sdlc-delegate")
     assert.doesNotMatch(text, /dw-sdlc session name/, "sdlc-session owns how a Lead is named")
     const naming = text.slice(text.indexOf("## Naming the Lead"))
-    assert.match(naming, /Only when the dev asks to name this session or says it is the Lead/)
-    assert.match(naming, /`\/sdlc-session lead\s+\[topic\]`/)
+    assert.match(naming, /Only when the dev, in their own words, asks to name this session or says it is the Lead/)
+    assert.match(naming, /`\/sdlc-session lead \[topic\]`/)
     assert.doesNotMatch(naming, /herdr-app|hc label|hc get/)
   })
 
