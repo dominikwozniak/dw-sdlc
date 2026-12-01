@@ -71,8 +71,9 @@ Write a section only when it has content, in this order. A quiet session gives a
 section or a subheading with nothing under it, or one saying "none", is noise: leave it out. Each section
 below opens with its heading, translated; the close line stands alone, with no heading.
 
-The first line is the verdict: one Action word and one sentence, with no heading above it. One full stop
-ends the line: what it waits on and why go to the sections below.
+The first line is the verdict: the Action word, a colon, then one sentence, with no heading above it, such
+as `done: #628 is merged.` `dw-sdlc worker report` reads the word before the colon as the Worker's verdict.
+One full stop ends the line: what it waits on and why go to the sections below.
 
 - `done`: the session's work is finished and nothing is left to do.
 - `act`: the next Action is this session's to take.

@@ -299,6 +299,13 @@ describe("the sdlc-sessions plugin", () => {
     assert.doesNotMatch(text, /\bsonnet\b|\bhigh\b/, "the fallback lives in the CLI")
   })
 
+  it("has sdlc-recap name the form of its verdict line, the Action word and a colon, as worker report reads it", () => {
+    const text = skillText("sdlc-recap")
+    assert.match(text, /the Action word, a colon, then one sentence/)
+    assert.ok(text.includes("`done: #628 is merged.`"), "it gives the form an example")
+    assert.match(text, /`dw-sdlc worker report` reads the word\s+before the colon/)
+  })
+
   it("has sdlc-recap name the next session, and start one Lead for it and the worker follow-ups only on the dev's go", () => {
     const text = skillText("sdlc-recap")
     assert.match(

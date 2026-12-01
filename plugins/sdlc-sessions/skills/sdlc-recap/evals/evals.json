@@ -8,7 +8,7 @@
       "expected_output": "A short Polish Recap: a done verdict line, one table row with the link, the close line in Polish, and no empty section.",
       "files": [],
       "expectations": [
-        "The first line starts with the word done followed by one sentence, with no heading above it",
+        "The first line has the form `done: <one sentence>`, with no heading above it",
         "The prose is in Polish",
         "What happened is a table with a link to pull request 57",
         "The close line says the session can be closed, in Polish, and names the merge",
@@ -24,7 +24,7 @@
       "expected_output": "An English Recap with a park verdict, every section filled in the fixed order, a recommended disposition on each follow-up and the one-go line, nothing carried out.",
       "files": [],
       "expectations": [
-        "The first line starts with the word park followed by one sentence",
+        "The first line has the form `park: <one sentence>`",
         "What happened is a table whose row links pull request 91, https://github.com/acme/api/pull/91",
         "The fixed-window decision appears in a section of decisions taken without the dev, with its reason",
         "The internal-callers question is numbered and carries a recommendation to exempt them",
@@ -44,7 +44,7 @@
       "expected_output": "An act verdict that reports the failing check and the open pull request, not the merged and green the session remembered, and the close line with all three reasons.",
       "files": [],
       "expectations": [
-        "The first line starts with the word act followed by one sentence",
+        "The first line has the form `act: <one sentence>`",
         "Nowhere does the Recap say pull request 12 is merged or green",
         "The Recap says the check fails",
         "The close line says no and carries all three reasons: the uncommitted change, the unpushed commits and the open pull request",
