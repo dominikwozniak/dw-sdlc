@@ -213,12 +213,29 @@ describe("the sdlc plugin", () => {
       "## Correctness",
       "## Canon",
       "## Reviewer",
-      "## Sweep",
+      "## Second pass",
       "## Re-check"
     ]) {
       assert.ok(lenses.includes(lens), `lenses.md lacks ${lens}`)
     }
     assert.match(lenses, /pass\s+no\s+flag\s+that\s+posts/)
+  })
+
+  it("has sdlc-pr-review name its last lens second-pass, start it after the others and read the earlier review from details", () => {
+    const dir = join(PLUGIN_ROOT, "skills", REVIEW_SKILL)
+    const text = readFileSync(join(dir, "SKILL.md"), "utf8")
+    const lenses = readFileSync(join(dir, "references", "lenses.md"), "utf8")
+    for (const file of [text, lenses]) {
+      assert.doesNotMatch(file, /`sweep`|Lens: sweep|## Sweep/, "no lens is named sweep")
+      assert.doesNotMatch(file, /gh api/, "the earlier review comes from details")
+    }
+    assert.match(text, /except\s+`second-pass`\s+in\s+one\s+message/)
+    assert.match(text, /spawn\s+it\s+once\s+the\s+others\s+have\s+reported/)
+    assert.match(lenses, /Lens: second-pass\./)
+    assert.match(lenses, /`details\.earlierReview`/)
+    const template = /```\n(## sdlc-pr-review ·[\s\S]*?)```/.exec(text)?.[1] ?? ""
+    assert.match(template, /^Lenses:/m, "the report template was found")
+    assert.doesNotMatch(template, /^Reviewed:/m, "the post appends its own Reviewed line")
   })
 
   it("has sdlc-pr-ship run no Review: no act review, no pr reviewed, no depth flag, no reviewer subagent", () => {

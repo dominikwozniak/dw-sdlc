@@ -60,9 +60,14 @@ const POSTED: Response = { stdout: JSON.stringify({ html_url: "https://github.co
 
 type Called = Run & { calls: string[][]; json: Record<string, any> | undefined }
 
-function review(root: string, args: string[], commands: Record<string, Response>): Called {
+function review(
+  root: string,
+  args: string[],
+  commands: Record<string, Response | Response[]>,
+  env: NodeJS.ProcessEnv = {}
+): Called {
   const gh = fakeGh({ commands: { "api --paginate": reviews(), "api -X": POSTED, ...commands } })
-  const ran = runBin(["pr", "review", ...args], root, gh.env)
+  const ran = runBin(["pr", "review", ...args], root, { ...gh.env, ...env })
   let json: Record<string, any> | undefined
   try {
     json = JSON.parse(ran.stdout)
@@ -165,14 +170,14 @@ describe("dw-sdlc pr review", () => {
     assert.deepEqual(standard.lenses, ["correctness", "canon", "reviewer"])
   })
 
-  it("runs a reviewer the call names at every level, over the config's, and deep adds the sweep", () => {
+  it("runs a reviewer the call names at every level, over the config's, and deep adds the second pass", () => {
     const { root } = checkout({ [COMMITTED_FILE]: { review: { skill: "/team-review" } } })
     const head = change(root, "src/a.ts", 5)
     const named = ok(review(root, ["--reviewer", "/security-review", "--json"], { "pr view": view(head) })).details
     assert.deepEqual([named.lenses, named.reviewer], [["light", "reviewer"], "/security-review"])
     const deep = ok(review(root, ["--level", "deep", "--json"], { "pr view": view(head) })).details
     assert.deepEqual([deep.level, deep.levelReason], ["deep", "set by --level"])
-    assert.deepEqual(deep.lenses, ["correctness", "canon", "reviewer", "sweep"])
+    assert.deepEqual(deep.lenses, ["correctness", "canon", "reviewer", "second-pass"])
   })
 
   it("re-checks the commits since the head an earlier review read, judging the level on the whole change", () => {
@@ -192,6 +197,51 @@ describe("dw-sdlc pr review", () => {
       ["src/b.ts"]
     )
     assert.equal(details.level, "standard", "110 lines in all")
+    assert.equal(details.earlierReview, `the table\n${markerOf(first)}`, "the earlier review's body, from the CLI")
+  })
+
+  it("carries no earlier review on a full review, even with one posted", () => {
+    const { root } = checkout()
+    const first = change(root, "src/a.ts", 5)
+    const head = change(root, "src/b.ts", 3, "fix")
+    const posted = { "pr view": view(head), "api --paginate": reviews(`the table\n${markerOf(first)}`) }
+    const full = ok(review(root, ["--level", "deep", "--json"], posted)).details
+    assert.deepEqual([full.mode, full.earlierReview], ["full", null])
+    const none = ok(review(root, ["--json"], { "pr view": view(head) })).details
+    assert.deepEqual([none.mode, none.earlierReview], ["full", null])
+  })
+
+  it("asks for a full review of a re-check when the call names a reviewer, the reason naming it", () => {
+    const { root } = checkout({ [COMMITTED_FILE]: { review: { skill: "/team-review" } } })
+    const first = change(root, "src/a.ts", 5)
+    const head = change(root, "src/b.ts", 3, "fix")
+    const posted = { "pr view": view(head), "api --paginate": reviews(markerOf(first)) }
+    const config = ok(review(root, ["--json"], posted)).details
+    assert.deepEqual([config.mode, config.reviewer], ["recheck", "/team-review"], "the config's reviewer asks nothing")
+    const named = ok(review(root, ["--reviewer", "/security-review", "--json"], posted)).details
+    assert.deepEqual(
+      [named.mode, named.since, named.modeReason, named.lenses, named.reviewer],
+      ["full", first, "--reviewer /security-review asks for a full review", ["light", "reviewer"], "/security-review"]
+    )
+    const both = ok(review(root, ["--level", "deep", "--reviewer", "/x", "--json"], posted)).details
+    assert.equal(both.modeReason, "--level deep and --reviewer /x ask for a full review")
+  })
+
+  it("leaves the lockfiles out of the diff the lenses run, and its files", () => {
+    const { root } = checkout()
+    change(root, "pnpm-lock.yaml", 500)
+    const head = change(root, "src/a.ts", 10)
+    const { details } = ok(review(root, ["--json"], { "pr view": view(head) }))
+    const base = git(root, "merge-base", "origin/main", "HEAD").trim()
+    assert.equal(details.diff.command, `git diff ${base} ${head} -- . ':(exclude)pnpm-lock.yaml'`)
+    assert.deepEqual(
+      details.diff.files.map(({ path }: { path: string }) => path),
+      ["src/a.ts"]
+    )
+    assert.equal(details.diff.lines, 10)
+    assert.equal(details.level, "light")
+    const lenses = git(root, "diff", "--stat", base, head, "--", ".", ":(exclude)pnpm-lock.yaml")
+    assert.doesNotMatch(lenses, /pnpm-lock/)
   })
 
   it("answers reviewed when the earlier review read the head, the dev's next step the Ship script", () => {
@@ -275,6 +325,61 @@ describe("dw-sdlc pr review", () => {
         event: "COMMENT",
         body: `## sdlc-pr-review · light · clean\n\nReviewed: \`${first.slice(0, 7)}\`\n${markerOf(first)}\n`,
         comments: [{ path: "src/b.ts", line: 2, side: "RIGHT", body: "decide: keep it?" }]
+      })
+    })
+
+    describe("right after a push", () => {
+      // Under DW_SDLC_NOW the wait moves its clock instead of sleeping; the looks it makes are the same.
+      const NOW = { DW_SDLC_NOW: "2026-12-01T00:00:00Z" }
+
+      function pushed(views: (first: string, head: string) => Response[]) {
+        const { root } = checkout()
+        const first = change(root, "src/a.ts", 10)
+        const head = change(root, "src/b.ts", 4, "fix")
+        const file = join(scratch("review"), "review.json")
+        write(file, JSON.stringify({ body: "## sdlc-pr-review · light · clean", threads: [] }))
+        const run = review(
+          root,
+          ["--post", file, "--reviewed", first, "--json"],
+          { "pr view": views(first, head) },
+          NOW
+        )
+        return { run, head, views: run.calls.filter((call) => call[0] === "pr" && call[1] === "view").length }
+      }
+
+      it("waits for GitHub to report the pushed head, then posts on it", () => {
+        const { run, head, views } = pushed((first, pushedHead) => [view(first), view(first), view(pushedHead)])
+        const { details } = ok(run)
+        assert.equal(details.url, "https://github.com/o/r/pull/7#pullrequestreview-1")
+        assert.equal(views, 3, "the call's own look and two more")
+        const call = run.calls.find((args) => args[0] === "api" && args[1] === "-X")
+        assert.ok(call, JSON.stringify(run.calls))
+        assert.equal(JSON.parse(readFileSync(call[5] ?? "", "utf8")).commit_id, head)
+      })
+
+      it("exits 2 when GitHub still reports the old head past the bound, posting nothing", () => {
+        const { run, views } = pushed((first) => [view(first)])
+        const { error, remedy, performed } = stopped(run)
+        assert.match(error, /GitHub still reports the head \w{7} of #7, not the pushed \w{7}, after 30 s/)
+        assert.match(remedy, /check the push reached GitHub/)
+        assert.deepEqual(performed, [])
+        assert.equal(views, 11, "the call's own look and ten more")
+        assert.equal(
+          run.calls.some((args) => args[1] === "-X"),
+          false
+        )
+      })
+
+      it("does not wait for a head the checkout does not descend from", () => {
+        const { run, views } = pushed(() => [view("a".repeat(40))])
+        assert.match(stopped(run).error, /is not the head aaaaaaa of #7/)
+        assert.equal(views, 1)
+      })
+
+      it("lists the bound in --help", () => {
+        const { root } = checkout()
+        const help = runBin(["pr", "review", "--help"], root, {})
+        assert.match(help.stdout, /looks every\s+3 s for up to 30 s for the pushed head/)
       })
     })
 

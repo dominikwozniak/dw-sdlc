@@ -10,10 +10,10 @@ import { scratch, write } from "./harness.ts"
 export type Response = { stdout?: string; stderr?: string; exit?: number }
 /**
  * The GraphQL replies in the order gh serves them, and every other call's answer by its whole arguments, else
- * its first two words. `backlog` answers the query recap reads its next candidates with, apart from that
+ * its first two words; a list answers its calls in order, the last one again from then on. `backlog` answers the query recap reads its next candidates with, apart from that
  * order: an empty backlog when left out.
  */
-export type Scenario = { graphql?: Response[]; commands?: Record<string, Response>; backlog?: Response }
+export type Scenario = { graphql?: Response[]; commands?: Record<string, Response | Response[]>; backlog?: Response }
 
 export type FakeGh = {
   /** The environment that puts this gh first on PATH, with no GH_HOST or DW_SDLC_NOW from the machine. */
@@ -28,11 +28,21 @@ function answer({ stdout = "", stderr = "", exit = 0 }: Response): string {
   return `printf '%s' ${quoted(stdout)}; printf '%s' ${quoted(stderr)} >&2; exit ${exit}`
 }
 
+/** The arm of one command: its response, or a list of them served in order with the last one repeating. */
+function commandReply(response: Response | Response[], index: number): string {
+  if (!Array.isArray(response)) {
+    return answer(response)
+  }
+  const last = response.length - 1
+  const cases = response.map((one, n) => `${n}) ${answer(one)} ;;`).join(" ")
+  return `k=0; while [ -e "$dir/seq${index}.$k" ] && [ $k -lt ${last} ]; do k=$((k + 1)); done; : >"$dir/seq${index}.$k"; case $k in ${cases} esac`
+}
+
 /** The scenario as a plain sh script, since a test makes many gh calls and each would boot Node. */
 function script(dir: string, { graphql = [], commands = {}, backlog = backlogOf([]) }: Scenario): string {
   const replies = graphql.map((response, n) => `    ${n}) ${answer(response)} ;;`).join("\n")
   const arms = Object.entries(commands)
-    .map(([key, response]) => `  ${quoted(key)}) ${answer(response)} ;;`)
+    .map(([key, response], index) => `  ${quoted(key)}) ${commandReply(response, index)} ;;`)
     .join("\n")
   return `#!/bin/sh
 dir=${quoted(dir)}
