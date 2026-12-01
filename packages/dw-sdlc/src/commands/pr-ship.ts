@@ -52,9 +52,10 @@ The CI limit is three heads in a row whose CI failed, the head counted: the thir
 dev's turn, with the failing checks under details.checks and the dev's two ways on in next, fix it or say
 "merge without CI". The count reads the last 100 commits of the pull request, each with its CI state. A
 head the update-branch merge made counts; CI unavailable that no Gate mark stands in for counts; a green
-head, or a head a Gate mark stands on, resets the count; a commit no check reported on, or whose checks
-all skipped, still run or were cancelled, counts for nothing. A rebase or a force push rewrites the history and restarts
-the count. A rerun of failed jobs is no head and never counts: red again on the same head is fix-ci.
+head, or a head a Gate mark stands on that no CI check fails, resets the count; a commit no check
+reported on, or whose checks all skipped, still run or were cancelled, counts for nothing. A rebase or a
+force push rewrites the history and restarts the count. A rerun of failed jobs is no head and never
+counts: red again on the same head is fix-ci.
 CI unavailable is a GitHub Actions job on the head that failed with no step run, as GitHub leaves it
 under a billing lock. Under the default pr.ciUnavailable ci it fails as any check does. Under gate,
 with gate.steps the agent proves the head with dw-sdlc gate --mark, act prove-locally, and a Gate

@@ -140,6 +140,11 @@ describe("dw-sdlc pr ship at the CI limit", () => {
     assert.equal(label(onHead), "park ready-to-merge")
   })
 
+  it("counts a head a Gate mark stands on when a CI check fails on it: the Gate passed where CI did not", () => {
+    const marked = { oid: "a2", checks: [FAILING, MARKED] }
+    assert.equal(label(ship({ ...GREEN, checks: [FAILING], history: [red("a1"), marked] })), "park ci-limit")
+  })
+
   it("reads the Gate mark of a past head from the local file under footprint local", () => {
     const files = {
       ...GATED,
