@@ -97,7 +97,7 @@ describe("the bin lines of a skill", () => {
     )
   })
 
-  it("reach the session subcommands from the sdlc-session skill and the naming of sdlc-delegate", () => {
+  it("reach the session subcommands from the sdlc-session skill alone", () => {
     const sessions = join(PLUGINS, "sdlc-sessions", "skills")
     const lines = (name: string): string[] =>
       binLines(readFileSync(join(sessions, name, "SKILL.md"), "utf8")).map(({ text }) => text)
@@ -106,7 +106,10 @@ describe("the bin lines of a skill", () => {
       "session name <topic> --role worker --json",
       "session ls"
     ])
-    assert.ok(lines("sdlc-delegate").includes("session name lead-<topic> --role lead --json"))
+    assert.deepEqual(
+      lines("sdlc-delegate").filter((line) => line.startsWith("session")),
+      []
+    )
   })
 
   it("reach the Report line of the Brief template, a command in the middle of a sentence", () => {

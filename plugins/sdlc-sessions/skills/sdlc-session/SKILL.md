@@ -51,6 +51,10 @@ With a topic from the dev, use it as given. Without one, take it from the curren
 issue number and a short slug (`489-session-helper`), else the branch name, else the topic of this
 conversation. The command builds the name from it.
 
+For a Delegation of several tickets, take what the tickets share: the slug of their spec or parent issue
+(`session-helper`), else the lowest and highest issue number with the theme (`611-613-worker-plan`). The
+first ticket alone names one piece of it.
+
 ## `lead [topic]`
 
 1. Find the topic.
@@ -64,7 +68,8 @@ conversation. The command builds the name from it.
    topic came from, such as `named lead-489-session-helper, from issue #489`, so the dev can correct it;
    when `details.renamed` is false, say this session already had that name.
 
-Then this session is a Lead for the rest of the conversation, with these habits:
+Then this session is a Lead for the rest of the conversation, with these habits. A session that
+`/sdlc-delegate` already made a Lead has them in force: the run only puts the name on its terminal.
 
 - It writes no code and commits nothing. It turns work into tickets or Briefs, and keeps one thing at a
   time with the dev.

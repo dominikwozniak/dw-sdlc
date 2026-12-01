@@ -139,14 +139,19 @@ describe("the sdlc-sessions plugin", () => {
     )
   })
 
-  it("has sdlc-delegate name the Lead by the bin, not by raw herdr-app and hc lines", () => {
+  it("has sdlc-delegate point its naming to /sdlc-session lead and keep no session name line", () => {
     const text = skillText("sdlc-delegate")
+    assert.doesNotMatch(text, /dw-sdlc session name/, "sdlc-session owns how a Lead is named")
     const naming = text.slice(text.indexOf("## Naming the Lead"))
-    assert.ok(naming.includes("dw-sdlc session name lead-<topic> --role lead"))
-    assert.doesNotMatch(naming, /herdr-app|hc label/)
-    assert.match(naming, /Only when the dev asks/)
-    assert.match(naming, /with `details.previous` when it replaced another name/)
-    assert.doesNotMatch(naming, /hc get/, "session name reads the name herdr holds")
+    assert.match(naming, /Only when the dev, in their own words, asks to name this session or says it is the Lead/)
+    assert.match(naming, /`\/sdlc-session lead \[topic\]`/)
+    assert.doesNotMatch(naming, /herdr-app|hc label|hc get/)
+  })
+
+  it("has sdlc-session choose the topic of a Delegation of several tickets and leave the habits of a made Lead in force", () => {
+    const text = skillText("sdlc-session")
+    assert.match(text, /For a Delegation of several tickets, take what the tickets share/)
+    assert.match(text, /A session that\s+`\/sdlc-delegate` already made a Lead has them in force/)
   })
 
   it("has each skill carry one Skill frame block of the sections it uses, next only where a Next line ends it", () => {

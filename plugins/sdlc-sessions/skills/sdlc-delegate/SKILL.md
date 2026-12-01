@@ -149,7 +149,6 @@ Waiting on.
 
 ## Naming the Lead
 
-Only when the dev asks, name this session `lead-<topic>`, with
-`dw-sdlc session name lead-<topic> --role lead --json`, which labels this terminal and renames its tab.
-Take its agent step, and say `details.name`, with `details.previous` when it replaced another name; when
-`details.renamed` is false, this session already had that name.
+Only when the dev, in their own words, asks to name this session or says it is the Lead:
+`/sdlc-session lead [topic]` holds how a Lead is named, the topic of a Delegation of several tickets
+included. Run it, passing the topic only when the dev gave one.
