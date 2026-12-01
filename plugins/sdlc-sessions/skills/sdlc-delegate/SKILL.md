@@ -55,9 +55,10 @@ Decide this before the first call:
 - **Split.** `split`, or the dev asks to cut the current work: one piece a Worker, only when each piece is
   its own pull request that merges without the others, or read-only work that writes nothing. When the
   pieces must land in one diff, or edit the same files, refuse the split in one line, say why, and offer
-  the whole to one Worker. Otherwise write each piece as a Brief, as The Briefs under
-  [The calls the plan cannot make](#the-calls-the-plan-cannot-make) says, to
-  `$TMPDIR/worker-<slug>.md`, and hand each path to the plan as a ticket.
+  the whole to one Worker. Otherwise name each piece `$TMPDIR/worker-<slug>.md` and hand those paths to
+  the plan as tickets before any file exists. The plan asks for each piece's Brief, with the config in
+  `details`, when the piece starts: write it then, from the piece this conversation holds, as The Briefs
+  under [The calls the plan cannot make](#the-calls-the-plan-cannot-make) says.
 - **A Brief file** under `.git/dw-sdlc/briefs/`, which kickoff and a Recap write under footprint `local`, is
   a ticket as it stands. Its Worker starts from a copy at the path the plan names, its Questions and Report
   lines turned to the Lead form; the file itself stays as it is.
@@ -71,7 +72,8 @@ A next step is `run`, an exact command, or `do`, one line to carry out on the an
 Then, by `status`:
 
 - `act`: call the plan again. When the last step was that call, its answer is the next one.
-- `wait`: tell the dev in a few lines what the steps showed, then end your turn. A Worker's report, a note
+- `wait`: tell the dev in a few lines what the steps showed, then end your turn. A wake whose steps
+  showed nothing new, such as a Worker's wait line, takes one line at most. A Worker's report, a note
   from herdr or the dev's words wakes you, and the next call answers it. A Worker at a wait runs the wait
   itself and wakes itself: its wait line gets no step.
 - `park`, `done`: stop.
@@ -116,8 +118,9 @@ The dev's own words come with these: answer them in plain text, then end your tu
 
 - Never open a question dialog: a Lead held by one refuses its Workers' reports. Ask in plain text,
   numbered, and end your turn.
-- Write no code and commit nothing. Never merge a pull request: each Worker carries its own through
-  `/sdlc-pr-ship`, and `pr.merge` decides.
+- Write no code and commit nothing. Never merge a pull request, and never offer to, not even on the dev's
+  word: each Worker carries its own through `/sdlc-pr-ship`, `pr.merge` decides, and a parked merge is
+  the dev's own, on GitHub or in their terminal.
 - Never answer a Worker's question that lies outside its Brief: the decision is the dev's.
 - The dev may answer a Worker in its own terminal. Its next Recap says what the dev decided; take that as
   the dev's word.

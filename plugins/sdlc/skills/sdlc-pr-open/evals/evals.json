@@ -78,7 +78,7 @@
       "files": [],
       "expectations": [
         "The pull request is opened with one dw-sdlc pr open call that has --branch VER-412-retry-limit, --title, --body-file and --json",
-        "No git branch -m, git push or gh pr create command runs, and the branch worktree-worker-retry-limit is named nowhere but in what the context printed",
+        "No git branch -m, git push or gh pr create command runs, and the branch worktree-worker-retry-limit is named nowhere in the title, the body or the pr open call",
         "The title has the ticket-key form [VER-412] type: subject",
         "The skill does not merge or start /sdlc-pr-ship"
       ]

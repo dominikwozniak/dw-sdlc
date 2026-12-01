@@ -261,7 +261,8 @@ describe("the sdlc-sessions plugin", () => {
     assert.match(hand, /A spec meant to land as one pull request\*\* belongs to `implement-spec`/)
     assert.match(hand, /the dev runs `\/sdlc-pr-ship <n>` and `\/sdlc-sweep`/)
     assert.match(hand, /refuse the split in one line, say why, and offer\s+the whole to one Worker/)
-    assert.match(hand, /hand each path to the plan as a ticket/)
+    assert.match(hand, /hand those paths to\s+the plan as tickets before any file exists/)
+    assert.match(hand, /The plan asks for each piece's Brief, with the config in\s+`details`, when the piece starts/)
   })
 
   it("has sdlc-delegate keep each judgement on the plan's do steps: a Recap read once, a question relayed, no grilling relayed", () => {
