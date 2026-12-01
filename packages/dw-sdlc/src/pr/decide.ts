@@ -422,12 +422,13 @@ const ROWS: Row[] = [
   {
     // A failure or an open thread past what the read holds shows in no row above.
     when: (pr) => pr.cutOff.length > 0,
-    answer: (pr, _, policy) => ({
+    answer: (pr) => ({
       status: "park",
       action: "partial-read",
       actor: "dev",
       reason: `the read holds only ${pr.cutOff.join(" and ")}: the merge is the dev's`,
-      next: [dev(devCommand(pr, "merge", policy))]
+      // No --admin: GitHub keeps enforcing its protection on what the read missed, until the dev looks.
+      next: [dev(devCommand(pr, "merge", { withoutCi: false }))]
     })
   },
   {

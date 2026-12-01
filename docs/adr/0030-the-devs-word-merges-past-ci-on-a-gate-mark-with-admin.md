@@ -24,7 +24,10 @@ for the dev. `--admin` is needed because, while required checks have not passed,
 auto-merge in place of merging. This repository has `allow_auto_merge: false` and a ruleset requiring
 `Check / Check` on `main`, which the admin role bypasses. `--admin` also passes over a required
 approval, but the `awaiting-approval`, changes-requested and thread rows park before the merge row,
-so it never merges past a blocker the script reads. Without `--without-ci` no merge carries `--admin`.
+so it never merges past a blocker the script reads. The one exception is the merge named at
+`partial-read`: the read missed a failure or an open thread, so that merge carries no `--admin`, GitHub
+keeps enforcing its protection, and the dev adds `--admin` by hand once they have looked. Without
+`--without-ci` no merge carries `--admin`.
 
 ## Considered Options
 
