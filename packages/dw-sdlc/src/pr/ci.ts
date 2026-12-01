@@ -19,19 +19,19 @@ export const RECHECK_FLOOR = 60
 export const RECHECK_CEILING = 600
 
 /** When the head's CI could start: its commit, or its ready when it left draft later, since a draft runs nothing. */
-export function ciStartOf(pr: PrState): number {
+function ciStartOf(pr: PrState): number {
   return Math.max(Date.parse(pr.headCommittedAt), Date.parse(pr.readyAt ?? pr.headCommittedAt))
 }
 
 /** The checks of a commit that are CI: the ones dw-sdlc posts itself, as the Gate mark, are not. */
 const ciChecks = (checks: CiCheck[]): CiCheck[] => checks.filter((check) => !check.name.startsWith(OWN_PREFIX))
 
-export function ciOf(pr: PrState): CiCheck[] {
+function ciOf(pr: PrState): CiCheck[] {
   return ciChecks(pr.checks)
 }
 
 /** Whether `now` is within the grace from when the head's CI could start. */
-export function inGraceOf(pr: PrState, now: number): boolean {
+function inGraceOf(pr: PrState, now: number): boolean {
   return now - ciStartOf(pr) <= GRACE_SECONDS * 1000
 }
 
@@ -39,7 +39,7 @@ export function inGraceOf(pr: PrState, now: number): boolean {
  * Whether the head, committed by the ready so it may have run as a draft, still waits for a skipped
  * workflow's own run started after the ready. A skip is never that run, however late GitHub records it.
  */
-export function awaitsReadyRunsOf(pr: PrState): boolean {
+function awaitsReadyRunsOf(pr: PrState): boolean {
   const ready = pr.readyAt === null ? null : Date.parse(pr.readyAt)
   if (ready === null || Date.parse(pr.headCommittedAt) > ready) {
     return false
@@ -56,12 +56,12 @@ export function awaitsReadyRunsOf(pr: PrState): boolean {
 /** What a check is a run of: its workflow, or its own name for another app's check. */
 const runOf = ({ workflow, name }: CiCheck): string => (workflow === null ? `check ${name}` : `workflow ${workflow}`)
 
-export function pendingOf(pr: PrState): CiCheck[] {
+function pendingOf(pr: PrState): CiCheck[] {
   return ciOf(pr).filter((check) => check.bucket === "pending")
 }
 
 /** When the pending checks started: the first start among them, one not yet started from when CI could start. */
-export function pendingStartOf(pr: PrState): number {
+function pendingStartOf(pr: PrState): number {
   return Math.min(
     ...pendingOf(pr).map((check) => (check.startedAt === null ? ciStartOf(pr) : Date.parse(check.startedAt)))
   )
@@ -72,7 +72,7 @@ export function pendingStartOf(pr: PrState): number {
  * higher middle of an even count, less the time since the first start among the head's checks, within
  * the floor and the ceiling; with no duration known, the floor. A merged head is timed the same way.
  */
-export function recheckOf(pr: PrState, now: number): number {
+function recheckOf(pr: PrState, now: number): number {
   const started = ciOf(pr).flatMap(({ startedAt }) => (startedAt === null ? [] : [Date.parse(startedAt)]))
   const start = started.length === 0 ? ciStartOf(pr) : Math.min(...started)
   const sorted = pr.ciDurations.toSorted((a, b) => a - b)
@@ -88,11 +88,11 @@ export function recheckOf(pr: PrState, now: number): number {
  * The checks that are CI unavailable, a GitHub Actions job that failed with no step run, when a Gate mark
  * may stand in for them; none when it may not, as they fail then.
  */
-export function unavailableOf(pr: PrState, markStandsIn: boolean): CiCheck[] {
+function unavailableOf(pr: PrState, markStandsIn: boolean): CiCheck[] {
   return markStandsIn ? ciOf(pr).filter((check) => check.bucket === "fail" && check.unstarted) : []
 }
 
-export function failingOf(pr: PrState, markStandsIn: boolean): CiCheck[] {
+function failingOf(pr: PrState, markStandsIn: boolean): CiCheck[] {
   const unavailable = unavailableOf(pr, markStandsIn)
   return ciOf(pr).filter((check) => check.bucket === "fail" && !unavailable.includes(check))
 }
@@ -103,12 +103,12 @@ function marked(checks: CiCheck[]): boolean {
 }
 
 /** Whether the head carries a Gate mark: the Gate passed on it. */
-export function proven(pr: PrState): boolean {
+function proven(pr: PrState): boolean {
   return marked(pr.checks)
 }
 
 /** How many heads in a row with failing CI park the Ship script: the CI limit. */
-export const CI_LIMIT = 3
+const CI_LIMIT = 3
 
 /**
  * The checks that make one commit red: the failing ones, bar CI unavailable when a Gate mark on the commit
@@ -121,7 +121,7 @@ function redOf(checks: CiCheck[], markStandsIn: boolean): CiCheck[] {
 }
 
 /** The checks that make the head red, as the CI limit's park lists them. */
-export function redChecksOf(pr: PrState, markStandsIn: boolean): CiCheck[] {
+function redChecksOf(pr: PrState, markStandsIn: boolean): CiCheck[] {
   return redOf(pr.checks, markStandsIn)
 }
 
@@ -137,7 +137,7 @@ function greenOf(checks: CiCheck[]): boolean {
  * as any does. A green head ends the row. A commit no check reported on, or whose checks still run or all
  * skipped, was never a head CI judged: it counts for nothing and ends nothing.
  */
-export function redHeadsOf(pr: PrState, markStandsIn: boolean): number {
+function redHeadsOf(pr: PrState, markStandsIn: boolean): number {
   let count = 0
   for (const { checks } of [...pr.ciHistory, pr].toReversed()) {
     if (redOf(checks, markStandsIn).length > 0) {
@@ -150,8 +150,53 @@ export function redHeadsOf(pr: PrState, markStandsIn: boolean): number {
 }
 
 /** Whether the head is the CI limit's: red itself, and the third head in a row with failing CI. */
-export function limitedOf(pr: PrState, markStandsIn: boolean): boolean {
+function limitedOf(pr: PrState, markStandsIn: boolean): boolean {
   return redOf(pr.checks, markStandsIn).length > 0 && redHeadsOf(pr, markStandsIn) >= CI_LIMIT
+}
+
+/** What the head's CI holds pending: its checks, when they started and when to read again. */
+export type Pending = { checks: CiCheck[]; start: number; recheckAfter: number }
+
+/**
+ * The head's CI as the decision reads it, each part empty or null when it does not hold. The parts exclude
+ * each other where the decision's order needs it: at the CI limit no check is failing or CI unavailable, and
+ * a draft or a head a Gate mark stands on holds no CI unavailable.
+ */
+export type CiStanding = {
+  /** The head is the third in a row with failing CI: how many in a row, and the checks that make it red. */
+  limit: { heads: number; red: CiCheck[] } | null
+  /** The checks failing on the head that are the agent's to fix. */
+  failing: CiCheck[]
+  /** The checks CI unavailable leaves to a Gate mark; none under pr.ciUnavailable ci. */
+  unavailable: CiCheck[]
+  /**
+   * The head ran nothing yet a check: `wait` within the grace, else `none` when no check reported or
+   * `skipped` when every one was. Null on a draft, which runs nothing until its ready.
+   */
+  unverified: "wait" | "none" | "skipped" | null
+  pending: Pending | null
+  /** A Gate mark stands on the head: the Gate passed on it. */
+  proven: boolean
+}
+
+/**
+ * The CI standing of `pr`'s head at `now`. `markStandsIn` says whether a Gate mark may stand in for CI
+ * unavailable: false under pr.ciUnavailable ci, where those checks fail as any check does.
+ */
+export function ciStandingOf(pr: PrState, markStandsIn: boolean, now: number): CiStanding {
+  const limited = limitedOf(pr, markStandsIn)
+  const ci = ciOf(pr)
+  const ranNothing = ci.every((check) => check.bucket === "skipping") || (awaitsReadyRunsOf(pr) && inGraceOf(pr, now))
+  const pending = pendingOf(pr)
+  return {
+    limit: limited ? { heads: redHeadsOf(pr, markStandsIn), red: redChecksOf(pr, markStandsIn) } : null,
+    failing: limited ? [] : failingOf(pr, markStandsIn),
+    unavailable: limited || pr.draft || proven(pr) ? [] : unavailableOf(pr, markStandsIn),
+    unverified: pr.draft || !ranNothing ? null : inGraceOf(pr, now) ? "wait" : ci.length === 0 ? "none" : "skipped",
+    pending:
+      pending.length === 0 ? null : { checks: pending, start: pendingStartOf(pr), recheckAfter: recheckOf(pr, now) },
+    proven: proven(pr)
+  }
 }
 
 /** A failing check as the agent reads it: its link, and the command that prints a GitHub Actions job's log. */
