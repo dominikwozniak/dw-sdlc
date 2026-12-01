@@ -53,7 +53,7 @@ dev's turn, with the failing checks under details.checks and the dev's two ways 
 "merge without CI". The count reads the last 100 commits of the pull request, each with its CI state. A
 head the update-branch merge made counts; CI unavailable that no Gate mark stands in for counts; a green
 head, or a head a Gate mark stands on, resets the count; a commit no check reported on, or whose checks
-all skipped or still run, counts for nothing. A rebase or a force push rewrites the history and restarts
+all skipped, still run or were cancelled, counts for nothing. A rebase or a force push rewrites the history and restarts
 the count. A rerun of failed jobs is no head and never counts: red again on the same head is fix-ci.
 CI unavailable is a GitHub Actions job on the head that failed with no step run, as GitHub leaves it
 under a billing lock. Under the default pr.ciUnavailable ci it fails as any check does. Under gate,
@@ -87,7 +87,8 @@ what the state allows: no git switch when the checkout is on another branch, no 
 not local or its tip is not the merged head, which a do step then says. While the head ref still
 stands on the remote, git push origin --delete <branch> follows as the dev's step: the remote branch
 goes through the repository's delete_branch_on_merge, never --delete-branch. A fork's branch is named
-nowhere. In a linked worktree the one step is the dev's /sdlc-sweep.
+nowhere. The local branch is the pull request's by its own name or by the name its upstream gives, and
+-D names it as it is local. In a linked worktree the one step is the dev's /sdlc-sweep.
 Every answer carries next, the steps to follow in order, and each blocker carries its own next, so
 one push can answer every blocker. A step is by agent or by dev. { by, run } is an exact command: for
 the agent a shell command, for the dev what they type, a shell command or a slash command. { by, do }
