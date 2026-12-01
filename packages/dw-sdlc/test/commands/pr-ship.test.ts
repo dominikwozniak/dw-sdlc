@@ -847,7 +847,12 @@ describe("dw-sdlc pr ship hands the pull request to the agent", () => {
   })
 
   it("does not merge past a decide thread a push made outdated", () => {
-    const run = json({ ...GREEN, threads: [{ ...THREAD, body: "decide: keep the cache?", outdated: true }] })
+    const run = json(
+      { ...GREEN, threads: [{ ...THREAD, body: "decide: keep the cache?", outdated: true }] },
+      [],
+      {},
+      AUTO
+    )
     assert.equal(run.status, 10, run.stderr)
     assert.deepEqual(fieldsOf(run.document, ["action", "performed"]), { action: "address-review", performed: [] })
   })
