@@ -108,15 +108,20 @@ function threads(pr: PrState, lastByViewer: boolean): Thread[] {
 }
 
 /**
- * Whether the decision is changes requested and every reviewer asking for them has been answered by a
- * push. One review still unanswered, or none in the reply to judge, keeps the agent's turn.
+ * Whether a change request stands that no push has answered, whatever the review decision says: GitHub
+ * leaves it null where no review is required. A decision of changes requested with no review in the reply
+ * to judge keeps the agent's turn too.
  */
-function reviewAnswered({ reviewDecision, changeRequests }: PrState): boolean {
+function reviewUnanswered({ reviewDecision, changeRequests }: PrState): boolean {
   return (
-    reviewDecision === "CHANGES_REQUESTED" &&
-    changeRequests.length > 0 &&
-    changeRequests.every(({ answered }) => answered)
+    changeRequests.some(({ answered }) => !answered) ||
+    (reviewDecision === "CHANGES_REQUESTED" && changeRequests.length === 0)
   )
+}
+
+/** Whether change requests stand and a push has answered every one of them: the reviewer's turn. */
+function reviewAnswered(pr: PrState): boolean {
+  return pr.changeRequests.length > 0 && !reviewUnanswered(pr)
 }
 
 /** The names, `a`, `a and b` or `a, b and c`. */
@@ -297,7 +302,7 @@ const ROWS: Row[] = [
     })
   },
   {
-    when: (pr) => pr.reviewDecision === "CHANGES_REQUESTED" && !reviewAnswered(pr),
+    when: reviewUnanswered,
     answer: (pr) => ({
       status: "act",
       action: "address-review",
