@@ -1,7 +1,7 @@
 // The clock of `pr ship --wait`: the time each poll decides at, and how it passes between polls. The
 // system clock and a real sleep, or under DW_SDLC_NOW a clock each poll moves on by its own wait.
 
-import { exec } from "../exec.ts"
+import { exec, TimedOut } from "../exec.ts"
 import { BUDGET_MINUTES } from "./ci.ts"
 import { now } from "./read.ts"
 
@@ -9,7 +9,7 @@ import { now } from "./read.ts"
 const LIMIT_SECONDS = BUDGET_MINUTES * 60
 /** The recheck of a wait that names none. */
 const FALLBACK_SECONDS = 60
-/** What a sleep may overrun its seconds by before the exec limit stops it. */
+/** What a sleep may overrun its seconds by before the exec limit stops it; an overrun counts as the wait passed. */
 const SLEEP_SLACK_MS = 30_000
 
 export type WaitClock = {
@@ -36,7 +36,15 @@ export function waitClock(): WaitClock {
         moved += seconds * 1000
         return
       }
-      exec("sleep", [String(seconds)], { limitMs: seconds * 1000 + SLEEP_SLACK_MS })
+      try {
+        exec("sleep", [String(seconds)], { limitMs: seconds * 1000 + SLEEP_SLACK_MS })
+      } catch (error) {
+        // A sleep that overruns its limit (the machine slept, the process was suspended) is a wait that
+        // passed: the next poll reads the pull request afresh and the clock still holds the limit.
+        if (!(error instanceof TimedOut)) {
+          throw error
+        }
+      }
     }
   }
 }

@@ -25,16 +25,26 @@ const after = (minutes: number): string => new Date(Date.parse(STARTED) + minute
 type Waited = { status: number | null; stdout: string; stderr: string; graphql: number; sleeps: string[] }
 
 /** `pr ship --wait --json` over the replies in order, the clock at `clock` or the system's when left out. */
-function waited(replies: Pr[], clock?: string, args: string[] = [], commands: Record<string, Response> = {}): Waited {
+function waited(
+  replies: Pr[],
+  clock?: string,
+  args: string[] = [],
+  commands: Record<string, Response> = {},
+  overrun = false
+): Waited {
   const gh = fakeGh({ graphql: replies.map(served), commands })
-  // A sleep of its own that waits for nothing and logs its seconds, first on PATH.
+  // A sleep of its own that waits for nothing and logs its seconds, first on PATH. Under `overrun` its
+  // first call outlives the 3 s limit the test sets, as a suspended machine's sleep outlives its own.
   const dir = scratch("sleep")
-  write(join(dir, "sleep"), `#!/bin/sh\necho "$1" >>${JSON.stringify(join(dir, "slept"))}\n`)
+  const log = `echo "$1" >>${JSON.stringify(join(dir, "slept"))}`
+  const first = `[ -e ${JSON.stringify(join(dir, "ran"))} ] || { : >${JSON.stringify(join(dir, "ran"))}; /bin/sleep 20; }`
+  write(join(dir, "sleep"), `#!/bin/sh\n${log}\n${overrun ? first : ""}\n`)
   chmodSync(join(dir, "sleep"), 0o755)
   const env = {
     ...gh.env,
     PATH: `${dir}${delimiter}${gh.env.PATH ?? ""}`,
-    ...(clock === undefined ? {} : { DW_SDLC_NOW: clock })
+    ...(clock === undefined ? {} : { DW_SDLC_NOW: clock }),
+    ...(overrun ? { DW_SDLC_LIMIT_MS: "3000" } : {})
   }
   const run = runBin(["pr", "ship", ...TARGET, ...args, "--wait", "--json"], repo({ files: FILES }), env)
   const slept = join(dir, "slept")
@@ -100,6 +110,15 @@ describe("dw-sdlc pr ship --wait", () => {
     assert.deepEqual(run.sleeps, ["15", "15"])
   })
 
+  it("counts a sleep that overruns its limit as the wait passed and polls again", () => {
+    const unready = { ...GREEN, mergeable: "UNKNOWN" }
+    const run = waited([unready, unready, PASSED], undefined, [], {}, true)
+    assert.equal(run.status, 30, run.stdout + run.stderr)
+    assert.equal(run.graphql, 3)
+    assert.deepEqual(run.sleeps, ["15", "15"])
+    assert.equal((JSON.parse(run.stdout) as Record<string, unknown>).action, "ready-to-merge")
+  })
+
   it("names what an earlier poll performed when a later read fails", () => {
     const updated = "5f0c2a7e9d4b1c3a6e8f0d2b4a6c8e0f1a3b5c7d"
     const compare = `api repos/byarcadia-app/foundation/compare/${BASE_OID}...${updated}?per_page=1`
@@ -141,5 +160,6 @@ describe("dw-sdlc pr ship --wait", () => {
     assert.match(run.stdout, /\[--wait\]/)
     assert.match(run.stdout, /--wait polls inside the script, every recheckAfter/)
     assert.match(run.stdout, /40 min CI\s+budget/)
+    assert.match(run.stdout, /sleep that overruns its limit counts as the wait\s+passed/)
   })
 })

@@ -47,7 +47,8 @@ with ok null.
 the first answer that is not wait, so a wait costs one turn of the agent. Its limit is the 40 min CI
 budget: a ci-pending wait past the budget answers park ci-stuck, and at its limit --wait answers wait
 again, with the same step, this call again. Under DW_SDLC_NOW it sleeps nothing: each poll moves its
-own clock on by recheckAfter. Run it in the background; the exit is the turn.
+own clock on by recheckAfter. A sleep that overruns its limit counts as the wait passed. Run it in the
+background; the exit is the turn.
 The CI limit is three heads in a row whose CI failed, the head counted: the third parks ci-limit, the
 dev's turn, with the failing checks under details.checks and the dev's two ways on in next, fix it or say
 "merge without CI". The count reads the last 100 commits of the pull request, each with its CI state. A
