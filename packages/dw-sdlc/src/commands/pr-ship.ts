@@ -27,8 +27,8 @@ The script performs its own Actions, each at most once and then reads again: it 
 GitHub reports BEHIND, marks a draft ready once nothing else holds it back, and squash merges a pull
 request ready to merge under pr.merge auto in .ai/agentic.config.json or with --merge for this call;
 under ask, the default, it parks with the merge command. Under auto the merge needs green CI or a Gate
-mark, no open review thread, no change request, and the viewer's own pull request; nothing else is
-waited for. GitHub reports BEHIND only under a rule that a branch be up to date; a branch only behind
+mark, no unresolved review thread (outdated or not), no change request, and the viewer's own pull
+request; nothing else is waited for. GitHub reports BEHIND only under a rule that a branch be up to date; a branch only behind
 its base merges as it is. A ci-pending wait rechecks when CI likely ends: the median time CI took on
 the heads of the 10 newest merged pull requests, from the first start to the last completion of their
 check runs, less the time since the first start on this head, between 60 and 600 s; 60 s when none
