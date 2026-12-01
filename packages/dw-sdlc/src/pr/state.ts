@@ -71,6 +71,8 @@ export type CiCheck = {
   workflow: string | null
   /** A GitHub Actions job that ended failed with no step run: GitHub never ran it, as under a billing lock. */
   unstarted: boolean
+  /** A CheckRun that ended cancelled, as a newer push leaves one under cancel-in-progress: CI never judged it. */
+  cancelled: boolean
 }
 export type Thread = {
   id: string
@@ -181,7 +183,8 @@ function checkOf(context: Node, repo: string): CiCheck {
       log: logCommand(link, repo),
       startedAt: timeOrNull(context, "startedAt"),
       workflow: workflowOf(context),
-      unstarted: conclusion !== null && REFUSED.has(conclusion) && stepless && link !== null && ACTIONS_RUN.test(link)
+      unstarted: conclusion !== null && REFUSED.has(conclusion) && stepless && link !== null && ACTIONS_RUN.test(link),
+      cancelled: conclusion === "CANCELLED"
     }
   }
   if ("context" in context.value) {
@@ -194,7 +197,8 @@ function checkOf(context: Node, repo: string): CiCheck {
       log: logCommand(link, repo),
       startedAt: time(context, "createdAt"),
       workflow: null,
-      unstarted: false
+      unstarted: false,
+      cancelled: false
     }
   }
   throw new ReplyError(`${context.at} is neither a CheckRun nor a StatusContext`)

@@ -317,7 +317,8 @@ describe("dw-sdlc pr ship", () => {
           log: ["gh", "run", "view", "--job", "124272841543", "-R", "byarcadia-app/foundation", "--log-failed"],
           startedAt: "2026-10-31T11:01:00Z",
           workflow: "Quality Gate",
-          unstarted: false
+          unstarted: false,
+          cancelled: false
         },
         {
           name: "Lint",
@@ -327,7 +328,8 @@ describe("dw-sdlc pr ship", () => {
           log: null,
           startedAt: "2026-10-31T11:02:00Z",
           workflow: null,
-          unstarted: false
+          unstarted: false,
+          cancelled: false
         },
         {
           name: "Docs",
@@ -337,7 +339,8 @@ describe("dw-sdlc pr ship", () => {
           log: null,
           startedAt: null,
           workflow: null,
-          unstarted: false
+          unstarted: false,
+          cancelled: false
         },
         {
           name: "Deploy",
@@ -347,7 +350,8 @@ describe("dw-sdlc pr ship", () => {
           log: null,
           startedAt: null,
           workflow: null,
-          unstarted: false
+          unstarted: false,
+          cancelled: false
         },
         {
           name: "ci/legacy",
@@ -357,7 +361,8 @@ describe("dw-sdlc pr ship", () => {
           log: null,
           startedAt: "2026-10-31T11:03:00Z",
           workflow: null,
-          unstarted: false
+          unstarted: false,
+          cancelled: false
         }
       ],
       unresolvedThreads: [

@@ -14,6 +14,8 @@ const STARTED = "2026-10-31T11:01:00Z"
 const PASSING: Context = { kind: "run", name: "Check", state: "SUCCESS", link: RUN, startedAt: STARTED }
 const FAILING: Context = { ...PASSING, state: "FAILURE" }
 const RUNNING: Context = { ...PASSING, state: "IN_PROGRESS" }
+/** A run a newer push cancelled, as cancel-in-progress leaves it. */
+const CANCELLED: Context = { ...PASSING, state: "CANCELLED" }
 /** A job GitHub refused to start: failed at once, no step run, as a billing lock leaves it. */
 const REFUSED: Context = { ...FAILING, steps: 0 }
 const MARKED: Context = { kind: "status", name: "dw-sdlc/gate", state: "SUCCESS" }
@@ -27,6 +29,7 @@ const red = (oid: string, ...more: Partial<Commit>[]): Commit => ({
   ...Object.assign({}, ...more)
 })
 const green = (oid: string): Commit => ({ oid, checks: [PASSING] })
+const cancelled = (oid: string): Commit => ({ oid, checks: [CANCELLED] })
 /** A commit CI never ran on, as one of several pushed together. */
 const bare = (oid: string): Commit => ({ oid })
 
@@ -89,6 +92,15 @@ describe("dw-sdlc pr ship at the CI limit", () => {
     assert.equal(label(run), "park ci-limit")
     const last = ship({ ...GREEN, checks: [FAILING], headParents: 2, history: [red("a1"), red("a2")] })
     assert.equal(label(last), "park ci-limit")
+  })
+
+  it("counts no head whose CI a newer push cancelled, and ends nothing at it", () => {
+    assert.equal(
+      label(ship({ ...GREEN, checks: [FAILING], history: [cancelled("a1"), cancelled("a2")] })),
+      "act fix-ci"
+    )
+    const around = ship({ ...GREEN, checks: [FAILING], history: [red("a1"), cancelled("a2"), red("a3")] })
+    assert.equal(label(around), "park ci-limit")
   })
 
   it("passes over a commit no check reported on, or whose checks still run, and counts the heads around it", () => {

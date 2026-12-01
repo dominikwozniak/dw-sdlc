@@ -113,9 +113,10 @@ export const CI_LIMIT = 3
 /**
  * The checks that make one commit red: the failing ones, bar CI unavailable when a Gate mark on the commit
  * stands in for it. Under pr.ciUnavailable ci `markStandsIn` is false and CI unavailable fails as any check.
+ * A cancelled run is no failure of CI: a newer push cancels it.
  */
 function redOf(checks: CiCheck[], markStandsIn: boolean): CiCheck[] {
-  const failing = ciChecks(checks).filter((check) => check.bucket === "fail")
+  const failing = ciChecks(checks).filter((check) => check.bucket === "fail" && !check.cancelled)
   return markStandsIn && marked(checks) ? failing.filter((check) => !check.unstarted) : failing
 }
 
