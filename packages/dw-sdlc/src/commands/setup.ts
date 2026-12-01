@@ -87,7 +87,7 @@ enable guardrails@dw-sdlc or references@dw-sdlc get a "by hand" line naming the 
 
 The answer is one line a file, then next, the agent's steps in order. The plain answer ends with them, each
 marked agent or dev. With --json it is one document:
-  { dryRun, files: [{ file, outcome, detail? }], next: [{ by: "agent", run } | { by: "agent", do }] }
+  { details: { dryRun, files: [{ file, outcome, detail? }] }, next: [{ by: "agent", run } | { by: "agent", do }] }
   outcome  wrote (would write under --dry-run), unchanged, skipped, refused or by hand
 Run the dry run first; next is, by the answer it follows:
   refused package.json, a new dependency  one step: ask the dev whether to pin dw-sdlc <version> as a
@@ -470,7 +470,7 @@ export function run(argv: string[]): number {
     version: packageVersion()
   })
   if (values.json === true) {
-    console.log(JSON.stringify({ dryRun, files: steps, next }, null, 2))
+    console.log(JSON.stringify({ details: { dryRun, files: steps }, next }, null, 2))
   } else {
     for (const line of stepLines(steps, dryRun)) {
       console.log(line)

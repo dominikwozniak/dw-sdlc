@@ -18,7 +18,10 @@ const PATH_WITHOUT_CSWAP = (process.env.PATH ?? "")
 const VERSION = String(JSON.parse(readFileSync(join(PACKAGE_ROOT, "package.json"), "utf8")).version)
 
 type Step = { by: string; run?: string; do?: string }
-type Document = { dryRun: boolean; files: { file: string; outcome: string; detail?: string }[]; next: Step[] }
+type Document = {
+  details: { dryRun: boolean; files: { file: string; outcome: string; detail?: string }[] }
+  next: Step[]
+}
 
 /** A repository whose package.json holds `manifest`, with `config` as the committed config when given. */
 function repository(manifest: object | string, config?: object, lockfile = "pnpm-lock.yaml"): string {
@@ -63,7 +66,10 @@ describe("the next of a dry run", () => {
     const root = repository(UNPINNED)
     const run = setupJson(root, scratch("home"), "--dry-run")
     assert.equal(run.status, 1, run.stderr)
-    const { dryRun, files, next } = documentOf(run)
+    const {
+      details: { dryRun, files },
+      next
+    } = documentOf(run)
     assert.equal(dryRun, true)
     assert.equal(files.find(({ file }) => file === "package.json")?.outcome, "refused")
     assert.deepEqual(next, [
@@ -117,7 +123,10 @@ describe("the next of a dry run", () => {
     write(join(root, ".claude", "settings.local.json"), "[]\n")
     const run = setupJson(root, scratch("home"), "--dry-run")
     assert.equal(run.status, 1)
-    const { files, next } = documentOf(run)
+    const {
+      details: { files },
+      next
+    } = documentOf(run)
     const refused = files.filter(({ outcome }) => outcome === "refused").map(({ file }) => file)
     assert.deepEqual(refused.toSorted(), [".claude/settings.local.json", "package.json"])
     assert.deepEqual(next, [])
@@ -137,7 +146,10 @@ describe("the next of a real run", () => {
     const home = scratch("home")
     const run = setupJson(root, home, "--add-package")
     assert.equal(run.status, 0, run.stderr)
-    const { dryRun, files, next } = documentOf(run)
+    const {
+      details: { dryRun, files },
+      next
+    } = documentOf(run)
     assert.equal(dryRun, false)
     assert.equal(files.find(({ file }) => file === "package.json")?.outcome, "wrote")
     assert.equal(files.find(({ file }) => file === COMMITTED_FILE)?.outcome, "wrote")
@@ -165,7 +177,7 @@ describe("the next of a real run", () => {
     const root = initRepo(scratch("setup-next"), { branch: "main" })
     const run = setupJson(root, scratch("home"))
     assert.equal(run.status, 0, run.stderr)
-    assert.ok(!documentOf(run).files.some(({ file }) => file === "package.json"))
+    assert.ok(!documentOf(run).details.files.some(({ file }) => file === "package.json"))
     assert.deepEqual(commands(documentOf(run).next), ["dw-sdlc config", "dw-sdlc doctor"])
   })
 
@@ -175,7 +187,7 @@ describe("the next of a real run", () => {
     assert.equal(setupJson(root, home).status, 0)
     const again = setupJson(root, home)
     assert.equal(again.status, 0, again.stderr)
-    assert.ok(!documentOf(again).files.some(({ outcome }) => outcome === "wrote"))
+    assert.ok(!documentOf(again).details.files.some(({ outcome }) => outcome === "wrote"))
     assert.deepEqual(documentOf(again).next, [])
   })
 
@@ -223,8 +235,8 @@ describe("the plain answer of setup", () => {
     assert.ok(!lines(again.stdout).some((line) => line.startsWith("next")))
   })
 
-  it("prints one document under --json: dryRun, files and next", () => {
+  it("prints one document under --json: details and next", () => {
     const run = setupJson(repository(UNPINNED), scratch("home"), "--dry-run")
-    assert.deepEqual(Object.keys(documentOf(run)), ["dryRun", "files", "next"])
+    assert.deepEqual(Object.keys(documentOf(run)), ["details", "next"])
   })
 })
