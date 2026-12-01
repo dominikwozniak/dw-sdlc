@@ -1,6 +1,7 @@
 // What the decision reads of a head's CI: the checks that are CI, which fail, which wait, and which are
 // CI unavailable, a job GitHub never ran, for which a Gate mark on the head stands in.
 
+import type { NextStep } from "../next-step.ts"
 import { shellLine } from "../shell-line.ts"
 import { type CiCheck, GATE, OWN_PREFIX, type PrState } from "./state.ts"
 
@@ -94,7 +95,7 @@ function unavailableOf(pr: PrState, markStandsIn: boolean): CiCheck[] {
 
 function failingOf(pr: PrState, markStandsIn: boolean): CiCheck[] {
   const unavailable = unavailableOf(pr, markStandsIn)
-  return ciOf(pr).filter((check) => check.bucket === "fail" && !unavailable.includes(check))
+  return ciOf(pr).filter((check) => check.bucket === "fail" && !check.cancelled && !unavailable.includes(check))
 }
 
 /** Whether `checks` hold a Gate mark: the Gate passed on the commit they belong to. */
@@ -167,6 +168,8 @@ export type CiStanding = {
   limit: { heads: number; red: CiCheck[] } | null
   /** The checks failing on the head that are the agent's to fix. */
   failing: CiCheck[]
+  /** The checks cancelled on the head with no newer push: no failure, a run to start again. */
+  cancelled: CiCheck[]
   /** The checks CI unavailable leaves to a Gate mark; none under pr.ciUnavailable ci. */
   unavailable: CiCheck[]
   /**
@@ -191,6 +194,7 @@ export function ciStandingOf(pr: PrState, markStandsIn: boolean, now: number): C
   return {
     limit: limited ? { heads: redHeadsOf(pr, markStandsIn), red: redChecksOf(pr, markStandsIn) } : null,
     failing: limited ? [] : failingOf(pr, markStandsIn),
+    cancelled: ci.filter((check) => check.cancelled),
     unavailable: limited || pr.draft || proven(pr) ? [] : unavailableOf(pr, markStandsIn),
     unverified: pr.draft || !ranNothing ? null : inGraceOf(pr, now) ? "wait" : ci.length === 0 ? "none" : "skipped",
     pending:
@@ -198,6 +202,19 @@ export function ciStandingOf(pr: PrState, markStandsIn: boolean, now: number): C
     proven: proven(pr)
   }
 }
+
+/** The runs of the cancelled checks started again: gh for a GitHub Actions run, else the agent by hand. */
+export function rerunSteps(repo: string, cancelled: CiCheck[]): NextStep[] {
+  const runs = new Set(cancelled.flatMap(({ link }) => link?.match(ACTIONS_RUN)?.[1] ?? []))
+  const steps: NextStep[] = [...runs].map((run) => ({
+    by: "agent",
+    run: shellLine(["gh", "run", "rerun", run, "-R", repo])
+  }))
+  const other = cancelled.some(({ link }) => link === null || !ACTIONS_RUN.test(link))
+  return other ? [...steps, { by: "agent", do: "start each other cancelled check under details.checks again" }] : steps
+}
+
+const ACTIONS_RUN = /\/actions\/runs\/(\d+)/
 
 /** A failing check as the agent reads it: its link, and the command that prints a GitHub Actions job's log. */
 export function failure({ name, link, log }: CiCheck): Record<string, unknown> {

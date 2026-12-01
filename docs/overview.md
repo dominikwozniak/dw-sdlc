@@ -310,7 +310,7 @@ one document, the first answer that leaves `wait`, or `wait` again at its 40 min
 | owner      | Actions                                                                      |
 | ---------- | ---------------------------------------------------------------------------- |
 | the script | update a branch GitHub reports `BEHIND`; mark your draft ready; squash merge |
-| the agent  | `fix-conflicts`, `fix-ci`, `prove-locally`, `address-review`                 |
+| the agent  | `fix-conflicts`, `fix-ci`, `rerun-ci`, `prove-locally`, `address-review`     |
 | the dev    | the rest, as a `park`                                                        |
 
 The script runs its own Actions in the same call, each at most once, then reads again.

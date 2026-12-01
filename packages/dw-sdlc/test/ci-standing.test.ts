@@ -30,6 +30,7 @@ describe("the head's CI standing", () => {
     assert.deepEqual(standing(GREEN), {
       limit: null,
       failing: [],
+      cancelled: [],
       unavailable: [],
       unverified: null,
       pending: null,
@@ -58,6 +59,17 @@ describe("the head's CI standing", () => {
     assert.equal(standing({ ...GREEN, checks: [] }).unverified, "none")
     assert.equal(standing({ ...GREEN, checks: [SKIPPED] }).unverified, "skipped")
     assert.equal(standing({ ...GREEN, draft: true, checks: [] }).unverified, null)
+  })
+
+  it("holds a cancelled check apart from the failing ones", () => {
+    const at = standing({
+      ...GREEN,
+      checks: [
+        { ...FAILING, name: "Lint" },
+        { ...PASSING, state: "CANCELLED" }
+      ]
+    })
+    assert.deepEqual([names(at.failing), names(at.cancelled)], [["Lint"], ["Check"]])
   })
 
   it("holds the pending checks with when they started", () => {

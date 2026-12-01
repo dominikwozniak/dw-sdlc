@@ -5,7 +5,7 @@
 import type { Footprint, PrCiUnavailable, PrMerge, ResolvedConfig } from "../agentic-config.ts"
 import { type NextStep, stepsEnding } from "../next-step.ts"
 import { shellLine } from "../shell-line.ts"
-import { BUDGET_MINUTES, type CiStanding, ciStandingOf, failure, GRACE_SECONDS } from "./ci.ts"
+import { BUDGET_MINUTES, type CiStanding, ciStandingOf, failure, GRACE_SECONDS, rerunSteps } from "./ci.ts"
 import { devCommand } from "./host.ts"
 import type { CiCheck, PrState, Thread } from "./state.ts"
 
@@ -18,6 +18,7 @@ export type Action =
   | "fix-conflicts"
   | "update-branch"
   | "fix-ci"
+  | "rerun-ci"
   | "address-review"
   | "unverified"
   | "prove-locally"
@@ -272,6 +273,18 @@ const ROWS: Row[] = [
           `read each failing check's log under details.checks, fix the cause, ${asBlocker ? "in the same push" : "then git push"}`
         )
       ]
+    }),
+    ci: true
+  },
+  {
+    when: (_, __, ___, ci) => ci.cancelled.length > 0,
+    answer: (pr, _, __, ___, { cancelled }) => ({
+      status: "act",
+      action: "rerun-ci",
+      actor: "agent",
+      reason: `${cancelled.length} check(s) cancelled, with no newer push`,
+      details: { checks: cancelled.map(({ name, link }) => ({ name, link })) },
+      next: rerunSteps(pr.repo, cancelled)
     }),
     ci: true
   },

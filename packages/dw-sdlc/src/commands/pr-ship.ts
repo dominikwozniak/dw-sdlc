@@ -56,6 +56,8 @@ head, or a head a Gate mark stands on that no CI check fails, resets the count; 
 reported on, or whose checks all skipped, still run or were cancelled, counts for nothing. A rebase or a
 force push rewrites the history and restarts the count. A rerun of failed jobs is no head and never
 counts: red again on the same head is fix-ci.
+A check cancelled on the head with no newer push is no failure: act rerun-ci hands the agent gh run
+rerun for its run, and fix-ci lists only the checks that failed.
 CI unavailable is a GitHub Actions job on the head that failed with no step run, as GitHub leaves it
 under a billing lock. Under the default pr.ciUnavailable ci it fails as any check does. Under gate,
 with gate.steps the agent proves the head with dw-sdlc gate --mark, act prove-locally, and a Gate
@@ -65,9 +67,9 @@ and failed is fix-ci under both.
 --without-ci carries the dev's word "merge without CI" for this call. A Gate mark on the head stands in
 for CI, whatever CI says: without one the answer is act prove-locally, with dw-sdlc gate --mark as its
 step, and a red Gate is fixed and pushed as under fix-ci. CI unavailable answers prove-locally too,
-with gate.steps or without. It moves aside the CI rows only, fix-ci, unverified, ci-pending, ci-stuck
-and ci-limit; conflicts, threads, changes requested, a required approval, a draft, another author's
-pull request and a partial read hold the merge under it too. It does not imply
+with gate.steps or without. It moves aside the CI rows only, fix-ci, rerun-ci, unverified, ci-pending,
+ci-stuck and ci-limit; conflicts, threads, changes requested, a required approval, a draft, another
+author's pull request and a partial read hold the merge under it too. It does not imply
 --merge: the merge follows pr.merge. Every merge it runs or names for the dev, bar the one at partial-read, is gh pr merge <n>
 --admin --squash --match-head-commit <head>, since gh turns on auto-merge in place of merging while
 required checks have not passed. A merge GitHub refuses, as for a viewer whose role cannot bypass the
@@ -77,8 +79,8 @@ hand once they have looked. Without --without-ci no merge carries --admin.
 Under footprint local in .ai/agentic.config.json or its local layer, the script reads no dw-sdlc/gate
 status: the Gate marks come from .git/dw-sdlc/gates/<n>.json, under the common git dir, the file
 gate --mark writes. Every decision is the one the status would give.
-Before it hands the agent a fix (fix-conflicts, fix-ci, address-review, prove-locally) the script checks
-the checkout, unless -R names the pull request. On the pull request's branch, by its own name or its
+Before it hands the agent a fix (fix-conflicts, fix-ci, rerun-ci, address-review, prove-locally) the
+script checks the checkout, unless -R names the pull request. On the pull request's branch, by its own name or its
 upstream's, behind the head GitHub holds, git pull --rebase comes first in next. On another branch, a detached HEAD, or
 with a commit the pull request lacks, the answer is park wrong-checkout: the one step is the dev's
 git switch <branch>, and the reason names where the checkout is and where it should be.
