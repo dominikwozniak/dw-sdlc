@@ -227,7 +227,7 @@ describe("the sdlc plugin", () => {
     const lenses = readFileSync(join(dir, "references", "lenses.md"), "utf8")
     for (const file of [text, lenses]) {
       assert.doesNotMatch(file, /`sweep`|Lens: sweep|## Sweep/, "no lens is named sweep")
-      assert.doesNotMatch(file, /gh api repos|\/reviews/, "the earlier review comes from details")
+      assert.doesNotMatch(file, /gh api (?!graphql|user)|\/reviews/, "the earlier review comes from details")
     }
     assert.match(text, /except\s+`second-pass`\s+in\s+one\s+message/)
     assert.match(text, /spawn\s+it\s+once\s+the\s+others\s+have\s+reported/)

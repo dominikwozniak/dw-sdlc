@@ -98,7 +98,7 @@ never the issue's analysis or its proposed fix.
 3. **Our change only.** A row stays when its line is in a changed range of `details.diff.files`, or when
    it names the changed line that makes old code run in a new way. The rest is one clause under
    `Not ours:`, and so is a row with no changed line to anchor a thread on. On a re-check, an earlier row
-   still open stays wherever its line is.
+   still open stays wherever its line is, with its earlier thread.
 4. **Merge** duplicates into one row, sources joined, at the higher severity the check bears out. Two
    rows that ask for opposite changes become one `decide` row, its question naming both.
 5. **Sev**, one of four:
@@ -170,7 +170,8 @@ The edits start with the choice, inside it:
   labels and the labels in the dev's language: as recommended (every `fix` row, each `decide` row at its
   default), the `fix` rows only (the decisions stay open), blockers only (`crit` and `high` rows at
   `fix`), nothing. Leave out an option whose count is zero; with no `fix` or `decide` row, ask nothing.
-  The dev may name rows instead, as "#2 and #4, drop #3".
+  The dev may name rows instead, as "#2 and #4, drop #3"; a `crit` row named to drop becomes a `decide`
+  row at its default and stays open.
 - **A Brief**: take every `fix` row and leave every `decide` row open, unasked; the dev answers it on
   the pull request.
 - **Another skill**: take what its caller asked for.
@@ -195,8 +196,8 @@ system prompt names one, as JSON `{ body, threads }`, in English:
   of the head after the fixes, which the post reads: the row's own line, moved by any fix above it in the
   file, or the changed line that causes it. No open Finding goes without a thread.
 
-**Re-check threads.** On a re-check, read the open threads of the pull request first
-(`references/threads.md`). A row whose earlier thread is still open gets no second thread. For each
+**Re-check threads.** On a re-check, before the post, read the open threads of the pull
+request as `references/threads.md` shows. A row whose earlier thread is still open gets no second thread. For each
 earlier `fix` row the re-check lens reports `fixed`, resolve that row's own earlier thread; a `decide`
 thread stays for the dev, and the skill never answers one.
 

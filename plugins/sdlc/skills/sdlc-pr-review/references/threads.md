@@ -22,7 +22,7 @@ query($owner: String!, $repo: String!, $n: Int!) {
 A thread is this skill's own when its first comment's author is the viewer (`gh api user -q .login`) and
 its `path` is the row's file. Match it to a row by what its body asks to change, not by line, since a
 fix above it moves the line; an outdated thread has `line` null, so read `originalLine`. A row whose
-earlier thread is `isResolved` gets no new one: the dev answered it.
+earlier thread is not `isResolved` gets no second one.
 
 Resolve one, the thread of a `fix` row the re-check confirms fixed:
 
