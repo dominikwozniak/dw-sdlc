@@ -18,9 +18,8 @@ function localTip(root: string, name: string): string | undefined {
 }
 
 /**
- * The steps of the main checkout: one agent step holding only what the state allows, a line saying why a
- * branch stays, and the dev's remote delete while the head ref still stands. A fork's branch is its
- * author's: nothing deletes it and nothing names it.
+ * The steps of the main checkout: one agent step holding only what the state allows, and a line saying why
+ * a branch stays. A fork's branch is its author's: nothing deletes it and nothing names it.
  */
 function mainCheckoutSteps(root: string, pr: PrState, at: Checkout): NextStep[] {
   const commands = [
@@ -40,9 +39,6 @@ function mainCheckoutSteps(root: string, pr: PrState, at: Checkout): NextStep[] 
     })
   }
   steps.push({ by: "agent", run: commands.join(" && ") }, ...stays)
-  if (pr.branchStands && !pr.fromFork) {
-    steps.push({ by: "dev", run: shellLine(["git", "push", "origin", "--delete", pr.branch]) })
-  }
   return steps
 }
 
@@ -55,5 +51,6 @@ export function withLanded(root: string, pr: PrState, answer: Answer, at: Checko
     return answer
   }
   const inLinkedWorktree = mainCheckout(root) !== undefined
-  return { ...answer, next: inLinkedWorktree ? [SWEEP] : mainCheckoutSteps(root, pr, at) }
+  // The decision's own next at done is the dev's remote delete: it follows the main checkout's steps.
+  return { ...answer, next: inLinkedWorktree ? [SWEEP] : [...mainCheckoutSteps(root, pr, at), ...answer.next] }
 }

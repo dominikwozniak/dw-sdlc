@@ -6,9 +6,10 @@ import { CannotRun, readArgs, usageError } from "../cannot-run.ts"
 import { asked, must } from "../git.ts"
 import { type NextStep, stepsEnding } from "../next-step.ts"
 import { pausedIn } from "../paused-operation.ts"
-import { type Answer, decide, declaredPolicy, labelOf, lineOf } from "../pr/decide.ts"
+import { type Answer, declaredPolicy, labelOf, lineOf } from "../pr/decide.ts"
 import { gateMarks } from "../pr/gate-marks.ts"
 import { defaultBranch, ghReads, namedProblem, now, type Reads } from "../pr/read.ts"
+import { readCheckout, shipAnswer } from "../pr/ship-answer.ts"
 import type { PrState } from "../pr/state.ts"
 import { holds } from "../pr/upstream.ts"
 import { candidatesLine, detailsLine, plural, primitivesLine, pullRequestsLines, sweepLine } from "../recap-lines.ts"
@@ -173,7 +174,7 @@ function readShipped(root: string, reads: Reads): Shipped | null {
   // An invalid config layer resolves to ask, as in the Ship script.
   const policy = declaredPolicy(resolveConfig(root).config)
   const found = reads.checkout(root)
-  return "problem" in found ? null : { pr: found, answer: decide(found, now(), policy) }
+  return "problem" in found ? null : { pr: found, answer: shipAnswer(root, found, now(), policy, readCheckout(root)) }
 }
 
 /**

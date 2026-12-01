@@ -5,12 +5,11 @@
 import { repositoryRoot, resolveConfig } from "../agentic-config.ts"
 import { CannotRun, readArgs, usageError } from "../cannot-run.ts"
 import type { NextStep } from "../next-step.ts"
-import { readCheckout, withCheckout } from "../pr/checkout.ts"
-import { type Answer, decide, declaredPolicy, lineOf, type Policy, readyToMerge, type Status } from "../pr/decide.ts"
-import { withLanded } from "../pr/done.ts"
+import { type Answer, declaredPolicy, lineOf, type Policy, readyToMerge, type Status } from "../pr/decide.ts"
 import { gateMarks } from "../pr/gate-marks.ts"
 import { devCommand, hostArgs, isScriptAction, type ScriptAction } from "../pr/host.ts"
 import { gh, ghReads, namedProblem, nameItRemedy, type Reads, said } from "../pr/read.ts"
+import { readCheckout, shipAnswer } from "../pr/ship-answer.ts"
 import type { PrState } from "../pr/state.ts"
 import { type WaitClock, waitClock } from "../pr/wait.ts"
 import { shellLine } from "../shell-line.ts"
@@ -266,10 +265,10 @@ function ship(
   let pr = readTarget(cli, root, reads)
   const performed: Performed[] = []
   for (;;) {
-    const answer = decide(pr, clock.time(), policy)
+    const answer = shipAnswer(root, pr, clock.time(), policy, checkout)
     const { action } = answer
     if (!isScriptAction(action)) {
-      return { pr, answer: withLanded(root, pr, withCheckout(root, pr, answer, checkout), checkout), performed }
+      return { pr, answer, performed }
     }
     const { command, perform } = scriptRun(pr, action, policy)
     const { would } = NAMED[action]
