@@ -351,9 +351,11 @@ guard_base_ref() {
 # rather than read for seconds.
 GUARD_LANDED_SCAN=5000
 
-# The seconds gh has to answer guard_merged_pr: well inside the hook's own limit, past which Claude Code
-# would run the command unjudged.
+# The seconds every gh call of one hook run has together, however many branches a delete names: well
+# inside the hook's own limit, past which Claude Code would run the command unjudged. GUARD_GH_DEADLINE,
+# the $SECONDS they end at, is set by the first call.
 GUARD_GH_LIMIT=10
+GUARD_GH_DEADLINE=""
 
 # guard_limited <seconds> <command...> — the command, stopped and failed once it runs past <seconds>.
 # Job control gives the command a process group of its own, so the stop reaches every child it started:
@@ -374,13 +376,16 @@ guard_limited() {
 }
 
 # guard_merged_pr <dir> <base-ref> <tip> — 0 when gh names a merged pull request of origin whose head is
-# <tip> and whose merge commit is on <base-ref> here. 1 when gh is absent, fails, runs past
-# GUARD_GH_LIMIT or names none: no answer leaves the branch not landed.
+# <tip> and whose merge commit is on <base-ref> here. 1 when gh is absent, fails, runs past what is left
+# of GUARD_GH_LIMIT or names none: no answer leaves the branch not landed.
 guard_merged_pr() {
-  local url reply merge
+  local url reply merge left
   command -v gh >/dev/null 2>&1 || return 1
   url=$(git -C "$1" remote get-url origin 2>/dev/null) || return 1
-  reply=$(guard_limited "$GUARD_GH_LIMIT" \
+  [[ -n "$GUARD_GH_DEADLINE" ]] || GUARD_GH_DEADLINE=$((SECONDS + GUARD_GH_LIMIT))
+  left=$((GUARD_GH_DEADLINE - SECONDS))
+  ((left > 0)) || return 1
+  reply=$(guard_limited "$left" \
     gh pr list -R "$url" --state merged --search "$3" --json state,headRefOid,mergeCommit 2>/dev/null) ||
     return 1
   while read -r merge; do
@@ -402,9 +407,8 @@ guard_landed() {
   guard_merged_pr "$1" "$2" "$tip"
 }
 
-# guard_landed_here <dir> <base-ref> <tip> — 0 when the local objects show <tip>'s work on <base-ref>:
-# the tip is there, or a base commit since the fork holds its tree or its whole diff's patch-id. The
-# patch-id is --verbatim, so whitespace counts. grep reads to the end: `grep -q` would cut the pipe,
+# guard_landed_here <dir> <base-ref> <tip> — 0 when the local objects show <tip>'s work on <base-ref>.
+# The patch-id is --verbatim, so whitespace counts. grep reads to the end: `grep -q` would cut the pipe,
 # and pipefail fail it.
 guard_landed_here() {
   local tip=$3 fork tree patch

@@ -1,7 +1,6 @@
-// The Landed branch scenarios, one table: how a branch is built on a clone of a bare origin whose main
-// takes merges as GitHub makes them, the pull request a faked gh names for it, and whether it is Landed.
-// The guard's tests and the package's tests both read it; it holds node builtins only, so neither needs
-// the other's harness.
+// The Landed branch scenarios, one table: how a branch is built on a clone of a bare origin whose main takes
+// merges as GitHub makes them, the pull request a faked gh names for it, and whether it is Landed. Both test
+// suites read it; it holds node builtins only, so neither needs the other's harness.
 
 import { spawnSync } from "node:child_process"
 import { chmodSync, existsSync, mkdirSync, readdirSync, symlinkSync, writeFileSync } from "node:fs"

@@ -547,18 +547,19 @@ describe("a forced branch delete passes once the branch is landed: its work is o
       `pr list -R ${ORIGIN} --state merged --search ${tip} --json state,headRefOid,mergeCommit\n`
     )
   })
-  it("stops a gh that does not answer at its limit, the children it started with it, and refuses", () => {
+  it("stops a gh that does not answer at one limit for all its calls, the children it started with it, and refuses", () => {
     const bin = scratch("gh-hangs")
     write(join(bin, "gh"), "#!/bin/sh\nsleep 30\n")
     chmodSync(join(bin, "gh"), 0o755)
     const tip = git(SQUASHED, "rev-parse", "crossed").trim()
-    const script = 'source "$1"; GUARD_GH_LIMIT=1; guard_merged_pr "$2" refs/remotes/origin/main "$3"; echo "$?"'
+    const ask = 'guard_merged_pr "$2" refs/remotes/origin/main "$3"; echo "$?"'
+    const script = `source "$1"; GUARD_GH_LIMIT=2; ${ask}; ${ask}; ${ask}`
     const started = Date.now()
     const verdict = runBash(["-c", script, "lib", hookPath("lib-git"), SQUASHED, tip], "", {
       env: { PATH: `${bin}:${process.env.PATH ?? ""}` }
     })
-    assert.equal(verdict.stdout, "1\n")
-    assert.ok(Date.now() - started < 10_000, "the hang ends at the limit, not when gh's child exits")
+    assert.equal(verdict.stdout, "1\n1\n1\n")
+    assert.ok(Date.now() - started < 5_000, "three calls end within one limit, not when gh's child exits")
   })
   it("refuses a merged pull request whose merge commit is not on the base here", () => {
     const dir = scratch("gh-unfetched")

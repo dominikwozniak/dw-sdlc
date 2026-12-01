@@ -46,7 +46,7 @@ commit it judged Landed, which leaves a window of one git call. A commit made to
 window is lost from the branch, which no longer exists to hold it. `git update-ref -d`, which names the tip it
 expects, closes the window, and the guard refuses it. The Sweep does not use what the guard refuses.
 
-A forced delete the objects cannot prove now waits on GitHub, up to 10 seconds, inside the guard's hook,
+A forced delete the objects cannot prove waits on GitHub, up to 10 seconds for all its branches, inside the guard's hook,
 whose own limit is 30: past that limit Claude Code would run the command unjudged, so the guard stops `gh`
 first. The pull request rule trusts what `gh` on `PATH` answers, as every guard trusts the tools it runs;
 the merge commit must still be a local commit on the base, so a base fetched before the merge refuses until

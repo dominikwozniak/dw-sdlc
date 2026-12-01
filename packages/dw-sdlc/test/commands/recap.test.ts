@@ -121,10 +121,23 @@ function pauseRebase(root: string): void {
   assert.throws(() => git(root, ...IDENTITY, "rebase", "-x", "false", "HEAD~1"))
 }
 
+/** Whether a gh call is a Landed query of the Sweep's plan. */
+function landing(call: string[]): boolean {
+  return call[0] === "pr" && call[1] === "list" && call.includes("--search")
+}
+
+/**
+ * The gh calls apart from the Landed queries of the Sweep's plan, which recap reads to count what a Sweep
+ * removes: those are the Sweep's, pinned in sweep.test.ts, and come back as `landings`.
+ */
+function split(calls: string[][]): { calls: string[][]; landings: string[][] } {
+  return { calls: calls.filter((call) => !landing(call)), landings: calls.filter(landing) }
+}
+
 function recap(root: string, scenario: Scenario, ...flags: string[]) {
   const fake = fakeGh(scenario)
   const run = runBin(["recap", ...flags], root, fake.env)
-  return { ...run, calls: fake.calls() }
+  return { ...run, ...split(fake.calls()) }
 }
 
 const LEAD = "t1"
@@ -150,7 +163,7 @@ function withHerdr(scenario: Scenario, ls: Reply, env: NodeJS.ProcessEnv = {}) {
 function inHerdr(root: string, scenario: Scenario, ls: Reply, ...flags: string[]) {
   const fakes = withHerdr(scenario, ls)
   const run = runBin(["recap", ...flags], root, fakes.env)
-  return { ...run, calls: fakes.calls(), hc: fakes.hc() }
+  return { ...run, ...split(fakes.calls()), hc: fakes.hc() }
 }
 
 function document(root: string, scenario: Scenario): ReturnType<typeof recap> & { doc: Document } {
@@ -293,7 +306,7 @@ describe("dw-sdlc recap", () => {
     const root = clone()
     branch(root, 1)
     git(root, "push", "-q", "-u", "origin", "feat")
-    const { status, doc, calls } = document(root, noPr)
+    const { status, doc, calls, landings } = document(root, noPr)
     assert.equal(status, 1)
     assert.equal(doc.upstream, "origin/feat")
     assert.equal(doc.unpushed, 0)
@@ -301,6 +314,13 @@ describe("dw-sdlc recap", () => {
       { id: "no-pull-request", blocks: true, text: "1 commit on top of main in no pull request" }
     ])
     assert.deepEqual(calls, [AUTH, VIEW, DEFAULT, BACKLOG])
+    const url = git(root, "remote", "get-url", "origin").trim()
+    const search = ["--search", head(root), "--json", "state,headRefOid,mergeCommit,number"]
+    assert.deepEqual(
+      landings,
+      [["pr", "list", "-R", url, "--state", "merged", ...search]],
+      "the Sweep's plan asks for feat's landing"
+    )
   })
 
   it("counts from the base's own ref: a pushed branch named feat/main is not the base", () => {
