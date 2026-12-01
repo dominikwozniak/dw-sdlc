@@ -89,6 +89,15 @@ describe("dw-sdlc pr ship at done in the main checkout", () => {
     assert.deepEqual(document.next, [agent("git switch main && git pull --rebase && git branch -D renamed")])
   })
 
+  it("finds the branch pushed under another name by its upstream from another branch too", () => {
+    const root = checkout()
+    git(root, "switch", "-q", "-c", "renamed")
+    git(root, "push", "-q", "-u", "origin", "renamed:fix/feat")
+    const pr = merged(root, { branch: "fix/feat", headDeleted: true })
+    git(root, "switch", "-q", "main")
+    assert.deepEqual(ship(root, pr).document.next, [agent("git pull --rebase && git branch -D renamed")])
+  })
+
   it("leaves out -D when the branch is not local", () => {
     const root = checkout()
     const pr = merged(root)

@@ -2,4 +2,4 @@
 "dw-sdlc": patch
 ---
 
-`dw-sdlc pr ship` at done finishes a branch pushed under another name: on a local branch whose upstream is the pull request's branch, the agent's step switches to the base, pulls and deletes the local branch by its own name.
+`dw-sdlc pr ship` at done finishes a branch pushed under another name: the local branch whose upstream is the pull request's branch is deleted by its own name, whether the checkout stands on it, on another branch or on a detached HEAD.

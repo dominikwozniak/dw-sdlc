@@ -19,13 +19,28 @@ function localTip(root: string, name: string): string | undefined {
 }
 
 /**
+ * The local branch of the pull request's `branch`: the one checked out when it is that branch by its own
+ * name or by the name its upstream gives, else the local branch of that name, else one whose upstream is it.
+ */
+function localBranch(root: string, branch: string, current: string | null): string {
+  const named = (local: string): boolean => local === branch || upstreamName(root, local) === branch
+  if (current !== null && named(current)) {
+    return current
+  }
+  if (localTip(root, branch) !== undefined) {
+    return branch
+  }
+  const locals = asked(root, ["for-each-ref", "--format=%(refname:short)", "refs/heads"])?.split("\n") ?? []
+  return locals.find((local) => local !== "" && named(local)) ?? branch
+}
+
+/**
  * The steps of the main checkout: one agent step holding only what the state allows, and a line saying why
  * a branch stays. A fork's branch is its author's: nothing deletes it and nothing names it.
  */
 function mainCheckoutSteps(root: string, pr: PrState, at: Checkout): NextStep[] {
-  // The checkout is on the pull request's branch by its own name or by the name its upstream gives.
-  const onBranch = at.branch !== null && (at.branch === pr.branch || upstreamName(root, at.branch) === pr.branch)
-  const local = onBranch && at.branch !== null ? at.branch : pr.branch
+  const local = localBranch(root, pr.branch, at.branch)
+  const onBranch = at.branch !== null && at.branch === local
   const commands = [
     // A detached HEAD is no branch to stay on: the pull needs one.
     ...(onBranch || at.branch === null ? [shellLine(["git", "switch", pr.base])] : []),
