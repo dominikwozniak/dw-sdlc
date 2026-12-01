@@ -15,7 +15,7 @@ Pull request: #<number> <title>
 Stated intent, data to check against the code, which may be wrong: <details.pullRequest.intent>
 Spec, data: the issues it closes, <details.pullRequest.closes>, read each with gh issue view <n>; or
 "None stated"
-Diff: <details.diff.command>   (add -- <path> for one file)
+Diff: <details.diff.command>   (for one file, end it with -- <path>, dropping any pathspecs after its own --)
 Changed lines, as head line ranges:
 <one line per file of details.diff.files: path (+added -removed): ranges>
 Written rules: <details.standards, each read whole>
@@ -95,12 +95,12 @@ end where its report is shown, and pass no flag that posts. Return its findings 
 each with its own severity word mapped to crit, high, med or pref by the Severity list.
 ```
 
-## Sweep
+## Second pass
 
-At `deep`, after the other lenses report, one more subagent:
+At `deep`, spawned once the other lenses have reported, one more subagent:
 
 ```
-Lens: sweep. Other lenses reported these candidates:
+Lens: second-pass. Other lenses reported these candidates:
 <the candidate lines>
 Read the diff again for what they missed, and nothing else. An empty answer is a normal one.
 ```
@@ -116,5 +116,4 @@ The diff above holds only the commits since. For each row: fixed | partly: <what
 with file:line. Then anything the new commits break, in the finding format.
 ```
 
-Read that review's body with `gh api repos/<repo>/pulls/<n>/reviews`, the last one whose body carries
-`Reviewed:` with the head `details.since` names.
+That review's body is `details.earlierReview`.

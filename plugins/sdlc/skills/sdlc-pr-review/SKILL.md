@@ -61,7 +61,7 @@ dw-sdlc pr review [<n>] [--level <level>] [--reviewer <skill>] --json
 ```
 
 `$ARGUMENTS` fills it: a number is `<n>`; `light`, `standard` or `deep` is `--level`; a word that starts
-with `/` is `--reviewer`. A level word asks for a full review even after an earlier one.
+with `/` is `--reviewer`. A level word or a reviewer asks for a full review even after an earlier one.
 
 `details.mode` is `full`, `recheck` or `reviewed`. At `reviewed` the head was reviewed already: say so,
 give the dev step and stop. Otherwise take each step of `next` whose `by` is `agent`, in order; the
@@ -69,17 +69,19 @@ sections below are the judgement each needs.
 
 ## 1. The lenses
 
-Spawn every lens of `details.lenses` in one message, so they run in parallel: the Agent tool,
-`general-purpose`, model `opus`. Each prompt is the common block of `references/lenses.md` filled from
-`details`, then that lens's text. **Fresh eyes**: a prompt holds the material and the lens, never this
-session's view of the change, since a reviewer handed a thesis confirms it.
+Two stages. First spawn every lens of `details.lenses` except `second-pass` in one message, so they run
+in parallel: the Agent tool, `general-purpose`, model `opus`. When `details.lenses` holds `second-pass`,
+spawn it once the others have reported, since it reads their candidates. Each prompt is the common block
+of `references/lenses.md` filled from `details`, then that lens's text. **Fresh eyes**: a prompt holds
+the material and the lens, never this session's view of the change, since a reviewer handed a thesis
+confirms it.
 
 **Ends on:** every lens has reported, or the report's header names the one that did not.
 
 ## 2. Check and recommend
 
 1. **Collect.** Each lens line is a candidate row with its source: `light`, `correctness`, `canon`,
-   `reviewer`, `sweep` or `recheck`, and `check` for what you find while checking.
+   `reviewer`, `second-pass` or `recheck`, and `check` for what you find while checking.
 2. **Check.** Open each `file:line` and confirm the claim. A claim that is wrong, or that only an
    edit or a run would settle, goes to `Unconfirmed:` with the reason. Two lenses agreeing is evidence,
    still checked.
@@ -119,7 +121,7 @@ One block, in the dev's language, nothing before it:
 
 ```
 ## sdlc-pr-review · standard (auto: 212 lines) · #42 · request changes
-Reviewed: 9f3c2a1 · 6 files · issue #40
+6 files · issue #40
 Lenses: correctness ✓ · canon ✓ · reviewer /pr-review-toolkit:review-pr ✓
 Recommend: fix #1 and #2, #3 at its default
 
@@ -137,7 +139,8 @@ Unconfirmed: <source> <file>:<line> — <the run that would settle it>
 The title names the level and why. A full review after an earlier one says why, from
 `details.modeReason`. A re-check's title says `re-check of <short sha>` and holds a row for each earlier row the fixes leave
 undone, and one for each harm they cause. An empty footer is left out. A clean review is the title, the
-`Reviewed:` and `Lenses:` lines and `Recommend: nothing to change`.
+files line, the `Lenses:` line and `Recommend: nothing to change`. The post appends the `Reviewed:` line
+and its marker to the body, so the report carries none.
 
 ## 4. The choice and the fixes
 

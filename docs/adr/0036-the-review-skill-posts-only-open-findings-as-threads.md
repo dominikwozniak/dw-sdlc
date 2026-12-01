@@ -19,8 +19,9 @@ the skill's own run, and a thread is posted only for what the dev still has to d
 fixed rows as threads only to resolve them adds noise to the pull request and changes nothing.
 
 The review's body carries a marker naming the head the lenses read. A later run of the skill finds it
-and re-checks only the commits since, while the branch still holds that head on the same base; a level
-named in the call, a rebase or a moved base asks for a full review again. The pull request, not the
+and re-checks only the commits since, while the branch still holds that head on the same base; a level or
+a reviewer named in the call, a rebase or a moved base asks for a full review again. The command hands the
+earlier review's body to the skill, so the skill reads no review of its own. The pull request, not the
 conversation, holds what was reviewed, so a re-check works from a fresh session.
 
 A repository names a reviewer of its own in `review.skill`, such as a plugin's review command or its own

@@ -12,7 +12,8 @@ import {
   lensesOf,
   linesOf,
   markerOf,
-  onChangedLine
+  onChangedLine,
+  withoutLockfiles
 } from "../src/review-scope.ts"
 
 const SHA = "e36732e33915969ef4449becafeecd2e2846d544"
@@ -104,12 +105,21 @@ describe("review scope", () => {
     assert.deepEqual(lensesOf("light", "named"), ["light", "reviewer"])
     assert.deepEqual(lensesOf("standard", null), ["correctness", "canon"])
     assert.deepEqual(lensesOf("standard", "config"), ["correctness", "canon", "reviewer"])
-    assert.deepEqual(lensesOf("deep", "config"), ["correctness", "canon", "reviewer", "sweep"])
+    assert.deepEqual(lensesOf("deep", "config"), ["correctness", "canon", "reviewer", "second-pass"])
   })
 
-  it("finds the head the last posted review read, past reviews without the marker", () => {
+  it("leaves the lockfiles out of the files a lens reads, by the list the level count uses", () => {
+    const files = [file("src/a.ts", 4), file("pnpm-lock.yaml", 900), file("app/Gemfile.lock", 80)]
+    assert.deepEqual(
+      withoutLockfiles(files).map(({ path }) => path),
+      ["src/a.ts"]
+    )
+  })
+
+  it("finds the last posted review and the head it read, past reviews without the marker", () => {
     assert.equal(lastReviewed([]), null)
     assert.equal(lastReviewed(["LGTM", ""]), null)
-    assert.equal(lastReviewed([`one\n${markerOf(OTHER)}`, `two\n${markerOf(SHA)}`, "a person's comment"]), SHA)
+    const two = `two\n${markerOf(SHA)}`
+    assert.deepEqual(lastReviewed([`one\n${markerOf(OTHER)}`, two, "a person's comment"]), { sha: SHA, body: two })
   })
 })

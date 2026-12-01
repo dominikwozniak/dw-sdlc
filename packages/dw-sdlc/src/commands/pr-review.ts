@@ -8,6 +8,7 @@ import { SLOW_LIMIT_MS } from "../exec.ts"
 import { asked, git } from "../git.ts"
 import { type NextStep, stepsEnding } from "../next-step.ts"
 import { gh, namedProblem, said } from "../pr/read.ts"
+import { waitClock } from "../pr/wait.ts"
 import { type Change, primitivesDiff } from "../primitives-diff.ts"
 import { parsed, readReview, postReview, type ViewedPr, parseView, reviewBodies } from "../review-post.ts"
 import {
@@ -15,18 +16,24 @@ import {
   type ChangedFile,
   changedFiles,
   headRanges,
+  isLockfile,
   lastReviewed,
   type Lens,
   type Level,
   LEVELS,
   lensesOf,
   linesOf,
-  type Ranges
+  type Ranges,
+  withoutLockfiles
 } from "../review-scope.ts"
 import { shellLine } from "../shell-line.ts"
 
 export const summary =
   "read a pull request's change for /sdlc-pr-review, its level and lenses; --post publishes the review"
+
+/** How long --post waits for GitHub to see a pushed head: POLLS looks, POLL_SECONDS apart. */
+const POLLS = 10
+const POLL_SECONDS = 3
 
 const USAGE = `Usage: dw-sdlc pr review [<n>] [-R owner/name] [--level light|standard|deep] [--reviewer <skill>] [--json]
        dw-sdlc pr review [<n>] [-R owner/name] --post <file> --reviewed <sha> [--json]
@@ -35,28 +42,33 @@ Reads, for the pull request <n> names or the checked-out branch's own, what /sdl
 checkout must hold the pull request's head: the lenses read its files and its fixes land on it.
   pullRequest  number, url, title, repo, base, head, the issues it closes, and its body as the stated intent
   mode         full; recheck when an earlier review this command posted read a head the branch still
-               holds on the same base, and no --level is given: it reads the commits since that head;
+               holds on the same base, and no --level and no --reviewer is given: it reads the commits
+               since that head;
                reviewed when that head is the head now, so there is nothing new to read
-  since        the head the earlier review read, null for none
+  since        the head the earlier review read, null for none; earlierReview holds its body on a re-check
   level        light, standard or deep, and why: --level, else auto, standard past 100 changed lines
                (lockfiles left out) or on a workflow, a hook, a schema or a migration, else light
   lenses       the subagents the review spawns: light alone; correctness and canon from standard up, with
-               reviewer when one is set and sweep at deep; recheck alone on a re-check
+               reviewer when one is set; at deep second-pass too, which starts once the others have
+               reported; recheck alone on a re-check
   reviewer     --reviewer, else review.skill of the config, else null; the config's runs from standard up
-  diff         the git diff command every lens runs, its lines, and each file with its changed head ranges
+  diff         the git diff command every lens runs, its lines, and each file with its changed head ranges;
+               lockfiles are left out of the command and the files, as the level count leaves them
   standards    the written rules tracked at the root: AGENTS.md, CODING_STANDARDS.md, CONTRIBUTING.md
   primitives   the Primitives the change touches, each with its docs; null with no catalogue, and with an
                invalid one, whose problems primitivesProblem names
 
 --post <file> publishes the review in <file>, JSON { body, threads: [{ path, line, body }] }, as one
 COMMENT review on the head: the body with the marker naming --reviewed, the head the review read, and
-each thread on its line. A thread off the head's changed lines stops it before anything posts.
+each thread on its line. A thread off the head's changed lines stops it before anything posts. When the
+checkout's HEAD descends from the head GitHub reports, a push GitHub has not seen yet, it looks every
+${POLL_SECONDS} s for up to ${POLLS * POLL_SECONDS} s for the pushed head, then posts; past that it exits 2.
 
 One line a field, ending with the next steps, each marked agent or dev. With --json one document:
 { details, next }.
 
-Exit 0 with the answer, 2 when it cannot run: no open pull request, the checkout not at its head, a
-thread off the changed lines, the fetch or gh failing. Under --json exit 2 prints { error, remedy,
+Exit 0 with the answer, 2 when it cannot run: no open pull request, the checkout not at its head, or its
+pushed head unseen by GitHub past the wait, a thread off the changed lines, the fetch or gh failing. Under --json exit 2 prints { error, remedy,
 performed } on stdout; performed is empty: nothing was posted, so the call is repeated safely.`
 
 type Cli = {
@@ -170,6 +182,36 @@ function checkoutAt(pr: ViewedPr): { root: string; mergeBase: string } {
   return { root, mergeBase }
 }
 
+/**
+ * The pull request as GitHub reports it for a post. A checkout whose HEAD descends from the reported head was
+ * pushed a moment ago: look again, {@link POLL_SECONDS} apart, until GitHub reports the pushed head or
+ * {@link POLLS} looks are spent, which stops the call. Any other head stops it in {@link checkoutAt}.
+ */
+function pushedPr(cli: Cli): ViewedPr {
+  const viewed = viewPr(cli)
+  const root = findRepository(process.cwd())
+  const head = root === undefined ? undefined : asked(root, ["rev-parse", "HEAD"])
+  if (root === undefined || head === undefined || head === viewed.head) {
+    return viewed
+  }
+  if ("error" in git(root, ["merge-base", "--is-ancestor", viewed.head, head])) {
+    return viewed
+  }
+  const clock = waitClock()
+  let pr = viewed
+  for (let look = 0; look < POLLS && pr.head !== head; look++) {
+    clock.pass(POLL_SECONDS)
+    pr = viewPr(cli)
+  }
+  if (pr.head !== head) {
+    throw new CannotRun(
+      `GitHub still reports the head ${pr.head.slice(0, 7)} of #${pr.number}, not the pushed ${head.slice(0, 7)}, after ${POLLS * POLL_SECONDS} s`,
+      "check the push reached GitHub, then call again"
+    )
+  }
+  return pr
+}
+
 /** The files `from..HEAD` changes, with their lines and changed head ranges. */
 function filesSince(root: string, from: string): { files: ChangedFile[]; ranges: Ranges } {
   const numstat = git(root, ["diff", "--numstat", "--no-renames", from, "HEAD"])
@@ -181,8 +223,8 @@ function filesSince(root: string, from: string): { files: ChangedFile[]; ranges:
   return { files: changedFiles(numstat.out, ranges), ranges }
 }
 
-/** The head the last review this command posted on the pull request read, null for none. */
-function earlierReview(pr: ViewedPr): string | null {
+/** The last review this command posted on the pull request: the head it read and its body, null for none. */
+function earlierReview(pr: ViewedPr): { sha: string; body: string } | null {
   const listed = gh(["api", "--paginate", "--slurp", `repos/${pr.repo}/pulls/${pr.number}/reviews`])
   if (listed.status !== 0) {
     throw new CannotRun(
@@ -197,13 +239,29 @@ type Mode =
   | { mode: "full"; since: string | null; why: string | null }
   | { mode: "recheck" | "reviewed"; since: string; why: null }
 
-/** Full, re-check or already reviewed: from the earlier review, the level asked and whether the base moved under it. */
-function modeOf(root: string, pr: ViewedPr, mergeBase: string, earlier: string | null, level: Level | undefined): Mode {
+/** What a call asks for in so many words: a level, a reviewer, or both; null when it names neither. */
+function askedFor({ level, reviewer }: Pick<Cli, "level" | "reviewer">): string | null {
+  const flags = [
+    ...(level === undefined ? [] : [`--level ${level}`]),
+    ...(reviewer === undefined ? [] : [`--reviewer ${reviewer}`])
+  ]
+  return flags.length === 0 ? null : `${flags.join(" and ")} ${flags.length === 1 ? "asks" : "ask"} for a full review`
+}
+
+/** Full, re-check or already reviewed: from the earlier review, what the call asked and whether the base moved under it. */
+function modeOf(
+  root: string,
+  pr: ViewedPr,
+  mergeBase: string,
+  earlier: string | null,
+  call: Pick<Cli, "level" | "reviewer">
+): Mode {
   if (earlier === null) {
     return { mode: "full", since: null, why: null }
   }
-  if (level !== undefined) {
-    return { mode: "full", since: earlier, why: `--level ${level} asks for a full review` }
+  const asks = askedFor(call)
+  if (asks !== null) {
+    return { mode: "full", since: earlier, why: asks }
   }
   if (earlier === pr.head) {
     return { mode: "reviewed", since: earlier, why: null }
@@ -238,6 +296,7 @@ type Answer = {
   levelReason: string
   lenses: Lens[]
   reviewer: string | null
+  earlierReview: string | null
   diff: { command: string; lines: number; files: ChangedFile[] }
   standards: string[]
   primitives: Change[] | null
@@ -253,7 +312,7 @@ function nextOf({ pullRequest, mode }: Answer): NextStep[] {
   return [
     {
       by: "agent",
-      do: "spawn each lens of details.lenses in one message: a fresh subagent on opus, its brief from the skill filled with details"
+      do: "spawn each lens of details.lenses but second-pass in one message, then second-pass once they have reported: a fresh subagent on opus, its brief from the skill filled with details"
     },
     {
       by: "agent",
@@ -264,11 +323,23 @@ function nextOf({ pullRequest, mode }: Answer): NextStep[] {
   ]
 }
 
+/** The diff every lens runs: each changed lockfile out of the command, as an `:(exclude)` pathspec, and out of the files. */
+function diffOf(from: string, head: string, files: ChangedFile[]): Answer["diff"] {
+  const lockfiles = files.filter(({ path }) => isLockfile(path)).map(({ path }) => `:(exclude)${path}`)
+  const pathspecs = lockfiles.length === 0 ? [] : ["--", ".", ...lockfiles]
+  return {
+    command: shellLine(["git", "diff", from, head, ...pathspecs]),
+    lines: linesOf(files),
+    files: withoutLockfiles(files)
+  }
+}
+
 function read(cli: Cli): Answer {
   const pr = viewPr(cli)
   const { root, mergeBase } = checkoutAt(pr)
   const { config } = resolveConfig(root)
-  const mode = modeOf(root, pr, mergeBase, earlierReview(pr), cli.level)
+  const earlier = earlierReview(pr)
+  const mode = modeOf(root, pr, mergeBase, earlier?.sha ?? null, cli)
   const from = mode.mode === "recheck" ? mode.since : mergeBase
   const { files } = filesSince(root, from)
   const whole = from === mergeBase ? files : filesSince(root, mergeBase).files
@@ -288,7 +359,8 @@ function read(cli: Cli): Answer {
     levelReason: picked.reason,
     lenses,
     reviewer: skill ?? null,
-    diff: { command: shellLine(["git", "diff", from, pr.head]), lines: linesOf(files), files },
+    earlierReview: mode.mode === "recheck" ? (earlier?.body ?? null) : null,
+    diff: diffOf(from, pr.head, files),
     standards: STANDARDS.filter((file) => asked(root, ["ls-files", "--error-unmatch", file]) !== undefined),
     primitives: touched.primitives,
     primitivesProblem: touched.problem
@@ -336,7 +408,7 @@ export function run(argv: string[]): number {
   }
   if (cli.post !== undefined) {
     const review = readReview(cli.post.file)
-    const pr = viewPr(cli)
+    const pr = pushedPr(cli)
     const { root, mergeBase } = checkoutAt(pr)
     const reviewed = cli.post.reviewed
     const posted = postReview(root, pr, review, { reviewed, ranges: filesSince(root, mergeBase).ranges })

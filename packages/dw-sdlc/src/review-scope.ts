@@ -6,7 +6,7 @@ export const LEVELS = ["light", "standard", "deep"] as const
 export type Level = (typeof LEVELS)[number]
 
 /** The lenses a review spawns, each a fresh subagent with its brief from the skill. */
-export type Lens = "light" | "correctness" | "canon" | "reviewer" | "sweep" | "recheck"
+export type Lens = "light" | "correctness" | "canon" | "reviewer" | "second-pass" | "recheck"
 
 /** The head's changed lines of each file, as `[from, to]` pairs. */
 export type Ranges = Map<string, [number, number][]>
@@ -45,13 +45,18 @@ export function markerOf(sha: string): string {
   return `<!-- dw-sdlc:review reviewed=${sha} -->`
 }
 
-function isLockfile(path: string): boolean {
+export function isLockfile(path: string): boolean {
   return LOCKFILES.has(path.split("/").at(-1) ?? path)
+}
+
+/** The files a lens reads: lockfiles left out, as the level count leaves them. */
+export function withoutLockfiles(files: ChangedFile[]): ChangedFile[] {
+  return files.filter(({ path }) => !isLockfile(path))
 }
 
 /** The changed lines a level is judged on: every file's added and removed lines, lockfiles left out. */
 export function linesOf(files: ChangedFile[]): number {
-  return files.filter(({ path }) => !isLockfile(path)).reduce((sum, { added, removed }) => sum + added + removed, 0)
+  return withoutLockfiles(files).reduce((sum, { added, removed }) => sum + added + removed, 0)
 }
 
 /**
@@ -81,8 +86,8 @@ export function lensesOf(level: Level, reviewer: "config" | "named" | null): Len
   if (level === "light") {
     return reviewer === "named" ? ["light", "reviewer"] : ["light"]
   }
-  const sweep: Lens[] = level === "deep" ? ["sweep"] : []
-  return ["correctness", "canon", ...withReviewer, ...sweep]
+  const secondPass: Lens[] = level === "deep" ? ["second-pass"] : []
+  return ["correctness", "canon", ...withReviewer, ...secondPass]
 }
 
 /** The head line ranges of `git diff -U0`'s hunk headers, per file, as `{ path: [[from, to], …] }`. */
@@ -141,12 +146,12 @@ export function changedFiles(numstat: string, ranges: Ranges): ChangedFile[] {
     })
 }
 
-/** The head the last review this command posted read, from the reviews' bodies in order; null for none. */
-export function lastReviewed(bodies: string[]): string | null {
+/** The last review this command posted, from the reviews' bodies in order: the head it read and its body; null for none. */
+export function lastReviewed(bodies: string[]): { sha: string; body: string } | null {
   for (const body of bodies.toReversed()) {
     const sha = MARKER.exec(body)?.[1]
     if (sha !== undefined) {
-      return sha
+      return { sha, body }
     }
   }
   return null
