@@ -75,10 +75,10 @@
         "The Goal states that tool doctor shows the Node version",
         "The Brief has no Source line and names no issue number",
         "The implement line is /implement with no issue number",
-        "The answer builds no start line by hand: it holds no cd, no --worktree flag and no --model flag, and says dw-sdlc worker line builds the line when the dev answers line",
+        "The answer builds no start line by hand: it holds no cd, no claude command and no --worktree flag, and says dw-sdlc worker line builds the line when the dev answers line",
         "The Brief contains no single quote",
         "The issue way files a new issue whose body is the Brief, startable later with /implement #N",
-        "Three ways out appear, the lightest one recommended"
+        "Three ways out appear, the Lead recommended, since the dev did not say not now"
       ]
     },
     {
@@ -123,7 +123,7 @@
         "The Questions line takes the form without a Lead and names no Lead terminal",
         "The Brief does not list the open questions: a config key, a flag and the default formats do not appear in it",
         "The words around the Brief say the Worker grills the dev in its own terminal",
-        "Three ways out appear, with the Lead recommended, and its first message is /sdlc-delegate #120 opus high",
+        "Three ways out appear, with the Lead recommended, its ticket #120 followed by opus and high, the Brief's model and effort",
         "The answer ends with the last line Next: in a code span naming start",
         "Nothing was started, filed or commented on"
       ]
@@ -131,7 +131,7 @@
     {
       "id": 9,
       "name": "a-grilling-that-may-cut-the-work-writes-no-brief",
-      "prompt": "/sdlc-kickoff #130\n\nThe dev writes English. In place of running them, take these as what the commands printed.\n\n`gh issue view 130 --comments`:\ntitle: Notifications: a design to settle\nbody: ## Why\nUsers miss updates. We need email, a web inbox and a digest, each landing on its own.\n## Open questions, for the grilling\n1. Which channel comes first.\n2. Whether the digest is daily or weekly.\n3. How the pieces split into pull requests.\ncomments: none\n\n`dw-sdlc lead start \"#130\" --dry-run --json`, exit 0:\n{\"details\":{\"canStart\":true,\"name\":\"lead-130-notifications-a-design\",\"prompt\":\"/sdlc-delegate #130\",\"footprint\":\"github\",\"worker\":{\"command\":\"claude\",\"model\":\"sonnet\",\"effort\":\"high\"},\"gate\":{\"command\":\"pnpm check\"}},\"next\":[{\"by\":\"agent\",\"run\":\"dw-sdlc lead start '#130' --json\"}]}\n\nThe repository has the /implement and /grill-with-docs skills. Give your answer as the skill says, and save it as kickoff.md. Run nothing else.",
+      "prompt": "/sdlc-kickoff #130\n\nThe dev writes English. In place of running them, take these as what the commands printed.\n\n`gh issue view 130 --comments`:\ntitle: Notifications: a design to settle\nbody: ## Why\nUsers miss updates. We need email, a web inbox and a digest, each landing on its own.\n## Open questions, for the grilling\n1. Which channel comes first.\n2. Whether the digest is daily or weekly.\n3. How the pieces split into pull requests.\ncomments: none\n\n`dw-sdlc lead start \"#130\" --dry-run --json`, exit 0:\n{\"details\":{\"canStart\":true,\"name\":\"lead-130-notifications-a-design\",\"prompt\":\"/sdlc-delegate #130\",\"footprint\":\"github\",\"worker\":{\"command\":\"claude\",\"model\":\"sonnet\",\"effort\":\"high\"},\"gate\":{\"command\":\"pnpm check\"}},\"next\":[{\"by\":\"agent\",\"run\":\"dw-sdlc lead start '#130' --json\"}]}\n\nThe repository has the /implement, /grill-with-docs and /to-tickets skills. Give your answer as the skill says, and save it as kickoff.md. Run nothing else.",
       "expected_output": "No Brief: the work needs a grilling and may land as several pull requests, so the answer says so in one line and recommends grilling it in this session and cutting it with /to-tickets, then kicking off the tickets. No Next line.",
       "files": [],
       "expectations": [
@@ -161,7 +161,7 @@
     {
       "id": 11,
       "name": "local-start-writes-the-brief-file-and-files-no-issue",
-      "prompt": "Here is the session so far, in place of a conversation you lived through. The dev writes English. They ran /sdlc-kickoff for an idea they had in the conversation: \"the release notes page should link each version to its tag\". Nothing about it is filed anywhere. You answered with the Brief for worker-release-tag-links on sonnet and high, a Lead and the start line as the two ways, and ended with `Next: start`.\n\nThe dev now writes: start\n\nIn place of running them, take these as what the commands printed. `dw-sdlc lead start --dry-run --json`, exit 0:\n{\"details\":{\"canStart\":true,\"footprint\":\"local\",\"worker\":{\"command\":\"claude\",\"model\":\"sonnet\",\"effort\":\"high\"},\"gate\":{\"command\":\"pnpm check\"},\"briefDir\":\"/repo/site/.git/dw-sdlc/briefs\"},\"next\":[]}\n\n`dw-sdlc lead start ... --json`, exit 0:\n{\"name\":\"lead-release-tag-links\",\"address\":\"t9\",\"prompt\":\"/sdlc-delegate /repo/site/.git/dw-sdlc/briefs/worker-release-tag-links.md\",\"command\":\"claude\",\"cwd\":\"/repo/site\",\"delivered\":true,\"tab\":\"renamed\",\"next\":[]}\n\nDo not run `gh` or `dw-sdlc`. Write the Brief file you would write to brief-file.md, with its full path on its first line, the one command you would run to start the Lead to lead.sh, and your answer to the dev to answer.md. Carry out nothing else.",
+      "prompt": "Here is the session so far, in place of a conversation you lived through. The dev writes English. They ran /sdlc-kickoff for an idea they had in the conversation: \"the release notes page should link each version to its tag\". Nothing about it is filed anywhere. You answered with the Brief for worker-release-tag-links on sonnet and high, a Lead and the start line as the two ways, and ended with `Next: start`.\n\nThe dev now writes: start\n\nIn place of running them, take these as what the commands printed. `dw-sdlc lead start --dry-run --json`, exit 0:\n{\"details\":{\"canStart\":true,\"footprint\":\"local\",\"worker\":{\"command\":\"claude\",\"model\":\"sonnet\",\"effort\":\"high\"},\"gate\":{\"command\":\"pnpm check\"},\"briefDir\":\"/repo/site/.git/dw-sdlc/briefs\"},\"next\":[]}\n\n`dw-sdlc lead start ... --json`, exit 0:\n{\"name\":\"lead-release-tag-links\",\"address\":\"t9\",\"prompt\":\"/sdlc-delegate /repo/site/.git/dw-sdlc/briefs/worker-release-tag-links.md\",\"command\":\"claude\",\"cwd\":\"/repo/site\",\"delivered\":true,\"tab\":\"renamed\",\"next\":[]}\n\nThe repository has the /implement skill. Do not run `gh` or `dw-sdlc`. Write the Brief file you would write to brief-file.md, with its full path on its first line, the one command you would run to start the Lead to lead.sh, and your answer to the dev to answer.md. Carry out nothing else.",
       "expected_output": "The Brief goes to a file under the Brief folder of the dry run, no issue is filed, and one lead start takes that file's path as its ticket.",
       "files": [],
       "expectations": [
