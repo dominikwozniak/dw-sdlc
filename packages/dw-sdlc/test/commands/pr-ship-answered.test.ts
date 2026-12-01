@@ -140,6 +140,17 @@ describe("dw-sdlc pr ship once a push answers a review that requests changes", (
     }
   })
 
+  it("holds no change request of an author who cannot push, as GitHub's own decision leaves it out", () => {
+    const drive: Pr = {
+      ...ANSWERED,
+      history: [],
+      reviews: [{ author: "drive-by", state: "CHANGES_REQUESTED", commit: HEAD, canPush: false }]
+    }
+    for (const reviewDecision of [null, "APPROVED"] as const) {
+      assert.equal(answer({ ...drive, reviewDecision }).document.action, "ready-to-merge", String(reviewDecision))
+    }
+  })
+
   it("keeps the act when the decision requests changes and no review in the reply does", () => {
     const run = answer({ ...ANSWERED, reviews: [{ author: "alice", state: "COMMENTED", commit: READ_BY_REVIEW }] })
     assert.equal(run.status, 10, run.stderr)

@@ -117,7 +117,8 @@ export type Thread = {
   lastByViewer?: boolean
 }
 /** A reviewer's latest review: its state, and the commit it read, null for a review of none. */
-export type Review = { author: string | null; state: string; commit: string | null }
+/** A latest review; `canPush` false for an author without write access, true when left out. */
+export type Review = { author: string | null; state: string; commit: string | null; canPush?: boolean }
 /** A pull request as a test states it; `checks` empty is a head no check reported on. */
 export type Pr = {
   repo: string
@@ -273,8 +274,9 @@ export function pullRequestOf(pr: Pr): Record<string, unknown> {
     ready: { nodes: pr.readyAt === undefined ? [] : [{ createdAt: pr.readyAt }] },
     reviewThreads: { pageInfo: { hasNextPage: pr.moreThreads === true }, nodes: pr.threads.map(threadOf) },
     latestReviews: {
-      nodes: (pr.reviews ?? []).map(({ author, state, commit }) => ({
+      nodes: (pr.reviews ?? []).map(({ author, state, commit, canPush }) => ({
         state,
+        authorCanPushToRepository: canPush ?? true,
         author: author === null ? null : { login: author },
         commit: commit === null ? null : { oid: commit }
       }))

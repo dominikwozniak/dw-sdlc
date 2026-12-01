@@ -43,7 +43,7 @@ export const QUERY = `query($owner: String!, $name: String!, $number: Int!) {
       url number state mergedAt isDraft mergeable mergeStateStatus reviewDecision headRefOid headRefName headRef { name } isCrossRepository baseRefName
       baseRefOid baseRef { target { oid } } viewerDidAuthor mergeCommit { oid }
       ready: timelineItems(last: 1, itemTypes: [READY_FOR_REVIEW_EVENT]) { nodes { ... on ReadyForReviewEvent { createdAt } } }
-      latestReviews(first: 100) { nodes { state author { login } commit { oid } } }
+      latestReviews(first: 100) { nodes { state authorCanPushToRepository author { login } commit { oid } } }
       reviewThreads(first: ${THREADS_READ}) { pageInfo { hasNextPage } nodes { id isResolved path line
         comments(first: 1) { nodes { author { login } body } }
         latest: comments(last: 1) { nodes { viewerDidAuthor } } } }
@@ -248,10 +248,13 @@ function answeredAfter(history: Commit[], commit: string | null): boolean {
   return index >= 0 && history.slice(index + 1).some(({ merge }) => !merge)
 }
 
-/** The reviewers whose latest review requests changes, each judged against the history. */
+/**
+ * The reviewers whose latest review requests changes, each judged against the history. A reviewer who cannot
+ * push is left out, as GitHub's review decision leaves them out.
+ */
 function changeRequestsOf(pr: Node, history: Commit[]): ChangeRequest[] {
   return nodes(pr, "latestReviews")
-    .filter((review) => string(review, "state") === "CHANGES_REQUESTED")
+    .filter((review) => string(review, "state") === "CHANGES_REQUESTED" && boolean(review, "authorCanPushToRepository"))
     .map((review) => {
       const author = childOrNull(review, "author")
       const commit = childOrNull(review, "commit")
