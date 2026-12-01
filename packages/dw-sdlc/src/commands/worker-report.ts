@@ -78,8 +78,8 @@ const VERDICTS = new Set(["done", "act", "wait", "park"])
 
 /**
  * The verdict a Recap opens with: its first word, in markup or not, when a colon, a full stop, a dash or the
- * end of the line follows it, as `done` in "`done`: merged" or "**Done** - merged". "Done with step 1, which
- * next?" is a question that starts with the word, so it has none.
+ * end of the line follows it, as in "`done`: merged". "Done with step 1, which next?" is a question, so it
+ * has none.
  */
 function verdictOf(recap: string): string | undefined {
   const first = recap.split("\n")[0] ?? ""

@@ -46,7 +46,9 @@ describe("dw-sdlc worker report", () => {
       ["`park`: waits for the dev\n", "park"],
       ["**Done** - nothing left\n", "done"],
       ["wait: CI runs, it wakes itself\n", "wait"],
-      ["act: the next step is its own\n", "act"]
+      ["act: the next step is its own\n", "act"],
+      ["done: #628 is merged.\n\n| outcome | link |\n| ---- | ---- |\n| merged | #628 |\n", "done"],
+      ["park: waits for the dev's answer on the flag.\n\n**Questions.**\n1. Keep it?\n", "park"]
     ]
     for (const [recap, verdict] of recaps) {
       const run = report([], [SENT], recap)
@@ -61,6 +63,7 @@ describe("dw-sdlc worker report", () => {
       "Question: keep the old flag?\n",
       "PR #9: merged, nothing left\n",
       "Done with step 1, which next?\n",
+      "Done Pull request #627 merged as bb0c0b6, nothing left\n",
       "Park the old flag?\n",
       "Act as the Lead?\n",
       "done-ish, but which step next?\n",
