@@ -988,6 +988,7 @@ describe("dw-sdlc pr ship when it cannot run", () => {
   it("exits 2 with a remedy when gh pr view resolves no pull request, and reads nothing", () => {
     const cases: [string[], string, string[]][] = [
       [[], 'no pull requests found for branch "main"', ["pr", "view", "--json", "url"]],
+      [[], "could not determine current branch: failed to run git: not on any branch", ["pr", "view", "--json", "url"]],
       [
         ["-R", "byarcadia-app/foundation"],
         "argument required when using the --repo flag",

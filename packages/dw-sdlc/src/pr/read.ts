@@ -90,13 +90,16 @@ function requireAuth(): void {
   }
 }
 
+const NONE_FOUND = ["no pull requests found", "could not determine current branch"]
+
 /** The pull request `gh pr view` resolves for the head branch `branch`, else the current one, or what gh said of none. */
 function viewed(branch: string | undefined): Target | { none: string } {
   const view = gh(["pr", "view", ...(branch === undefined ? [] : [branch]), "--json", "url"])
   if (view.status === 0) {
     return parseOrCannotRun(() => parseView(view.stdout))
   }
-  if (said(view.stderr).startsWith("no pull requests found")) {
+  // On a detached HEAD gh names no branch to look up: no pull request is found, as on a branch with none.
+  if (NONE_FOUND.some((start) => said(view.stderr).startsWith(start))) {
     return { none: said(view.stderr) }
   }
   throw new CannotRun(`gh pr view failed: ${said(view.stderr)}`, REMEDIES.read)
