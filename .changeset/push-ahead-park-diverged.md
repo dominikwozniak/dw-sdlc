@@ -1,0 +1,5 @@
+---
+"dw-sdlc": minor
+---
+
+`dw-sdlc pr ship` on the pull request's branch with commits on top of its head puts `git push` first in `next` instead of parking `wrong-checkout` with a `git switch` to the branch already checked out. A branch diverged from the head, as after a force push, still parks `wrong-checkout`, and its step asks the dev to pick the side that wins.

@@ -11,10 +11,10 @@ import { upstreamName } from "./upstream.ts"
 export type Checkout = { branch: string | null; head: string }
 
 /**
- * What the checkout is to the pull request: its branch at the head or behind it, its branch with a commit
- * the pull request lacks, or another branch.
+ * What the checkout is to the pull request: its branch at the head, behind it, with commits on top of it, or
+ * diverged from it, or another branch.
  */
-type Standing = "current" | "behind" | "ahead" | "elsewhere"
+type Standing = "current" | "behind" | "ahead" | "diverged" | "elsewhere"
 
 /** The checkout at `root`; undefined outside a repository or on a branch with no commit. */
 export function readCheckout(root: string): Checkout | undefined {
@@ -30,8 +30,8 @@ export function readCheckout(root: string): Checkout | undefined {
 
 /**
  * Where the checkout stands. It is the pull request's branch by its own name or by the name its upstream
- * gives. Behind: its tip is one of the pull request's last 100 commits, before the head. Any other tip on
- * that branch is a commit the pull request lacks.
+ * gives. Behind: its tip is one of the pull request's last 100 commits, before the head. Ahead: the head is
+ * an ancestor of its tip. Any other tip on that branch has diverged, as after a force push on either side.
  */
 function standingOf(root: string, pr: Pick<PrState, "branch" | "head" | "commits">, at: Checkout): Standing {
   const { branch, head } = at
@@ -42,27 +42,43 @@ function standingOf(root: string, pr: Pick<PrState, "branch" | "head" | "commits
   if (head === pr.head) {
     return "current"
   }
-  return pr.commits.includes(head) ? "behind" : "ahead"
+  if (pr.commits.includes(head)) {
+    return "behind"
+  }
+  return asked(root, ["merge-base", "--is-ancestor", pr.head, head]) === undefined ? "diverged" : "ahead"
 }
 
 const short = (commit: string): string => commit.slice(0, 7)
 
-/** The answer that sends the dev to the pull request's branch: where the checkout stands, and where it should. */
-function wrongCheckout(pr: PrState, { branch, head }: Checkout, standing: "ahead" | "elsewhere"): Answer {
+/**
+ * The answer that leaves the checkout to the dev: on another branch the dev switches to the pull request's;
+ * on its branch diverged from the head, the dev picks the side that wins.
+ */
+function wrongCheckout(pr: PrState, { branch, head }: Checkout, standing: "diverged" | "elsewhere"): Answer {
   const where = branch === null ? "a detached HEAD" : branch
-  const lacks = standing === "ahead" ? `${where} at ${short(head)}, which the pull request lacks` : where
+  const diverged = standing === "diverged"
   return {
     status: "park",
     action: "wrong-checkout",
     actor: "dev",
-    reason: `the checkout is on ${lacks}, not on ${pr.branch} at ${short(pr.head)}, the branch of the pull request`,
+    reason: diverged
+      ? `the checkout on ${where} at ${short(head)} has diverged from ${short(pr.head)}, the head of the pull request`
+      : `the checkout is on ${where}, not on ${pr.branch} at ${short(pr.head)}, the branch of the pull request`,
     details: { branch, head, expected: { branch: pr.branch, head: pr.head } },
-    next: [{ by: "dev", run: `git switch ${pr.branch}` }],
+    next: [
+      diverged
+        ? {
+            by: "dev",
+            do: "pick the side that wins: git pull --rebase keeps both, git push --force-with-lease the checkout's"
+          }
+        : { by: "dev", run: `git switch ${pr.branch}` }
+    ],
     blockers: []
   }
 }
 
 const PULL: NextStep = { by: "agent", run: "git pull --rebase" }
+const PUSH: NextStep = { by: "agent", run: "git push" }
 
 /**
  * `answer` with the checkout taken into account, when it hands the agent a fix: on the pull request's
@@ -77,5 +93,8 @@ export function withCheckout(root: string, pr: PrState, answer: Answer, at: Chec
   if (standing === "current") {
     return answer
   }
-  return standing === "behind" ? { ...answer, next: [PULL, ...answer.next] } : wrongCheckout(pr, at, standing)
+  if (standing === "behind" || standing === "ahead") {
+    return { ...answer, next: [standing === "behind" ? PULL : PUSH, ...answer.next] }
+  }
+  return wrongCheckout(pr, at, standing)
 }

@@ -81,10 +81,12 @@ Under footprint local in .ai/agentic.config.json or its local layer, the script 
 status: the Gate marks come from .git/dw-sdlc/gates/<n>.json, under the common git dir, the file
 gate --mark writes. Every decision is the one the status would give.
 Before it hands the agent a fix (fix-conflicts, fix-ci, rerun-ci, address-review, prove-locally) the
-script checks the checkout, unless -R names the pull request. On the pull request's branch, by its own name or its
-upstream's, behind the head GitHub holds, git pull --rebase comes first in next. On another branch, a detached HEAD, or
-with a commit the pull request lacks, the answer is park wrong-checkout: the one step is the dev's
-git switch <branch>, and the reason names where the checkout is and where it should be.
+script checks the checkout, unless -R names the pull request. On the pull request's branch, by its own
+name or its upstream's, behind the head GitHub holds, git pull --rebase comes first in next; with
+commits on top of the head, git push. On another branch or a detached HEAD the answer is park
+wrong-checkout: the one step is the dev's git switch <branch>, and the reason names where the checkout
+is and where it should be. On the branch diverged from the head, as after a force push on either side,
+it parks wrong-checkout too, the side that wins the dev's to pick.
 At done the script finishes the Landed branch, unless -R names the pull request. In the main checkout
 the one agent step is git switch <base> && git pull --rebase && git branch -D <branch>, holding only
 what the state allows: no git switch when the checkout is on another branch, no -D when the branch is

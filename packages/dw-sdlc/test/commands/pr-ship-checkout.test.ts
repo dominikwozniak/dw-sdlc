@@ -114,17 +114,31 @@ describe("dw-sdlc pr ship checks the checkout before it hands the agent a fix", 
     assert.match(String(document.reason), /^the checkout is on a detached HEAD, not on feat\/example/)
   })
 
-  it("parks wrong-checkout on the pull request's branch with a commit the pull request lacks", () => {
+  it("puts git push first in next on the pull request's branch with commits on top of its head", () => {
     const root = checkout()
     const pr = failing(root)
     commit(root, "--allow-empty", "-m", "not pushed")
     const { run, document } = ship(root, pr)
+    assert.equal(run.status, 10, run.stderr)
+    assert.equal(document.action, "fix-ci")
+    assert.deepEqual(document.next, [{ by: "agent", run: "git push" }, FIX])
+  })
+
+  it("parks wrong-checkout on the pull request's branch diverged from its head, the side that wins the dev's", () => {
+    const root = checkout()
+    const pr: Pr = { ...failing(root), head: HEAD, history: [{ oid: git(root, "rev-parse", "HEAD~1").trim() }] }
+    const { run, document } = ship(root, pr)
     assert.equal(run.status, 30, run.stderr)
     assert.equal(document.action, "wrong-checkout")
-    assert.deepEqual(document.next, [{ by: "dev", run: "git switch feat/example" }])
+    assert.deepEqual(document.next, [
+      {
+        by: "dev",
+        do: "pick the side that wins: git pull --rebase keeps both, git push --force-with-lease the checkout's"
+      }
+    ])
     assert.equal(
       document.reason,
-      `the checkout is on feat/example at ${head(root).slice(0, 7)}, which the pull request lacks, not on feat/example at ${pr.head.slice(0, 7)}, the branch of the pull request`
+      `the checkout on feat/example at ${head(root).slice(0, 7)} has diverged from ${HEAD.slice(0, 7)}, the head of the pull request`
     )
   })
 
