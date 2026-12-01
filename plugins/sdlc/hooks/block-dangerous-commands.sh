@@ -194,7 +194,7 @@ check_branch_delete() {
   base=$GUARD_BASE_REF
   for branch in "${branches[@]}"; do
     guard_landed "$GUARD_PUSH_LOC" "$base" "$branch" ||
-      guard_block "'$GUARD_COMMAND' force-deletes '$branch', and the guard finds its work on no commit of ${base#refs/remotes/} since it forked: it is not merged, changed after its merge, or merged after the last fetch. Run git fetch origin, then delete it again; a branch with unmerged work is the user's to delete."
+      guard_block "'$GUARD_COMMAND' force-deletes '$branch', and the guard finds its work on no commit of ${base#refs/remotes/} since it forked and no merged pull request with its tip as head: it is not merged, changed after its merge, merged after the last fetch, or gh gave no answer. Run git fetch origin and check gh auth status, then delete it again; a branch with unmerged work is the user's to delete."
   done
   return 0
 }

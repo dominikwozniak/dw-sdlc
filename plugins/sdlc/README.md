@@ -109,7 +109,8 @@ BLOCKED: 'git clean -fd' deletes untracked files.
 
 - **Passes:** `branch -D`, `-d -f` or `--delete --force` when each branch it names is Landed: its work
   is on origin's base branch. The tip is there, or a base commit since it forked holds the tip's tree
-  or the patch-id of its whole diff, as a squash merge leaves them.
+  or the patch-id of its whole diff, as a squash merge leaves them. Else `gh`, within 10 s a delete,
+  names a merged pull request of origin with the tip as head.
 - **Refuses:** any other forced delete, and `-r`. It passes only as a command of its own, each branch
   written out: a `cd`, a pipe, a variable or an `xargs` could aim git elsewhere than the guard looks.
 - **Config:** `baseBranch`, default `auto`: the branch `origin/HEAD` names. Only local objects are

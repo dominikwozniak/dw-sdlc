@@ -3,7 +3,7 @@
 // the push policy reads the config, so the cases run against throwaway repositories with known files.
 
 import assert from "node:assert/strict"
-import { mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs"
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs"
 import { join } from "node:path"
 import { describe, it } from "node:test"
 
@@ -14,13 +14,14 @@ import {
   git,
   hookPath,
   initRepo,
+  runBash,
   runHook,
   scratch,
   verdictOf,
   write,
   writeJson
 } from "../harness.ts"
-import { buildLandedRepo, LANDED_SCENARIOS } from "../landed-scenarios.ts"
+import { buildLandedRepo, fakeGhPath, LANDED_SCENARIOS } from "../landed-scenarios.ts"
 
 const TMP = scratch("git")
 const FEAT = initRepo(join(TMP, "feat"), { branch: "feat" })
@@ -520,13 +521,55 @@ describe("the rest of the destructive set", () => {
 })
 
 describe("a forced branch delete passes once the branch is landed: its work is on the base branch", () => {
-  for (const { name, branch, landed } of LANDED_SCENARIOS) {
-    if (landed) {
-      allowed(name, `git branch -D ${branch}`, SQUASHED)
-    } else {
-      refused(name, `git branch -D ${branch}`, SQUASHED, new RegExp(`'${branch}'.*git fetch`))
+  for (const mode of ["answers", "fails", "absent"] as const) {
+    const dir = scratch(`gh-${mode}`)
+    const env = { PATH: fakeGhPath(dir, SQUASHED, mode) }
+    for (const { name, branch, landed, landedWithGh } of LANDED_SCENARIOS) {
+      const passes = mode === "answers" ? (landedWithGh ?? landed) : landed
+      it(`${name}, gh ${mode}: ${passes ? "passes" : "refused"}`, () => {
+        const verdict = runHook("block-dangerous-commands", bashPayload(`git branch -D ${branch}`, SQUASHED), { env })
+        expectExit(verdict, passes ? 0 : 2)
+        if (!passes) {
+          assert.match(verdict.stderr, new RegExp(`'${branch}'.*no merged pull request.*git fetch`))
+        }
+      })
     }
   }
+  it("asks gh only when the local objects show no landing, and names origin to it", () => {
+    const dir = scratch("gh-calls")
+    const env = { PATH: fakeGhPath(dir, SQUASHED, "answers") }
+    expectExit(runHook("block-dangerous-commands", bashPayload("git branch -D fresh", SQUASHED), { env }), 0)
+    assert.ok(!existsSync(join(dir, "calls")), "no gh call for a branch the objects show landed")
+    expectExit(runHook("block-dangerous-commands", bashPayload("git branch -D crossed", SQUASHED), { env }), 0)
+    const tip = git(SQUASHED, "rev-parse", "crossed").trim()
+    assert.equal(
+      readFileSync(join(dir, "calls"), "utf8"),
+      `pr list -R ${ORIGIN} --state merged --search ${tip} --json state,headRefOid,mergeCommit\n`
+    )
+  })
+  it("stops a gh that does not answer at one limit for all its calls, the children it started with it, and refuses", () => {
+    const bin = scratch("gh-hangs")
+    write(join(bin, "gh"), "#!/bin/sh\nsleep 30\n")
+    chmodSync(join(bin, "gh"), 0o755)
+    const tip = git(SQUASHED, "rev-parse", "crossed").trim()
+    const ask = 'guard_merged_pr "$2" refs/remotes/origin/main "$3"; echo "$?"'
+    const script = `source "$1"; GUARD_GH_LIMIT=2; ${ask}; ${ask}; ${ask}`
+    const started = Date.now()
+    const verdict = runBash(["-c", script, "lib", hookPath("lib-git"), SQUASHED, tip], "", {
+      env: { PATH: `${bin}:${process.env.PATH ?? ""}` }
+    })
+    assert.equal(verdict.stdout, "1\n1\n1\n")
+    assert.ok(Date.now() - started < 5_000, "three calls end within one limit, not when gh's child exits")
+  })
+  it("refuses a merged pull request whose merge commit is not on the base here", () => {
+    const dir = scratch("gh-unfetched")
+    const env = { PATH: fakeGhPath(dir, SQUASHED, "answers") }
+    const tip = git(SQUASHED, "rev-parse", "open").trim()
+    const elsewhere = git(SQUASHED, "rev-parse", "never").trim()
+    const answer = [{ number: 8, state: "MERGED", headRefOid: tip, mergeCommit: { oid: elsewhere } }]
+    write(join(dir, "answers", `${tip}.json`), JSON.stringify(answer))
+    expectExit(runHook("block-dangerous-commands", bashPayload("git branch -D open", SQUASHED), { env }), 2)
+  })
   allowed("several-merged", "git branch -D fresh moved behind ff", SQUASHED)
   allowed("d-f", "git branch -d -f behind", SQUASHED)
   allowed("delete-force-long", "git branch --delete --force behind", SQUASHED)

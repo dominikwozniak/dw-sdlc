@@ -73,8 +73,8 @@ _Avoid_: safe force push
 A branch the agent never pushes to, forced or not, nor commits on if the repo says so; only a pull request changes it.
 
 **Landed branch**:
-A local branch whose work is on origin's base: its tip is there, or it changes something and a base commit since it
-forked holds its tree or its whole diff's patch-id, as a squash merge leaves them.
+A local branch whose work is on origin's base: its tip is there, a base commit since it forked holds its tree or
+diff's patch-id, or, by GitHub, a merged pull request of origin has its tip as head.
 _Avoid_: merged branch (git's `--merged`)
 
 **Sweep**:

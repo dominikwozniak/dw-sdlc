@@ -3,12 +3,13 @@
 // sessions' work.
 
 import assert from "node:assert/strict"
-import { writeFileSync } from "node:fs"
+import { readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { before, describe, it } from "node:test"
 
 import {
   buildLandedRepo,
+  fakeGhPath,
   LANDED_SCENARIOS,
   type LandedScenario
 } from "../../../../plugins/sdlc/test/landed-scenarios.ts"
@@ -27,9 +28,9 @@ function clone(scenarios = LANDED_SCENARIOS): { root: string; origin: string } {
   return { root: buildLandedRepo(join(dir, "clone"), origin, scenarios), origin }
 }
 
-/** Whether the row's branch is Landed once the Sweep has fetched. */
-function landedOnceFetched({ landed, landedAfterFetch }: LandedScenario): boolean {
-  return landedAfterFetch ?? landed
+/** Whether the row's branch is Landed once the Sweep has fetched and gh has answered. */
+function landedOnceFetched({ landed, landedAfterFetch, landedWithGh }: LandedScenario): boolean {
+  return (landedAfterFetch ?? landed) || landedWithGh === true
 }
 
 function branches(root: string): string[] {
@@ -55,7 +56,7 @@ describe("every row of the shared table of Landed scenarios", () => {
   before(() => {
     ;({ root, origin } = clone())
     refsBefore = refsOf(origin)
-    run = runBin(["sweep", "--json"], root)
+    run = runBin(["sweep", "--json"], root, { PATH: fakeGhPath(scratch("gh"), root, "answers") })
     refsAfter = refsOf(origin)
     remaining = branches(root)
   })
@@ -90,6 +91,58 @@ describe("every row of the shared table of Landed scenarios", () => {
   it("changes no ref of origin", () => {
     assert.equal(refsAfter, refsBefore)
   })
+})
+
+describe("a branch squashed once main had changed its file, Landed only through its merged pull request", () => {
+  const rows = LANDED_SCENARIOS.filter(({ pullRequest }) => pullRequest !== undefined)
+
+  it("removes it, and a clean worktree on it, naming the pull request; keeps the head of an open or a closed one", () => {
+    const { root } = clone(rows)
+    const tree = join(scratch("crossed"), "tree")
+    git(root, "worktree", "add", "-q", tree, "crossed")
+    const gh = scratch("gh")
+    const tips = ["crossed", "open", "closed"].map((branch) => git(root, "rev-parse", branch).trim())
+    const run = runBin(["sweep", "--json"], root, { PATH: fakeGhPath(gh, root, "answers", rows) })
+    const { removed, kept } = documentOf(run.stdout)
+    const searched = lines(readFileSync(join(gh, "calls"), "utf8")).map(
+      (call) => /--search (\S+)/.exec(call)?.[1] ?? ""
+    )
+    assert.deepEqual(
+      searched.toSorted(),
+      tips.toSorted(),
+      "gh asked once a tip, and only for the tips the objects show not Landed"
+    )
+    assert.deepEqual(
+      removed.map(({ kind, name, reason }) => [kind, name, reason]),
+      [
+        ["worktree", tree, "clean, its HEAD is Landed on origin/main through pull request #7"],
+        ["branch", "crossed", "Landed on origin/main through pull request #7"]
+      ]
+    )
+    for (const branch of ["open", "closed"]) {
+      const item = kept.find(({ name }) => name === branch)
+      assert.equal(item?.reason, "its work is on no commit of origin/main since it forked")
+      assert.equal(item?.command, `git branch -D ${branch}`)
+    }
+    assert.deepEqual(branches(root).toSorted(), ["closed", "main", "open"])
+  })
+
+  for (const mode of ["fails", "absent"] as const) {
+    it(`keeps it and its worktree, removing nothing, when gh ${mode === "fails" ? "fails" : "is absent"}`, () => {
+      const { root } = clone(rows)
+      const tree = join(scratch("crossed"), "tree")
+      git(root, "worktree", "add", "-q", tree, "crossed")
+      const run = runBin(["sweep", "--json"], root, { PATH: fakeGhPath(scratch("gh"), root, mode, rows) })
+      const { removed, kept } = documentOf(run.stdout)
+      assert.deepEqual(removed, [], run.stderr)
+      assert.equal(
+        kept.find(({ name }) => name === tree)?.reason,
+        "its HEAD on crossed is on no commit of origin/main since it forked"
+      )
+      assert.deepEqual(branches(root).toSorted(), ["closed", "crossed", "main", "open"])
+      assert.equal(run.status, 1)
+    })
+  }
 })
 
 describe("what stays whatever its work", () => {
