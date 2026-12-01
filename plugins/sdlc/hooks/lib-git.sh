@@ -351,13 +351,63 @@ guard_base_ref() {
 # rather than read for seconds.
 GUARD_LANDED_SCAN=5000
 
+# The seconds gh has to answer guard_merged_pr: well inside the hook's own limit, past which Claude Code
+# would run the command unjudged.
+GUARD_GH_LIMIT=10
+
+# guard_limited <seconds> <command...> — the command, stopped and failed once it runs past <seconds>.
+# Job control gives the command a process group of its own, so the stop reaches every child it started:
+# one left alive would hold a $(…) around the call open. The watcher writes nowhere for the same reason.
+guard_limited() {
+  local limit=$1 pid watcher status
+  shift
+  set -m
+  "$@" &
+  pid=$!
+  set +m
+  (sleep "$limit" && kill -TERM -- "-$pid") >/dev/null 2>&1 &
+  watcher=$!
+  wait "$pid"
+  status=$?
+  kill "$watcher" 2>/dev/null
+  return "$status"
+}
+
+# guard_merged_pr <dir> <base-ref> <tip> — 0 when gh names a merged pull request of origin whose head is
+# <tip> and whose merge commit is on <base-ref> here. 1 when gh is absent, fails, runs past
+# GUARD_GH_LIMIT or names none: no answer leaves the branch not landed.
+guard_merged_pr() {
+  local url reply merge
+  command -v gh >/dev/null 2>&1 || return 1
+  url=$(git -C "$1" remote get-url origin 2>/dev/null) || return 1
+  reply=$(guard_limited "$GUARD_GH_LIMIT" \
+    gh pr list -R "$url" --state merged --search "$3" --json state,headRefOid,mergeCommit 2>/dev/null) ||
+    return 1
+  while read -r merge; do
+    [[ "$merge" =~ ^[0-9a-f]{40}$ ]] || continue
+    GIT_NO_LAZY_FETCH=1 git -C "$1" merge-base --is-ancestor "$merge" "$2" 2>/dev/null && return 0
+  done < <(jq -r --arg tip "$3" 'if type == "array" then .[] else empty end | objects
+    | select(.state == "MERGED" and .headRefOid == $tip and (.mergeCommit.oid | type) == "string")
+    | .mergeCommit.oid' <<<"$reply" 2>/dev/null)
+  return 1
+}
+
 # guard_landed <dir> <base-ref> <branch> — 0 when the local <branch>'s work is on <base-ref>, landed
-# as README.md#guards defines it. The patch-id is --verbatim, so whitespace counts. grep reads to the
-# end: `grep -q` would cut the pipe, and pipefail fail it.
+# as README.md#guards defines it: the local objects say so, else GitHub does.
 guard_landed() {
-  local tip fork tree patch
+  local tip
   git check-ref-format "refs/heads/$3" || return 1
   tip=$(git -C "$1" rev-parse --verify -q "refs/heads/$3^{commit}" 2>/dev/null) || return 1
+  guard_landed_here "$1" "$2" "$tip" && return 0
+  guard_merged_pr "$1" "$2" "$tip"
+}
+
+# guard_landed_here <dir> <base-ref> <tip> — 0 when the local objects show <tip>'s work on <base-ref>:
+# the tip is there, or a base commit since the fork holds its tree or its whole diff's patch-id. The
+# patch-id is --verbatim, so whitespace counts. grep reads to the end: `grep -q` would cut the pipe,
+# and pipefail fail it.
+guard_landed_here() {
+  local tip=$3 fork tree patch
   git -C "$1" merge-base --is-ancestor "$tip" "$2" 2>/dev/null && return 0
   fork=$(git -C "$1" merge-base "$tip" "$2" 2>/dev/null) || return 1
   tree=$(git -C "$1" rev-parse "$tip^{tree}")

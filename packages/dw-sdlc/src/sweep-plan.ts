@@ -7,7 +7,7 @@ import { resolveConfig } from "./agentic-config.ts"
 import { CannotRun } from "./cannot-run.ts"
 import { SLOW_LIMIT_MS } from "./exec.ts"
 import { asked, git } from "./git.ts"
-import { isCommitLanded } from "./landed.ts"
+import { type Landing, landedOn, landingOf } from "./landed.ts"
 import { shellLine } from "./shell-line.ts"
 import type { Judged, Kept, Planned } from "./sweep-removal.ts"
 import {
@@ -77,8 +77,8 @@ function baseOf(root: string, head: string | undefined): { name: string; ref: st
 
 /** Why the worktree stays, with the dev's command when there is one, or null when its whole set passes. */
 function whyTreeStays(
-  root: string,
   baseRef: string,
+  landing: (tip: string) => Landing | undefined,
   tree: Tree,
   lock: LockVerdict,
   holders: Holder[]
@@ -102,7 +102,7 @@ function whyTreeStays(
   if (unclean !== null) {
     return unclean
   }
-  if (!isCommitLanded(root, baseRef, tree.head)) {
+  if (landing(tree.head) === undefined) {
     const at = tree.branch === undefined ? `its detached HEAD ${tree.head.slice(0, 9)}` : `its HEAD on ${tree.branch}`
     return { reason: `${at} is on no commit of ${baseRef.replace("refs/remotes/", "")} since it forked`, command: null }
   }
@@ -147,6 +147,14 @@ export function judge(root: string, terminals: Terminals | undefined): Judged {
   const head = originHead(root)
   const base = baseOf(root, head)
   const baseName = `origin/${base.name}`
+  // A worktree's HEAD and its branch's tip are often one commit: GitHub is asked once for it.
+  const landings = new Map<string, Landing | undefined>()
+  const landing = (tip: string): Landing | undefined => {
+    if (!landings.has(tip)) {
+      landings.set(tip, landingOf(root, base.ref, tip))
+    }
+    return landings.get(tip)
+  }
   const [checkout, ...linked] = worktreesOf(root)
   if (checkout === undefined) {
     throw new CannotRun("git lists no worktree", "check the repository with git worktree list")
@@ -164,7 +172,7 @@ export function judge(root: string, terminals: Terminals | undefined): Judged {
     const here = holders.get(tree.path) ?? []
     const pid = lock.state === "stays" ? lock.pid : undefined
     const workerLock = pid !== undefined && lockHolder(pid, here) !== undefined ? { pid } : undefined
-    const why = whyTreeStays(root, base.ref, tree, workerLock === undefined ? lock : { state: "none" }, here)
+    const why = whyTreeStays(base.ref, landing, tree, workerLock === undefined ? lock : { state: "none" }, here)
     return { tree, lock, here, why, workerLock }
   })
   const staying = verdicts.filter(({ why }) => why !== null).map(({ tree }) => tree)
@@ -197,8 +205,9 @@ export function judge(root: string, terminals: Terminals | undefined): Judged {
     }
     // The tip read once, so the branch goes only while it still points at the commit judged Landed.
     const tip = tipOf(root, name)
-    if (tip !== undefined && isCommitLanded(root, base.ref, tip)) {
-      removed.push({ kind: "branch", name, reason: `Landed on ${baseName}`, at: tip })
+    const landed = tip === undefined ? undefined : landing(tip)
+    if (tip !== undefined && landed !== undefined) {
+      removed.push({ kind: "branch", name, reason: landedOn(baseName, landed), at: tip })
     } else {
       const reason = `its work is on no commit of ${baseName} since it forked`
       kept.push({ kind: "branch", name, reason, command: forcedDelete(name), dev: true })
@@ -219,7 +228,7 @@ export function judge(root: string, terminals: Terminals | undefined): Judged {
       continue
     }
     removed.push(...stopsOf(here, tree.path))
-    const reason = `clean, its HEAD is Landed on ${baseName}`
+    const reason = `clean, its HEAD is ${landedOn(baseName, landing(tree.head) ?? {})}`
     removed.push({
       kind: "worktree",
       name: tree.path,

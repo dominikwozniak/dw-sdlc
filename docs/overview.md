@@ -402,7 +402,10 @@ runs on the dev's word, from the main checkout. It never forces and never writes
 
 It keeps the default branch, the base branch, a protected branch and a branch a kept worktree has
 checked out or is rebasing. When the main checkout sits on a Landed branch, clean and unpaused, the Sweep names `git switch <base> && git pull --rebase` for it; the next Sweep then removes the branch.
-It fetches origin first, so a branch squash-merged since the last fetch counts. It reads each worktree
+It fetches origin first, so a branch squash-merged since the last fetch counts. When the base changed one
+of a branch's files before its squash, the local objects cannot show the landing; the Sweep then asks
+`gh` for a merged pull request whose head is the branch's tip, and the reason names it. With no answer
+from `gh` the branch stays. It reads each worktree
 again just before it removes it, and keeps one whose HEAD moved since it was judged. A branch goes only
 while it points at the commit judged Landed, checked one git call before `git branch -D`; a commit
 inside that call is lost to the branch. A removal git refuses, or that outlives its limit, is kept.

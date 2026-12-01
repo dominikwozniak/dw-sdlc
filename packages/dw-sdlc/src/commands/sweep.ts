@@ -19,7 +19,10 @@ config, else the branch origin/HEAD names) and removes, never forcing:
   one, and its HEAD Landed, on a branch or detached; the branch it had checked out goes right after it. A
   Claude Code lock, "claude session <name> (pid <N> start <time>)", is stale when no process N runs or N
   started at another time; it is lifted just before its worktree goes, and lifted for no worktree that stays;
-  every other local branch that is Landed: its work is on the base, as a squash merge leaves it.
+  every other local branch that is Landed: its work is on the base, as a squash merge leaves it, or,
+  when the local objects show no such commit, gh names a merged pull request of origin whose head is its
+  tip and whose merge commit is on the base; the reason then names that pull request. No answer from gh,
+  absent, failing or past 10 s, leaves the branch kept.
 It keeps, and names with the reason and the command to run yourself:
   a worktree that fails the set: the files that hold it with the forced removal, the paused operation, the
   lock's reason with git worktree unlock, a live Claude Code lock named by its pid, a HEAD that is not Landed;

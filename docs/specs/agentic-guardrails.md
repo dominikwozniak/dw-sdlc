@@ -76,8 +76,11 @@ refuses.
   every squash-merged branch, so `branch -D` passes for a landed branch, whose work is on origin's
   base branch. Its tip is there, or a base commit since it forked holds its tree (squashed up to
   date) or the patch-id of its whole diff (squashed behind); one that ends where it forked shows no
-  work in its tree and is refused. The checks read local objects and never fetch one, so a stale
-  base or a partial clone refuses and `git fetch` is the remedy. The delete passes only as a
+  work in its tree and is refused. When the objects show neither, as after a squash onto a base
+  that changed one of the branch's files, a merged pull request of origin whose head is the tip
+  passes it, asked of `gh` within 10 seconds, its merge commit on the base; no answer refuses. The
+  checks read local objects and never fetch one, so a stale base or a partial clone refuses and
+  `git fetch` is the remedy. The delete passes only as a
   command of its own, `[rtk] git [-C <path>] branch -D`, each branch and the path written out, so
   the repository and the branches checked are the ones git gets. A three-way merge into the base was
   measured and rejected: it conflicts wherever the base edited the branch's lines after the squash,

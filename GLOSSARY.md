@@ -74,7 +74,9 @@ A branch the agent never pushes to, forced or not, nor commits on if the repo sa
 
 **Landed branch**:
 A local branch whose work is on origin's base: its tip is there, or it changes something and a base commit since it
-forked holds its tree or its whole diff's patch-id, as a squash merge leaves them.
+forked holds its tree or its whole diff's patch-id, as a squash merge leaves them. When the local objects show
+neither, a merged pull request of origin whose head is its tip and whose merge commit is on the base makes it
+Landed too; no answer from GitHub leaves it not Landed.
 _Avoid_: merged branch (git's `--merged`)
 
 **Sweep**:
