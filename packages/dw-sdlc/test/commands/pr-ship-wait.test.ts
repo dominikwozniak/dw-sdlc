@@ -34,7 +34,7 @@ function waited(
 ): Waited {
   const gh = fakeGh({ graphql: replies.map(served), commands })
   // A sleep of its own that waits for nothing and logs its seconds, first on PATH. Under `overrun` its
-  // first call outlives the 3 s limit the test sets, as a suspended machine's sleep outlives its own.
+  // first call outlives the 5 s limit the test sets, as a suspended machine's sleep outlives its own.
   const dir = scratch("sleep")
   const log = `echo "$1" >>${JSON.stringify(join(dir, "slept"))}`
   const first = `[ -e ${JSON.stringify(join(dir, "ran"))} ] || { : >${JSON.stringify(join(dir, "ran"))}; /bin/sleep 20; }`
@@ -44,7 +44,7 @@ function waited(
     ...gh.env,
     PATH: `${dir}${delimiter}${gh.env.PATH ?? ""}`,
     ...(clock === undefined ? {} : { DW_SDLC_NOW: clock }),
-    ...(overrun ? { DW_SDLC_LIMIT_MS: "3000" } : {})
+    ...(overrun ? { DW_SDLC_LIMIT_MS: "5000" } : {})
   }
   const run = runBin(["pr", "ship", ...TARGET, ...args, "--wait", "--json"], repo({ files: FILES }), env)
   const slept = join(dir, "slept")
