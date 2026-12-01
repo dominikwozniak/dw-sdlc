@@ -233,7 +233,7 @@ describe("dw-sdlc pr ship", () => {
       status: "park",
       action: "stop",
       actor: "dev",
-      reason: "closed without merging",
+      reason: "closed without merging: reopening it is the dev's",
       next: [],
       blockers: [],
       performed: []
@@ -425,7 +425,7 @@ describe("dw-sdlc pr ship", () => {
       [MERGED, 0, "done: merged as b04365a — dev: git push origin --delete feat/example"],
       [{ ...MERGED, headDeleted: true }, 0, "done: merged as b04365a"],
       [{ ...MERGED, fromFork: true }, 0, "done: merged as b04365a"],
-      [{ ...GREEN, state: "CLOSED" }, 30, "park stop: closed without merging"],
+      [{ ...GREEN, state: "CLOSED" }, 30, "park stop: closed without merging: reopening it is the dev's"],
       [
         { ...GREEN, mergeable: "UNKNOWN" },
         20,
@@ -588,7 +588,7 @@ describe("dw-sdlc pr ship while no check has answered", () => {
       status: "park",
       action: "ci-stuck",
       actor: "dev",
-      reason: "1 check(s) pending for 41 min, past the 40 min budget",
+      reason: "1 check(s) pending for 41 min, past the 40 min budget: whether CI is stuck is the dev's to look at",
       next: [],
       blockers: [],
       performed: []
@@ -615,7 +615,11 @@ describe("dw-sdlc pr ship while no check has answered", () => {
     const readied: Pr = { ...PENDING, readyAt: READY_AT, checks: [queued] }
     const cases: [number, number, string][] = [
       [30, 20, "ci-pending"],
-      [41 * 60, 30, "1 check(s) pending for 41 min, past the 40 min budget"]
+      [
+        41 * 60,
+        30,
+        "1 check(s) pending for 41 min, past the 40 min budget: whether CI is stuck is the dev's to look at"
+      ]
     ]
     for (const [seconds, status, reason] of cases) {
       const run = json(readied, [], clockAt(READY_AT, seconds))
@@ -656,7 +660,12 @@ describe("dw-sdlc pr ship while no check has answered", () => {
         20,
         "wait: ci-pending, recheck in 60 s — agent: dw-sdlc pr ship 40 -R byarcadia-app/foundation --wait --json"
       ],
-      [PENDING, clockAt(STARTED, 41 * 60), 30, "park ci-stuck: 1 check(s) pending for 41 min, past the 40 min budget"]
+      [
+        PENDING,
+        clockAt(STARTED, 41 * 60),
+        30,
+        "park ci-stuck: 1 check(s) pending for 41 min, past the 40 min budget: whether CI is stuck is the dev's to look at"
+      ]
     ]
     for (const [pr, env, status, line] of cases) {
       const run = ship(TARGET, { graphql: [served(pr)] }, env)
@@ -723,7 +732,7 @@ describe("dw-sdlc pr ship hands the pull request to the agent", () => {
         "thread answered last by the viewer",
         { ...GREEN, threads: [{ ...THREAD, lastByViewer: true }] },
         30,
-        "park awaiting-reply: 1 thread(s) await a reply",
+        "park awaiting-reply: 1 thread(s) await a reply: the next reply is the reviewer's",
         []
       ]
     ]
@@ -842,7 +851,7 @@ describe("dw-sdlc pr ship hands the pull request to the agent", () => {
         {
           action: "awaiting-reply",
           actor: "dev",
-          reason: "1 thread(s) await a reply",
+          reason: "1 thread(s) await a reply: the next reply is the reviewer's",
           details: { threads: [{ ...LISTED, id: "PRRT_replied" }] },
           next: []
         }
@@ -895,7 +904,7 @@ describe("dw-sdlc pr ship hands the pull request to the agent", () => {
       status: "park",
       action: "awaiting-reply",
       actor: "dev",
-      reason: "2 thread(s) await a reply",
+      reason: "2 thread(s) await a reply: the next reply is the reviewer's",
       details: { threads: [LISTED, { ...LISTED, id: "PRRT_outdated" }] },
       next: [],
       blockers: [],
@@ -1216,7 +1225,7 @@ describe("dw-sdlc pr ship ends a pull request", () => {
       status: "park",
       action: "awaiting-approval",
       actor: "dev",
-      reason: "an approving review is required",
+      reason: "an approving review is required: the approval is a reviewer's",
       next: [],
       blockers: [],
       performed: []

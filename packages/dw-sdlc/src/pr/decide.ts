@@ -185,7 +185,13 @@ const ROWS: Row[] = [
   },
   {
     when: (pr) => pr.state === "CLOSED",
-    answer: () => ({ status: "park", action: "stop", actor: "dev", reason: "closed without merging", next: [] }),
+    answer: () => ({
+      status: "park",
+      action: "stop",
+      actor: "dev",
+      reason: "closed without merging: reopening it is the dev's",
+      next: []
+    }),
     alone: true
   },
   {
@@ -353,7 +359,7 @@ const ROWS: Row[] = [
             status: "park",
             action: "ci-stuck",
             actor: "dev",
-            reason: `${checks.length} check(s) pending for ${minutes} min, past the ${BUDGET_MINUTES} min budget`,
+            reason: `${checks.length} check(s) pending for ${minutes} min, past the ${BUDGET_MINUTES} min budget: whether CI is stuck is the dev's to look at`,
             next: []
           }
     },
@@ -365,7 +371,7 @@ const ROWS: Row[] = [
       status: "park",
       action: "awaiting-reply",
       actor: "dev",
-      reason: `${threads(pr, true).length} thread(s) await a reply`,
+      reason: `${threads(pr, true).length} thread(s) await a reply: the next reply is the reviewer's`,
       details: { threads: threads(pr, true).map(listed) },
       next: []
     })
@@ -401,7 +407,7 @@ const ROWS: Row[] = [
       status: "park",
       action: "awaiting-approval",
       actor: "dev",
-      reason: "an approving review is required",
+      reason: "an approving review is required: the approval is a reviewer's",
       next: []
     })
   },
