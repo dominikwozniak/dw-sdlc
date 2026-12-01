@@ -6,10 +6,16 @@ status: accepted
 
 `/sdlc-pr-review` is the review skill ADR 0031 leaves room for. Fresh subagents, the lenses, read the
 pull request's change. The session checks what they claim, keeps what the change causes and shows one
-table: a Sev and a recommendation on every row, `fix`, `decide`, `follow-up` or `drop`. The dev picks
-what the agent fixes. A Worker takes every `fix` row and leaves every `decide` row open. Then one
-`COMMENT` review goes to the pull request: its body is the table with each row's outcome, and each
-Finding left open is a review thread on the changed line that causes it.
+table: a Sev and a recommendation on every row, `fix`, `decide`, `follow-up` or `drop`. A `crit` row is
+only ever `fix` or `decide`, so every open Finding holds the merge. The dev picks what the agent fixes. A
+Worker takes every `fix` row and leaves every `decide` row open. Then one `COMMENT` review goes to the
+pull request: its body is the table with each row's outcome, and each Finding left open is a review
+thread on the changed line that causes it. A row with no changed line to anchor on is not the change's.
+
+On another author's pull request the skill reports and posts only: it edits nothing, pushes nothing and
+asks the dev to choose nothing, and every `fix` and `decide` row becomes a thread for the author. A Gate
+the fixes turn red is never pushed: the skill fixes what its own fix broke, or backs the row out and
+leaves it open with a `Gate:` line and a thread.
 
 The skill runs on the dev's account, as the Ship script does. The Ship script hands the agent only a
 thread whose last comment is someone else's (`act address-review`); a thread the viewer wrote last is
@@ -44,8 +50,9 @@ pass names `/security-review` as the reviewer.
 
 ## Consequences
 
-A Finding reaches the Ship script only as an open thread, and only through the dev: the agent answers
-none of the skill's threads. A pull request the skill reviewed under a Brief parks `awaiting-reply` when
+A Finding reaches the Ship script only as an open thread, and only through the dev. The skill never
+answers a `decide` thread. A re-check posts no second thread for a row whose thread is open, and
+resolves its own thread of a `fix` row it confirms fixed. A pull request the skill reviewed under a Brief parks `awaiting-reply` when
 the review left a decision open, and the dev decides on GitHub. A thread anchors on a line the head adds
 or changes, since GitHub refuses one off the diff; a Finding in an untouched doc anchors on the changed
 line that makes it false. An open thread holds the merge even when a later push makes it outdated: the

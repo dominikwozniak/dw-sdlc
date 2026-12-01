@@ -62,10 +62,17 @@ dw-sdlc pr review [<n>] [--level <level>] [--reviewer <skill>] --json
 
 `$ARGUMENTS` fills it: a number is `<n>`; `light`, `standard` or `deep` is `--level`; a word that starts
 with `/` is `--reviewer`. A level word or a reviewer asks for a full review even after an earlier one.
+An argument that is none of these stops the run before the command: show `argument-hint` from this
+file's frontmatter and nothing else.
 
 `details.mode` is `full`, `recheck` or `reviewed`. At `reviewed` the head was reviewed already: say so,
 give the dev step and stop. Otherwise take each step of `next` whose `by` is `agent`, in order; the
 sections below are the judgement each needs.
+
+**Whose pull request.** Compare `gh pr view <n> --json author -q .author.login` with `gh api user -q
+.login`. On the viewer's own pull request the run is whole. On another author's it reports and posts
+only: it edits nothing, pushes nothing and asks the dev to choose nothing, so section 4 is skipped. Every
+`fix` and `decide` row is posted as a thread for the author, its outcome `open`.
 
 ## 1. The lenses
 
@@ -74,7 +81,8 @@ in parallel: the Agent tool, `general-purpose`, model `opus`. When `details.lens
 spawn it once the others have reported, since it reads their candidates. Each prompt is the common block
 of `references/lenses.md` filled from `details`, then that lens's text. **Fresh eyes**: a prompt holds
 the material and the lens, never this session's view of the change, since a reviewer handed a thesis
-confirms it.
+confirms it. Of an issue the pull request closes, a prompt holds the ask and the acceptance criteria,
+never the issue's analysis or its proposed fix.
 
 **Ends on:** every lens has reported, or the report's header names the one that did not.
 
@@ -84,11 +92,15 @@ confirms it.
    `reviewer`, `second-pass` or `recheck`, and `check` for what you find while checking.
 2. **Check.** Open each `file:line` and confirm the claim. A claim that is wrong, or that only an
    edit or a run would settle, goes to `Unconfirmed:` with the reason. Two lenses agreeing is evidence,
-   still checked.
+   still checked. Run the tests the change touches once and record them in the `Checks:` line. Before a
+   failing test is a regression, run it on the base, in a detached `git worktree` of the base in the
+   scratchpad directory, removed afterwards; a test that fails there too goes under `Not ours:`.
 3. **Our change only.** A row stays when its line is in a changed range of `details.diff.files`, or when
    it names the changed line that makes old code run in a new way. The rest is one clause under
-   `Not ours:`. On a re-check, an earlier row still open stays wherever its line is.
-4. **Merge** duplicates into one row, sources joined, at the higher severity the check bears out.
+   `Not ours:`, and so is a row with no changed line to anchor a thread on. On a re-check, an earlier row
+   still open stays wherever its line is, with its earlier thread.
+4. **Merge** duplicates into one row, sources joined, at the higher severity the check bears out. Two
+   rows that ask for opposite changes become one `decide` row, its question naming both.
 5. **Sev**, one of four:
    - `crit`: a security hole, money, personal data, a secret written or logged, a permission widened, a
      guard bypassed;
@@ -110,8 +122,12 @@ confirms it.
    | `follow-up` | real and reached by this change, but its place is another pull request    |
    | `drop`      | checked and real, not worth it here; every `pref` row by default          |
 
-7. **Overall**, the first that holds: `blocked` (a `crit` row at `decide` or `follow-up`), `request
-   changes` (a `fix` row), `needs you` (a `decide` row), `clean`.
+   A `crit` row is `fix` or `decide`, never `follow-up` or `drop`. Every `fix` and `decide` row left open
+   is a Finding with a thread, so it holds the merge.
+
+7. **Order** the rows by Sev, `crit` first, then by Rec in the order of the table above.
+8. **Overall**, the first that holds: `blocked` (a `crit` row at `decide`), `request changes` (a `fix`
+   row), `needs you` (a `decide` row), `clean`.
 
 **Ends on:** every row checked, with its Sev and its Rec; the footers filled.
 
@@ -123,6 +139,7 @@ One block, in the dev's language, nothing before it:
 ## sdlc-pr-review · standard (auto: 212 lines) · #42 · request changes
 6 files · issue #40
 Lenses: correctness ✓ · canon ✓ · reviewer /pr-review-toolkit:review-pr ✓
+Checks: pnpm test test/export.test.ts ✓
 Recommend: fix #1 and #2, #3 at its default
 
 | # | Sev | Location | Change this | Because | Source | Rec |
@@ -138,11 +155,14 @@ Unconfirmed: <source> <file>:<line> — <the run that would settle it>
 
 The title names the level and why. A full review after an earlier one says why, from
 `details.modeReason`. A re-check's title says `re-check of <short sha>` and holds a row for each earlier row the fixes leave
-undone, and one for each harm they cause. An empty footer is left out. A clean review is the title, the
-files line, the `Lenses:` line and `Recommend: nothing to change`. The post appends the `Reviewed:` line
+undone, and one for each harm they cause. `Checks:` names each test run and its result, or `none
+touched`. An empty footer is left out. A clean review is the title, the files line, the `Lenses:` line,
+the `Checks:` line and `Recommend: nothing to change`. The post appends the `Reviewed:` line
 and its marker to the body, so the report carries none.
 
 ## 4. The choice and the fixes
+
+On another author's pull request skip this section.
 
 The edits start with the choice, inside it:
 
@@ -150,14 +170,18 @@ The edits start with the choice, inside it:
   labels and the labels in the dev's language: as recommended (every `fix` row, each `decide` row at its
   default), the `fix` rows only (the decisions stay open), blockers only (`crit` and `high` rows at
   `fix`), nothing. Leave out an option whose count is zero; with no `fix` or `decide` row, ask nothing.
-  The dev may name rows instead, as "#2 and #4, drop #3".
+  The dev may name rows instead, as "#2 and #4, drop #3"; a `crit` row named to drop becomes a `decide`
+  row at its default and stays open.
 - **A Brief**: take every `fix` row and leave every `decide` row open, unasked; the dev answers it on
   the pull request.
 - **Another skill**: take what its caller asked for.
 
 Make the smallest change that answers each row taken, with a regression test when the row asks for one.
 A row that needs more than it says, another file's contract or a product call, stays open with one line
-saying why. Run the Gate, commit in the repository's convention and push.
+saying why. Run the Gate, commit in the repository's convention and push, but never a red Gate. Fix
+what this run's own fix broke and run the Gate again. When it stays red, undo the uncommitted edits this
+run made for that row, run the Gate again, and leave the row `open` with one line `Gate: <the failure>`
+and a thread.
 
 ## 5. Post
 
@@ -165,15 +189,21 @@ Write the review to a file outside the repository, in the session's scratchpad d
 system prompt names one, as JSON `{ body, threads }`, in English:
 
 - `body`: the report, each row's Rec followed by its outcome: `fixed in <short sha>`, `open`,
-  `follow-up` or `dropped`.
+  `follow-up` or `dropped`; an `open` row a red Gate sent back adds its `Gate:` line.
 - `threads`: one per Finding left open, a `fix` or `decide` row the run did not fix and the dev did not
-  drop: `{ path, line, body }`, the body its Sev, what to change and why, and a `decide` row's question
-  and default. Its line is a line of the head after the fixes, which the post reads: the row's own
-  line, moved by any fix above it in the file, or the changed line that causes it.
+  drop, so a `crit` row at `decide` always has one: `{ path, line, body }`, the body its Sev, what to
+  change and why, a `decide` row's question and default, and a `Gate:` row's failure. Its line is a line
+  of the head after the fixes, which the post reads: the row's own line, moved by any fix above it in the
+  file, or the changed line that causes it. No open Finding goes without a thread.
+
+**Re-check threads.** On a re-check, before the post, read the open threads of the pull
+request as `references/threads.md` shows. A row whose earlier thread is still open gets no second thread. For each
+earlier `fix` row the re-check lens reports `fixed`, resolve that row's own earlier thread; a `decide`
+thread stays for the dev, and the skill never answers one.
 
 Run the post step of `next` with the file and the `--reviewed` head it names, which is the head the
 lenses read, never the head after the fixes. A thread off the changed lines stops it with nothing
-posted: anchor it on the changed line that causes it, else move it into the body.
+posted: anchor it on the changed line that causes it.
 
 ## The answer
 
@@ -181,6 +211,8 @@ End with this, in order:
 
 1. The outcome in one sentence: the overall word, the review's URL and the threads left open.
 2. One line per `follow-up` row, offering `gh issue create` for it.
-3. When the dev invoked the skill, `Next: <command>` in a code span as the last line: the last answer's
+3. After a fix that changed behaviour, one line suggesting `/sdlc-pr-review` again to re-check the
+   fixes; none when no fix did.
+4. When the dev invoked the skill, `Next: <command>` in a code span as the last line: the last answer's
    first `by: dev` step, else none. From a Brief or another skill, none: the Worker's Recap carries the
    table.

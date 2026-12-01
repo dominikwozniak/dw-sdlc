@@ -227,7 +227,7 @@ describe("the sdlc plugin", () => {
     const lenses = readFileSync(join(dir, "references", "lenses.md"), "utf8")
     for (const file of [text, lenses]) {
       assert.doesNotMatch(file, /`sweep`|Lens: sweep|## Sweep/, "no lens is named sweep")
-      assert.doesNotMatch(file, /gh api/, "the earlier review comes from details")
+      assert.doesNotMatch(file, /gh api (?!graphql|user)|\/reviews/, "the earlier review comes from details")
     }
     assert.match(text, /except\s+`second-pass`\s+in\s+one\s+message/)
     assert.match(text, /spawn\s+it\s+once\s+the\s+others\s+have\s+reported/)
@@ -236,6 +236,34 @@ describe("the sdlc plugin", () => {
     const template = /```\n(## sdlc-pr-review ·[\s\S]*?)```/.exec(text)?.[1] ?? ""
     assert.match(template, /^Lenses:/m, "the report template was found")
     assert.doesNotMatch(template, /^Reviewed:/m, "the post appends its own Reviewed line")
+  })
+
+  it("has sdlc-pr-review hold the merge on every open Finding: crit is fix or decide, another author's pull request is post only, a red Gate is never pushed", () => {
+    const dir = join(PLUGIN_ROOT, "skills", REVIEW_SKILL)
+    const text = readFileSync(join(dir, "SKILL.md"), "utf8")
+    const lenses = readFileSync(join(dir, "references", "lenses.md"), "utf8")
+    assert.match(text, /A\s+`crit`\s+row\s+is\s+`fix`\s+or\s+`decide`,\s+never\s+`follow-up`\s+or\s+`drop`/)
+    assert.match(text, /`blocked`\s+\(a\s+`crit`\s+row\s+at\s+`decide`\)/)
+    assert.match(text, /On\s+another\s+author's\s+it\s+reports\s+and\s+posts\s+only/)
+    assert.match(text, /On\s+another\s+author's\s+pull\s+request\s+skip\s+this\s+section/)
+    assert.match(text, /never\s+a\s+red\s+Gate/)
+    assert.match(text, /`Gate:\s+<the\s+failure>`/)
+    assert.match(text, /A\s+row\s+whose\s+earlier\s+thread\s+is\s+still\s+open\s+gets\s+no\s+second\s+thread/)
+    assert.match(text, /resolve\s+that\s+row's\s+own\s+earlier\s+thread/)
+    assert.match(text, /No\s+open\s+Finding\s+goes\s+without\s+a\s+thread/)
+    assert.doesNotMatch(text, /move\s+it\s+into\s+the\s+body/)
+    assert.doesNotMatch(text, /`crit`\s+row\s+at\s+`decide`\s+or\s+`follow-up`/)
+    assert.match(text, /`Checks:`/)
+    assert.match(text, /run\s+it\s+on\s+the\s+base/)
+    assert.match(text, /Two\s+rows\s+that\s+ask\s+for\s+opposite\s+changes\s+become\s+one\s+`decide`\s+row/)
+    assert.match(text, /Order\*\*\s+the\s+rows\s+by\s+Sev/)
+    assert.match(text, /suggesting\s+`\/sdlc-pr-review`\s+again/)
+    assert.match(text, /An\s+argument\s+that\s+is\s+none\s+of\s+these\s+stops\s+the\s+run/)
+    assert.match(text, /the\s+ask\s+and\s+the\s+acceptance\s+criteria,\s+never\s+the\s+issue's\s+analysis/)
+    assert.match(lenses, /the\s+ask\s+and\s+the\s+acceptance\s+criteria/)
+    assert.match(lenses, /Each\s+claim\s+the\s+pull\s+request\s+body\s+makes/)
+    assert.match(lenses, /A\s+crit\s+finding\s+is\s+never\s+filed\s+away/)
+    assert.ok(existsSync(join(dir, "references", "threads.md")))
   })
 
   it("has sdlc-pr-ship run no Review: no act review, no pr reviewed, no depth flag, no reviewer subagent", () => {
