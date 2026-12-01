@@ -72,7 +72,7 @@ with gate.steps or without. It moves aside the CI rows only, fix-ci, rerun-ci, u
 ci-stuck and ci-limit; conflicts, threads, changes requested, a required approval, a draft, another
 author's pull request and a partial read hold the merge under it too. It does not imply
 --merge: the merge follows pr.merge. Every merge it runs or names for the dev, bar the one at partial-read, is gh pr merge <n>
---admin --squash --match-head-commit <head>, since gh turns on auto-merge in place of merging while
+--admin --squash --match-head-commit <head>, since gh refuses the merge as not mergeable while
 required checks have not passed. A merge GitHub refuses, as for a viewer whose role cannot bypass the
 rules, parks ready-to-merge with that command as the dev's step. The merge named at partial-read carries
 no --admin: GitHub keeps enforcing its protection on what the read missed, and the dev adds --admin by
