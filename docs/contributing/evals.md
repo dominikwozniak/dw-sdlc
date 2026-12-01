@@ -3,8 +3,8 @@
 Two routes run a real agent on prompts, both outside `pnpm test`, the Gate and CI. Run them when the
 skill changes.
 
-- **`/skill-creator`.** Four skills keep their evals this way, each under its own `evals/`:
-  `sdlc-pr-open`, `sdlc-recap`, `sdlc-kickoff` and `sdlc-delegate`. `evals.json` holds the behaviours, and
+- **`/skill-creator`.** Five skills keep their evals this way, each under its own `evals/`:
+  `sdlc-pr-open`, `sdlc-pr-review`, `sdlc-recap`, `sdlc-kickoff` and `sdlc-delegate`. `evals.json` holds the behaviours, and
   `trigger.json` the queries that must start the skill and the near misses that must not.
 - **`claude plugin eval`.** The first suite of this kind, [the `sdlc-research` trigger suite](#the-claude-plugin-eval-route),
   lives in the plugin's own `evals/` directory.
@@ -62,6 +62,16 @@ threshold.
 near misses such as "merge it" and "is CI green?"; its `evals/evals.json` holds seven behaviours: a
 repository with a pull request template, one without, a branch that has a pull request, an issue as
 the source, and three for [the footprint](#the-footprint-evals).
+
+`sdlc-pr-review`'s `evals/trigger.json` holds the slash forms and a Brief's instruction that must start
+it, and near misses such as "review this", "merge it" and a branch with no pull request; its
+`evals/evals.json` holds thirteen behaviours: a full review's report and choice, the two stages of the
+lenses with fresh eyes, a re-check that resolves its own thread, a `crit` row, another author's pull
+request, a red Gate after a fix, a call from a Brief, a head already reviewed, a bad argument, the
+arguments that become flags, a light review, a clean review, and the post with the answer. Each prompt
+holds the output of every command, since the run has no shell. Where the skill spawns a subagent or asks
+the dev, the prompt has the run write the lens prompt or the question to a file. A case that edits or
+reads files names them in `files`, from the skill root: `evals/files/` holds a small checkout.
 
 ### Running the evals of a pull-request skill
 

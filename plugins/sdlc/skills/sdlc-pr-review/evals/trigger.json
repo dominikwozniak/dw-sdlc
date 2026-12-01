@@ -1,0 +1,25 @@
+[
+  { "query": "/sdlc-pr-review", "should_trigger": true },
+  { "query": "/sdlc-pr-review 42", "should_trigger": true },
+  { "query": "/sdlc-pr-review 42 deep", "should_trigger": true },
+  { "query": "/sdlc-pr-review light /pr-review-toolkit:review-pr", "should_trigger": true },
+  { "query": "/sdlc:sdlc-pr-review 118", "should_trigger": true },
+  {
+    "query": "You are a Worker. Do #88 yourself and start no other session. Ship: before /sdlc-pr-ship, review your own pull request with /sdlc-pr-review. The pull request #131 is open and pnpm check is green. Review it as the Brief says.",
+    "should_trigger": true
+  },
+  {
+    "query": "Brief for this session: add retries to the uploader. Proof: pnpm test is green. Once the pull request is open, a Brief tells this session to review it with /sdlc-pr-review, fix what it finds and post the review. The pull request #77 is open. Do the review step now.",
+    "should_trigger": true
+  },
+  { "query": "review this", "should_trigger": false },
+  { "query": "zrób review tego PR-a", "should_trigger": false },
+  { "query": "review pull request #42 and tell me what you think", "should_trigger": false },
+  { "query": "review my branch before I open a pull request, it has no PR yet", "should_trigger": false },
+  { "query": "can you look over my changes since main and tell me if anything is wrong?", "should_trigger": false },
+  { "query": "merge it", "should_trigger": false },
+  { "query": "is CI green on #88?", "should_trigger": false },
+  { "query": "reply to the reviewer's comment on #42 and resolve the thread", "should_trigger": false },
+  { "query": "open a pull request for this branch", "should_trigger": false },
+  { "query": "what does the sdlc-pr-review skill post when the Gate is red?", "should_trigger": false }
+]

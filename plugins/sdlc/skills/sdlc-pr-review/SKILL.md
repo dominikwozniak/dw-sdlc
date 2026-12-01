@@ -209,7 +209,8 @@ posted: anchor it on the changed line that causes it.
 
 End with this, in order:
 
-1. The outcome in one sentence: the overall word, the review's URL and the threads left open.
+1. The outcome in one sentence, in this form: `<overall word>: <the review's URL>, <n> thread(s) left open.`
+   Nothing else shares that sentence.
 2. One line per `follow-up` row, offering `gh issue create` for it.
 3. After a fix that changed behaviour, one line suggesting `/sdlc-pr-review` again to re-check the
    fixes; none when no fix did.
