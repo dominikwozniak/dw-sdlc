@@ -251,14 +251,16 @@ function scriptRun(
 }
 
 /**
- * Reads and decides until the Action is not the script's. Each script Action runs at most once, then the
- * pull request is read again; under --dry-run, or when an Action comes round again, it is the dev's.
+ * Reads and decides until the Action is not the script's. Each script Action runs at most once in the call,
+ * `earlier` holding what earlier polls ran, then the pull request is read again; under --dry-run, or when
+ * an Action comes round again, it is the dev's.
  */
 function ship(
   cli: Cli,
   root: string,
   policy: Policy,
-  clock: WaitClock
+  clock: WaitClock,
+  earlier: Performed[]
 ): { pr: PrState; answer: Answer; performed: Performed[] } {
   const reads = ghReads(policy.footprint === "local" ? gateMarks(root) : null)
   // -R names the pull request from anywhere: the checkout is then no part of the call.
@@ -281,7 +283,7 @@ function ship(
         performed
       }
     }
-    const done = performed.find((earlier) => earlier.action === action)
+    const done = [...earlier, ...performed].find((ran) => ran.action === action)
     // --dry-run returns before any Action runs, so an earlier one always carries gh's exit.
     if (done !== undefined && done.ok !== null) {
       const reason = reasonOf(done, NAMED[action])
@@ -319,7 +321,7 @@ function shipUntilAnswered(
   for (;;) {
     let shipped: ReturnType<typeof ship>
     try {
-      shipped = ship(cli, root, policy, clock)
+      shipped = ship(cli, root, policy, clock, performed)
     } catch (error) {
       // An earlier poll may have run an Action: the document names it whatever stops a later poll.
       if (error instanceof CannotRun && performed.length > 0) {
