@@ -239,10 +239,10 @@ function orphanedOf(root: string, read: Local, shipped: Shipped | null, held: bo
 type Ahead = { base: string; commits: number }
 
 /**
- * The commits on top of the base that no pull request holds. A branch the config protects takes changes
- * through pull requests rather than making one, and so does the default branch: neither needs one.
+ * The commits on top of the base that no pull request holds, a merged one's `held` commits left out. A branch
+ * the config protects, and the default branch, take changes through pull requests: neither needs one.
  */
-function aheadOf(root: string, branch: string, baseOf: () => string): Ahead | null {
+function aheadOf(root: string, branch: string, baseOf: () => string, held: string[]): Ahead | null {
   if (resolveConfig(root).config.guardrails.protectedBranches.includes(branch)) {
     return null
   }
@@ -253,7 +253,8 @@ function aheadOf(root: string, branch: string, baseOf: () => string): Ahead | nu
   const refs = remotesOf(root)
     .map((remote) => `refs/remotes/${remote}/${base}`)
     .filter((ref) => asked(root, ["rev-parse", "--verify", "--quiet", ref]) !== undefined)
-  return { base, commits: count(root, ["HEAD", "--not", ...refs]) }
+  const ahead = must(root, ["rev-list", "HEAD", "--not", ...refs]).split("\n")
+  return { base, commits: ahead.filter((commit) => commit !== "" && !held.includes(commit)).length }
 }
 
 function unpushedReason({ branch, upstream, unpushed }: Local, remote: string | null): Reason {
@@ -436,7 +437,9 @@ function report(json: boolean, named: number[]): number {
   const nothingToMerge = heldHead || shipped?.pr.state === "OPEN" || head === null
   let based: string | undefined
   const baseOf = () => (based ??= shipped?.pr.base ?? defaultBranch())
-  const ahead = asksGh && !nothingToMerge ? aheadOf(root, branch, baseOf) : null
+  // A squash leaves the merged commits off the base, and the head may be an update-branch merge never fetched.
+  const mergedCommits = shipped?.pr.state === "MERGED" ? shipped.pr.commits : []
+  const ahead = asksGh && !nothingToMerge ? aheadOf(root, branch, baseOf, mergedCommits) : null
   const facts: Facts = {
     shipped,
     ahead,
