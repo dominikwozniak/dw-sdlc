@@ -340,7 +340,7 @@ The script runs its own Actions in the same call, each at most once, then reads 
 It parks the pull request for the dev when:
 
 - it is closed;
-- no check reports within 120 s of the head's commit or its ready, or CI runs past 40 minutes (`ci-stuck`);
+- no check reports within 120 s of the head's push or its ready, or CI runs past 40 minutes (`ci-stuck`);
 - three heads in a row failed CI (`ci-limit`);
 - the checkout is on other work (`wrong-checkout`);
 - a thread or a review that requests changes waits for its reviewer (`awaiting-reply`, `awaiting-review`);

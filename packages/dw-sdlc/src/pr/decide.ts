@@ -347,8 +347,8 @@ const ROWS: Row[] = [
             actor: "dev",
             reason:
               unverified === "none"
-                ? `no check reported on ${pr.head.slice(0, 7)} within ${GRACE_SECONDS} s of its commit or its ready`
-                : `every check on ${pr.head.slice(0, 7)} was skipped, ${GRACE_SECONDS} s after its commit or its ready`,
+                ? `no check reported on ${pr.head.slice(0, 7)} within ${GRACE_SECONDS} s of reaching GitHub or its ready`
+                : `every check on ${pr.head.slice(0, 7)} was skipped, ${GRACE_SECONDS} s after reaching GitHub or its ready`,
             next: [dev(devCommand(pr, "merge", policy))]
           },
     ci: true

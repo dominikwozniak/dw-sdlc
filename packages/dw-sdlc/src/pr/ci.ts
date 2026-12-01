@@ -19,9 +19,12 @@ export const BUDGET_MINUTES = 40
 export const RECHECK_FLOOR = 60
 export const RECHECK_CEILING = 600
 
-/** When the head's CI could start: its commit, or its ready when it left draft later, since a draft runs nothing. */
+/**
+ * When the head's CI could start: when the head was last seen to reach GitHub, or its ready when it left
+ * draft later, since a draft runs nothing.
+ */
 function ciStartOf(pr: PrState): number {
-  return Math.max(Date.parse(pr.headCommittedAt), Date.parse(pr.readyAt ?? pr.headCommittedAt))
+  return Math.max(Date.parse(pr.headSeenAt), Date.parse(pr.readyAt ?? pr.headSeenAt))
 }
 
 /** The checks of a commit that are CI: the ones dw-sdlc posts itself, as the Gate mark, are not. */

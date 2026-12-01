@@ -61,6 +61,16 @@ describe("the head's CI standing", () => {
     assert.equal(standing({ ...GREEN, draft: true, checks: [] }).unverified, null)
   })
 
+  it("counts the grace from the latest sign of the head on GitHub, not from an older commit time", () => {
+    const old: Pr = { ...GREEN, checks: [], committedAt: "2026-10-31T10:00:00Z" }
+    // Committed an hour before; the pull request opened, or a check suite of the head created, a minute ago.
+    const now = Date.parse("2026-10-31T11:01:00Z")
+    const at = (pr: Pr) => ciStandingOf(parsePr(served(pr).stdout ?? "", pr.repo), true, now).unverified
+    assert.equal(at(old), "none")
+    assert.equal(at({ ...old, createdAt: "2026-10-31T11:00:00Z" }), "wait")
+    assert.equal(at({ ...old, suites: ["2026-10-31T11:00:30Z", "2026-10-31T11:00:10Z"] }), "wait")
+  })
+
   it("holds a cancelled check apart from the failing ones", () => {
     const at = standing({
       ...GREEN,

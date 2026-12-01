@@ -133,6 +133,10 @@ export type Pr = {
   viewerDidAuthor: boolean
   head: string
   committedAt: string
+  /** When the pull request was opened; its head's commit time when left out. */
+  createdAt?: string
+  /** When GitHub created each check suite of the head; none when left out. */
+  suites?: string[]
   /** When it last left draft; never when left out. */
   readyAt?: string
   branch: string
@@ -281,7 +285,18 @@ export function pullRequestOf(pr: Pr): Record<string, unknown> {
         commit: commit === null ? null : { oid: commit }
       }))
     },
-    commits: { nodes: [{ commit: { committedDate: pr.committedAt, statusCheckRollup: rollup } }] },
+    createdAt: pr.createdAt ?? pr.committedAt,
+    commits: {
+      nodes: [
+        {
+          commit: {
+            committedDate: pr.committedAt,
+            checkSuites: { nodes: (pr.suites ?? []).map((createdAt) => ({ createdAt })) },
+            statusCheckRollup: rollup
+          }
+        }
+      ]
+    },
     history: { nodes: [...pr.history, { oid: pr.head, parents: pr.headParents ?? 1, checks: pr.checks }].map(commitOf) }
   }
 }

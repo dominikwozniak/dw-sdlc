@@ -41,13 +41,13 @@ export const QUERY = `query($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) {
       url number state mergedAt isDraft mergeable mergeStateStatus reviewDecision headRefOid headRefName headRef { name } isCrossRepository baseRefName
-      baseRefOid baseRef { target { oid } } viewerDidAuthor mergeCommit { oid }
+      baseRefOid baseRef { target { oid } } viewerDidAuthor mergeCommit { oid } createdAt
       ready: timelineItems(last: 1, itemTypes: [READY_FOR_REVIEW_EVENT]) { nodes { ... on ReadyForReviewEvent { createdAt } } }
       latestReviews(first: 100) { nodes { state authorCanPushToRepository author { login } commit { oid } } }
       reviewThreads(first: ${THREADS_READ}) { pageInfo { hasNextPage } nodes { id isResolved path line
         comments(first: 1) { nodes { author { login } body } }
         latest: comments(last: 1) { nodes { viewerDidAuthor } } } }
-      commits(last: 1) { nodes { commit { committedDate statusCheckRollup {
+      commits(last: 1) { nodes { commit { committedDate checkSuites(first: 20) { nodes { createdAt } } statusCheckRollup {
         contexts(first: ${CHECKS_READ}) { pageInfo { hasNextPage } nodes {${CONTEXT_FIELDS} } } }
       } } }
       history: commits(last: 100) { nodes { commit { oid parents { totalCount }
@@ -107,6 +107,11 @@ export type PrState = {
   viewerDidAuthor: boolean
   head: string
   headCommittedAt: string
+  /**
+   * The latest sign that the head is on GitHub, as GraphQL holds no push time: its commit time, the pull
+   * request's opening, or the first check suite GitHub created for it, whichever comes last.
+   */
+  headSeenAt: string
   /** When the pull request last left draft; null when it never was one. */
   readyAt: string | null
   branch: string
@@ -248,6 +253,13 @@ function answeredAfter(history: Commit[], commit: string | null): boolean {
   return index >= 0 && history.slice(index + 1).some(({ merge }) => !merge)
 }
 
+/** When the head was last seen to reach GitHub: its commit, the pull request's opening, its first check suite. */
+function seenAt(commit: Node, pr: Node): string {
+  const suites = nodes(commit, "checkSuites").map((suite) => Date.parse(time(suite, "createdAt")))
+  const signs = [Date.parse(time(commit, "committedDate")), Date.parse(time(pr, "createdAt"))]
+  return new Date(Math.max(...signs, ...(suites.length === 0 ? [] : [Math.min(...suites)]))).toISOString()
+}
+
 /**
  * The reviewers whose latest review requests changes, each judged against the history. A reviewer who cannot
  * push is left out, as GitHub's review decision leaves them out.
@@ -319,6 +331,7 @@ export function parsePr(reply: string, repo: string): PrState {
     viewerDidAuthor: boolean(pr, "viewerDidAuthor"),
     head,
     headCommittedAt: time(commit, "committedDate"),
+    headSeenAt: seenAt(commit, pr),
     readyAt: ready === undefined ? null : time(ready, "createdAt"),
     branch: string(pr, "headRefName"),
     branchStands: childOrNull(pr, "headRef") !== null,

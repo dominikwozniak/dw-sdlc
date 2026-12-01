@@ -297,6 +297,7 @@ describe("dw-sdlc pr ship", () => {
       viewerDidAuthor: false,
       head: HEAD,
       headCommittedAt: "2026-10-31T11:00:00Z",
+      headSeenAt: "2026-10-31T11:00:00.000Z",
       readyAt: null,
       branch: "feat/example",
       branchStands: true,
@@ -493,7 +494,7 @@ describe("dw-sdlc pr ship while no check has answered", () => {
       status: "park",
       action: "unverified",
       actor: "dev",
-      reason: "no check reported on e36732e within 120 s of its commit or its ready",
+      reason: "no check reported on e36732e within 120 s of reaching GitHub or its ready",
       next: [{ by: "dev", run: merge }],
       blockers: [],
       performed: []
@@ -513,7 +514,7 @@ describe("dw-sdlc pr ship while no check has answered", () => {
       status: "park",
       action: "unverified",
       actor: "dev",
-      reason: "no check reported on e36732e within 120 s of its commit or its ready",
+      reason: "no check reported on e36732e within 120 s of reaching GitHub or its ready",
       next: [{ by: "dev", run: merge }],
       blockers: [],
       performed: []
@@ -548,7 +549,7 @@ describe("dw-sdlc pr ship while no check has answered", () => {
       status: "park",
       action: "unverified",
       actor: "dev",
-      reason: "every check on e36732e was skipped, 120 s after its commit or its ready",
+      reason: "every check on e36732e was skipped, 120 s after reaching GitHub or its ready",
       next: [{ by: "dev", run: merge }],
       blockers: [],
       performed: []
@@ -652,7 +653,7 @@ describe("dw-sdlc pr ship while no check has answered", () => {
         UNCHECKED,
         clockAt(GREEN.committedAt, 121),
         30,
-        `park unverified: no check reported on e36732e within 120 s of its commit or its ready — dev: ${merge}`
+        `park unverified: no check reported on e36732e within 120 s of reaching GitHub or its ready — dev: ${merge}`
       ],
       [
         PENDING,
@@ -1067,7 +1068,11 @@ describe("dw-sdlc pr ship when it cannot run", () => {
               (pr.commits = {
                 nodes: [
                   {
-                    commit: { committedDate: "2026-10-31T11:00:00Z", statusCheckRollup: { contexts: { nodes: [{}] } } }
+                    commit: {
+                      committedDate: "2026-10-31T11:00:00Z",
+                      checkSuites: { nodes: [] },
+                      statusCheckRollup: { contexts: { nodes: [{}] } }
+                    }
                   }
                 ]
               })
@@ -1102,7 +1107,13 @@ describe("dw-sdlc pr ship when it cannot run", () => {
             (pr) =>
               (pr.commits = {
                 nodes: [
-                  { commit: { committedDate: "2026-10-31T11:00:00Z", statusCheckRollup: { contexts: { nodes: [] } } } }
+                  {
+                    commit: {
+                      committedDate: "2026-10-31T11:00:00Z",
+                      checkSuites: { nodes: [] },
+                      statusCheckRollup: { contexts: { nodes: [] } }
+                    }
+                  }
                 ]
               })
           )
