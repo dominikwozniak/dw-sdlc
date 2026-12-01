@@ -2,13 +2,14 @@
 // answer, and a tool's own exit left to its caller.
 
 import assert from "node:assert/strict"
+import { spawn } from "node:child_process"
 import { chmodSync, existsSync, readFileSync } from "node:fs"
 import { delimiter, join } from "node:path"
 import { describe, it } from "node:test"
 
 import { realProbe } from "../src/commands/doctor.ts"
-import { exec, TimedOut } from "../src/exec.ts"
-import { lines, repo, runBin, scratch, write } from "./harness.ts"
+import { exec, signalGroup, TimedOut } from "../src/exec.ts"
+import { lines, repo, runBin, scratch, until, write } from "./harness.ts"
 
 /** Long enough for the git calls ahead of the tool on a busy runner, short enough to wait out. */
 const LIMIT = "2000"
@@ -65,6 +66,26 @@ function stoppedChildPid(around: (child: string) => string): number {
       return Number(written)
     }
   }
+}
+
+type Listed = { pgid: number; uid: number; state: string }
+
+/** Every process `ps` lists, with its group, its owner and its state, Z for one that waits to be reaped. */
+function processes(): Listed[] {
+  return lines(exec("ps", ["-A", "-o", "pgid=,uid=,stat="]).stdout).map((line) => {
+    const [pgid = "", uid = "", state = ""] = line.trim().split(/\s+/)
+    return { pgid: Number(pgid), uid: Number(uid), state }
+  })
+}
+
+/** A group with a live process and none of this user's, which this process may not signal; undefined when none is. */
+function foreignGroup(): number | undefined {
+  const listed = processes()
+  const uid = process.getuid?.()
+  return listed.find(
+    ({ pgid, state }) =>
+      pgid > 1 && !state.startsWith("Z") && listed.every((other) => other.pgid !== pgid || other.uid !== uid)
+  )?.pgid
 }
 
 describe("exec", () => {
@@ -141,6 +162,47 @@ describe("exec", () => {
     assert.equal(exec("sh", ["-c", "exit 3"]).status, 3)
     const missing = exec("no-such-tool-anywhere", [])
     assert.ok(missing.error !== undefined && "code" in missing.error && missing.error.code === "ENOENT")
+  })
+})
+
+describe("signalGroup", () => {
+  it("does nothing to a group whose processes have all exited but wait to be reaped", async () => {
+    // perl forks a child that leads a group of its own and exits; perl never reaps it.
+    const script = '$| = 1; my $pid = fork; if ($pid == 0) { setpgrp(0, 0); exit 0 } print "$pid\\n"; sleep 60'
+    const parent = spawn("perl", ["-e", script], { stdio: ["ignore", "pipe", "inherit"] })
+    try {
+      const pid = Number(
+        await new Promise<string>((resolve) => parent.stdout.once("data", (data) => resolve(String(data))))
+      )
+      await until(() => processes().some(({ pgid, state }) => pgid === pid && state.startsWith("Z")))
+      assert.deepEqual(
+        processes()
+          .filter(({ pgid }) => pgid === pid)
+          .map(({ state }) => state[0]),
+        ["Z"],
+        "the group holds the one exited child"
+      )
+      if (process.platform === "darwin") {
+        assert.throws(() => process.kill(-pid, "SIGKILL"), { code: "EPERM" }, "macOS answers EPERM for such a group")
+      }
+      signalGroup(pid, "SIGKILL")
+    } finally {
+      parent.kill("SIGKILL")
+    }
+  })
+
+  it("does nothing to a group that is gone", () => {
+    signalGroup(exec("true", []).pid, "SIGKILL")
+  })
+
+  it("fails on a live group it may not signal", (t) => {
+    const pgid = process.getuid?.() === 0 ? undefined : foreignGroup()
+    if (pgid === undefined) {
+      t.skip("no live group of another user to signal")
+      return
+    }
+    // SIGCONT changes nothing for a process that is not stopped, should the kill reach it.
+    assert.throws(() => signalGroup(pgid, "SIGCONT"), { code: "EPERM" })
   })
 })
 

@@ -31,6 +31,30 @@ function shown(tool: string, args: string[]): string {
   return [tool, ...args].join(" ").replaceAll(/\s+/g, " ").trim().slice(0, SHOWN)
 }
 
+function codeOf(error: unknown): unknown {
+  return error instanceof Error && "code" in error ? error.code : undefined
+}
+
+/**
+ * Whether a process of group `pgid` still runs; one that has exited and waits to be reaped does not.
+ * True when `ps` cannot answer, so the caller keeps the error it has.
+ */
+function groupRuns(pgid: number): boolean {
+  let listed: SpawnSyncReturns<string>
+  try {
+    listed = exec("ps", ["-A", "-o", "pgid=,stat="])
+  } catch {
+    return true
+  }
+  if (listed.status !== 0) {
+    return true
+  }
+  return listed.stdout.split("\n").some((line) => {
+    const [group, state = ""] = line.trim().split(/\s+/)
+    return Number(group) === pgid && !state.startsWith("Z")
+  })
+}
+
 /** Sends `signal` to every process of the group `pid` leads; nothing when the group is gone. */
 export function signalGroup(pid: number, signal: NodeJS.Signals): void {
   // A pid of 0 would make the kill reach this process's own group.
@@ -40,10 +64,13 @@ export function signalGroup(pid: number, signal: NodeJS.Signals): void {
   try {
     process.kill(-pid, signal)
   } catch (error) {
-    // ESRCH: no process is left in the group.
-    if (!(error instanceof Error && "code" in error && error.code === "ESRCH")) {
-      throw error
+    // ESRCH: no process is left in the group. macOS answers EPERM for a group whose processes have all
+    // exited but wait to be reaped, as it does for a live group of another user.
+    const code = codeOf(error)
+    if (code === "ESRCH" || (code === "EPERM" && !groupRuns(pid))) {
+      return
     }
+    throw error
   }
 }
 
