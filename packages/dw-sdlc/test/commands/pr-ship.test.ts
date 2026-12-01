@@ -1432,6 +1432,19 @@ describe("dw-sdlc pr ship updates a branch and marks a draft ready", () => {
     }
   })
 
+  it("hands the agent fix-ci first on a red head behind its base: an update would only burn CI", () => {
+    const failing: Context = { kind: "run", name: "Check", state: "FAILURE", link: RUN, startedAt: STARTED }
+    const red: Pr = { ...BEHIND, checks: [failing] }
+    const run = ship([...TARGET, "--json", "--dry-run"], { graphql: [served(red)] }, {}, AUTO)
+    assert.deepEqual(fieldsOf(JSON.parse(run.stdout), ["action", "performed"]), { action: "fix-ci", performed: [] })
+    const without = ship([...TARGET, "--json", "--dry-run", "--without-ci"], { graphql: [served(red)] }, {}, AUTO)
+    assert.equal(
+      JSON.parse(without.stdout).action,
+      "update-branch",
+      "--without-ci sets CI aside: the update goes ahead"
+    )
+  })
+
   it("names the update of a branch GitHub reports BEHIND with --dry-run, and performs nothing", () => {
     const run = ship([...TARGET, "--json", "--dry-run"], { graphql: [served(BEHIND)] }, {}, AUTO)
     assert.equal(run.status, 30, run.stderr)

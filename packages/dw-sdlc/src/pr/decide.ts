@@ -227,8 +227,10 @@ const ROWS: Row[] = [
   },
   {
     // GitHub reports BEHIND only under a rule that a branch be up to date. A branch only behind its base
-    // merges as it is: CI ran on its merge with the base as the base stood at that run.
-    when: (pr) => pr.mergeStateStatus === "BEHIND",
+    // merges as it is: CI ran on its merge with the base as the base stood at that run. A red head is
+    // fixed first, unless --without-ci sets CI aside: an update of it would only run CI to fail again.
+    when: (pr, { withoutCi }, _, ci) =>
+      pr.mergeStateStatus === "BEHIND" && (withoutCi || (ci.failing.length === 0 && ci.limit === null)),
     answer: (pr) => ({
       status: "act",
       action: "update-branch",
