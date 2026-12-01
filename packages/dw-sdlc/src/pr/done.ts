@@ -71,5 +71,13 @@ export function withLanded(root: string, pr: PrState, answer: Answer, at: Checko
   }
   const inLinkedWorktree = mainCheckout(root) !== undefined
   // The decision's own next at done is the dev's remote delete: it follows the main checkout's steps.
-  return { ...answer, next: inLinkedWorktree ? [SWEEP] : [...mainCheckoutSteps(root, pr, at), ...answer.next] }
+  if (inLinkedWorktree) {
+    // The Sweep refuses in a linked worktree: the reason says where the dev runs it.
+    return {
+      ...answer,
+      reason: `${answer.reason}; /sdlc-sweep runs from the main checkout, not this worktree`,
+      next: [SWEEP]
+    }
+  }
+  return { ...answer, next: [...mainCheckoutSteps(root, pr, at), ...answer.next] }
 }

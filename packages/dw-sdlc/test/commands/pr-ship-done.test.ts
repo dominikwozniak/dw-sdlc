@@ -181,6 +181,7 @@ describe("dw-sdlc pr ship at done in a linked worktree", () => {
     const { run, document } = ship(tree, merged(tree))
     assert.equal(run.status, 0, run.stderr)
     assert.deepEqual(document.next, [SWEEP])
+    assert.equal(document.reason, "merged as b04365a; /sdlc-sweep runs from the main checkout, not this worktree")
   })
 
   it("hands the dev /sdlc-sweep for a fork's pull request too", () => {
