@@ -32,8 +32,8 @@ session named Lead knows it coordinates and does not code.
   (`packages/dw-sdlc/src/worker/tabs.ts`), and answers `{ details: { name, previous, renamed }, next }`,
   with `renamed` false when herdr already holds the name. `dw-sdlc session ls` reads `hc ls --json` once for every live
   terminal and once for each role label, since `hc ls` prints no labels. The section Naming the Lead of
-  `sdlc-delegate` calls `session name`; delegate names only on the dev's word and keeps a name the
-  session already holds.
+  `sdlc-delegate` points to `/sdlc-session lead`, which holds how a Lead is named; delegate names only
+  on the dev's word and keeps a name the session already holds.
 - **The Lead mode.** Soft, and only once `lead` ran: the session writes no code, turns work into tickets
   or Briefs, keeps one thing at a time, and offers `/sdlc-delegate` once tickets exist. The dev lifts it
   in their words, such as "do it here". No guard enforces it.
