@@ -1,6 +1,6 @@
 // `dw-sdlc pr ship` checks the local checkout before it hands the agent a fix: behind the head it puts
-// `git pull --rebase` first in next, on another branch or with commits the pull request lacks it parks
-// wrong-checkout, and under -R from elsewhere it checks nothing.
+// `git pull --rebase` first in next, with commits on top of it `git push`, on another branch or diverged
+// from the head it parks wrong-checkout, and under -R from elsewhere it checks nothing.
 
 import assert from "node:assert/strict"
 import { join } from "node:path"
@@ -126,7 +126,9 @@ describe("dw-sdlc pr ship checks the checkout before it hands the agent a fix", 
 
   it("parks wrong-checkout on the pull request's branch diverged from its head, the side that wins the dev's", () => {
     const root = checkout()
-    const pr: Pr = { ...failing(root), head: HEAD, history: [{ oid: git(root, "rev-parse", "HEAD~1").trim() }] }
+    const pr: Pr = { ...failing(root), history: [{ oid: git(root, "rev-parse", "HEAD~1").trim() }] }
+    git(root, "reset", "-q", "--hard", "HEAD~1")
+    commit(root, "--allow-empty", "-m", "another change")
     const { run, document } = ship(root, pr)
     assert.equal(run.status, 30, run.stderr)
     assert.equal(document.action, "wrong-checkout")
@@ -138,8 +140,27 @@ describe("dw-sdlc pr ship checks the checkout before it hands the agent a fix", 
     ])
     assert.equal(
       document.reason,
-      `the checkout on feat/example at ${head(root).slice(0, 7)} has diverged from ${HEAD.slice(0, 7)}, the head of the pull request`
+      `the checkout on feat/example at ${head(root).slice(0, 7)} has diverged from ${pr.head.slice(0, 7)}, the head of the pull request`
     )
+  })
+
+  it("puts git pull --rebase first behind a head past the pull request's last 100 commits, never diverged", () => {
+    const root = checkout()
+    commit(root, "--allow-empty", "-m", "one")
+    commit(root, "--allow-empty", "-m", "two")
+    const pr = failing(root)
+    git(root, "reset", "-q", "--hard", "HEAD~2")
+    const { run, document } = ship(root, pr)
+    assert.equal(run.status, 10, run.stderr)
+    assert.deepEqual([document.action, document.next], ["fix-ci", [PULL, FIX]])
+  })
+
+  it("puts git pull --rebase first when the clone has not fetched the head, which the pull fetches", () => {
+    const root = checkout()
+    commit(root, "--allow-empty", "-m", "not pushed")
+    const { run, document } = ship(root, { ...failing(root), head: HEAD })
+    assert.equal(run.status, 10, run.stderr)
+    assert.deepEqual([document.action, document.next], ["fix-ci", [PULL, FIX]])
   })
 
   it("takes a branch pushed under the pull request's branch name for its branch", () => {

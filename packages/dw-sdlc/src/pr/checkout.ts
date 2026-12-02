@@ -29,9 +29,9 @@ export function readCheckout(root: string): Checkout | undefined {
 }
 
 /**
- * Where the checkout stands. It is the pull request's branch by its own name or by the name its upstream
- * gives. Behind: its tip is one of the pull request's last 100 commits, before the head. Ahead: the head is
- * an ancestor of its tip. Any other tip on that branch has diverged, as after a force push on either side.
+ * Where the checkout stands, on the pull request's branch by its name or its upstream's. Behind: its tip is
+ * before the head, or the head is not fetched, which the pull fetches. Ahead: the head is before its tip.
+ * Any other tip has diverged, as after a force push on either side.
  */
 function standingOf(root: string, pr: Pick<PrState, "branch" | "head" | "commits">, at: Checkout): Standing {
   const { branch, head } = at
@@ -42,11 +42,15 @@ function standingOf(root: string, pr: Pick<PrState, "branch" | "head" | "commits
   if (head === pr.head) {
     return "current"
   }
-  if (pr.commits.includes(head)) {
+  const fetched = asked(root, ["cat-file", "-e", `${pr.head}^{commit}`]) !== undefined
+  if (pr.commits.includes(head) || !fetched || isAncestor(root, head, pr.head)) {
     return "behind"
   }
-  return asked(root, ["merge-base", "--is-ancestor", pr.head, head]) === undefined ? "diverged" : "ahead"
+  return isAncestor(root, pr.head, head) ? "ahead" : "diverged"
 }
+
+const isAncestor = (root: string, commit: string, of: string): boolean =>
+  asked(root, ["merge-base", "--is-ancestor", commit, of]) !== undefined
 
 const short = (commit: string): string => commit.slice(0, 7)
 
