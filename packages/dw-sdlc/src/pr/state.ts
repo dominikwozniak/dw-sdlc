@@ -260,7 +260,10 @@ function answeredAfter(history: Commit[], commit: string | null): boolean {
 
 /** When the head was last seen to reach GitHub: its commit, the pull request's opening, its first check suite. */
 function seenAt(commit: Node, pr: Node): string {
-  const suites = nodes(commit, "checkSuites").map((suite) => Date.parse(time(suite, "createdAt")))
+  // The schema lets the suites be null: the grace then counts from the commit and the opening.
+  const suites = (childOrNull(commit, "checkSuites") === null ? [] : nodes(commit, "checkSuites")).map((suite) =>
+    Date.parse(time(suite, "createdAt"))
+  )
   const signs = [Date.parse(time(commit, "committedDate")), Date.parse(time(pr, "createdAt"))]
   return new Date(Math.max(...signs, ...(suites.length === 0 ? [] : [Math.min(...suites)]))).toISOString()
 }

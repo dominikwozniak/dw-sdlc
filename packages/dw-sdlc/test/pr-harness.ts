@@ -137,8 +137,8 @@ export type Pr = {
   committedAt: string
   /** When the pull request was opened; its head's commit time when left out. */
   createdAt?: string
-  /** When GitHub created each check suite of the head; none when left out. */
-  suites?: string[]
+  /** When GitHub created each check suite of the head; none when left out; null as the schema allows. */
+  suites?: string[] | null
   /** When it last left draft; never when left out. */
   readyAt?: string
   branch: string
@@ -294,7 +294,7 @@ export function pullRequestOf(pr: Pr): Record<string, unknown> {
         {
           commit: {
             committedDate: pr.committedAt,
-            checkSuites: { nodes: (pr.suites ?? []).map((createdAt) => ({ createdAt })) },
+            checkSuites: pr.suites === null ? null : { nodes: (pr.suites ?? []).map((createdAt) => ({ createdAt })) },
             statusCheckRollup: rollup
           }
         }
