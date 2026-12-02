@@ -5,25 +5,9 @@
 import type { Footprint, PrCiUnavailable, PrMerge, ResolvedConfig } from "../agentic-config.ts"
 import { type NextStep, stepsEnding } from "../next-step.ts"
 import { shellLine } from "../shell-line.ts"
-import {
-  awaitsReadyRunsOf,
-  BUDGET_MINUTES,
-  ciOf,
-  failingOf,
-  failure,
-  GRACE_SECONDS,
-  inGraceOf,
-  limitedOf,
-  pendingOf,
-  pendingStartOf,
-  proven,
-  recheckOf,
-  redChecksOf,
-  redHeadsOf,
-  unavailableOf
-} from "./ci.ts"
+import { BUDGET_MINUTES, type CiStanding, ciStandingOf, failure, GRACE_SECONDS, rerunAnswer } from "./ci.ts"
 import { devCommand } from "./host.ts"
-import type { PrState, Thread } from "./state.ts"
+import type { CiCheck, PrState, Thread } from "./state.ts"
 
 export type Status = "act" | "wait" | "park" | "done"
 export type Actor = "script" | "agent" | "dev"
@@ -34,6 +18,7 @@ export type Action =
   | "fix-conflicts"
   | "update-branch"
   | "fix-ci"
+  | "rerun-ci"
   | "address-review"
   | "unverified"
   | "prove-locally"
@@ -83,9 +68,10 @@ export type Answer = Blocker & {
   blockers: Blocker[]
 }
 
+/** Each row reads the head's CI as one standing, computed once per decision. */
 type Row = {
-  when: (pr: PrState, policy: Policy, now: number) => boolean
-  answer: (pr: PrState, now: number, policy: Policy, asBlocker: boolean) => Omit<Answer, "blockers">
+  when: (pr: PrState, policy: Policy, now: number, ci: CiStanding) => boolean
+  answer: (pr: PrState, now: number, policy: Policy, asBlocker: boolean, ci: CiStanding) => Omit<Answer, "blockers">
   /** A row that wins answers with no blockers: a merged, closed or still-computing pull request. */
   alone?: true
   /** A row that never rides in blockers: who merges is no blocker. */
@@ -96,11 +82,6 @@ type Row = {
 
 /** Whether a Gate mark may stand in for CI unavailable: under pr.ciUnavailable ci those checks fail. */
 const markStandsIn = ({ ciUnavailable }: Policy) => ciUnavailable === "gate"
-/** The checks CI unavailable leaves to a Gate mark: none under pr.ciUnavailable ci. */
-const unavailableUnder = (pr: PrState, policy: Policy) => unavailableOf(pr, markStandsIn(policy))
-const failingUnder = (pr: PrState, policy: Policy) => failingOf(pr, markStandsIn(policy))
-/** Whether the head is the third in a row with failing CI, where the agent's fixes stop. */
-const limited = (pr: PrState, policy: Policy) => limitedOf(pr, markStandsIn(policy))
 
 /** The unresolved threads whose last comment is the viewer's, or with `false` someone else's. */
 function threads(pr: PrState, lastByViewer: boolean): Thread[] {
@@ -108,15 +89,20 @@ function threads(pr: PrState, lastByViewer: boolean): Thread[] {
 }
 
 /**
- * Whether the decision is changes requested and every reviewer asking for them has been answered by a
- * push. One review still unanswered, or none in the reply to judge, keeps the agent's turn.
+ * Whether a change request stands that no push has answered, whatever the review decision says: GitHub
+ * leaves it null where no review is required. A decision of changes requested with no review in the reply
+ * to judge keeps the agent's turn too.
  */
-function reviewAnswered({ reviewDecision, changeRequests }: PrState): boolean {
+function reviewUnanswered({ reviewDecision, changeRequests }: PrState): boolean {
   return (
-    reviewDecision === "CHANGES_REQUESTED" &&
-    changeRequests.length > 0 &&
-    changeRequests.every(({ answered }) => answered)
+    changeRequests.some(({ answered }) => !answered) ||
+    (reviewDecision === "CHANGES_REQUESTED" && changeRequests.length === 0)
   )
+}
+
+/** Whether change requests stand and a push has answered every one of them: the reviewer's turn. */
+function reviewAnswered(pr: PrState): boolean {
+  return pr.changeRequests.length > 0 && !reviewUnanswered(pr)
 }
 
 /** The names, `a`, `a and b` or `a, b and c`. */
@@ -164,8 +150,8 @@ function proveLocally(reason: string): Omit<Answer, "blockers"> {
  * CI unavailable under pr.ciUnavailable gate: with gate.steps the agent proves the head with the Gate,
  * else the merge is the dev's, never the script's on a head nothing proved.
  */
-function unavailable(pr: PrState, policy: Policy): Omit<Answer, "blockers"> {
-  const names = unavailableUnder(pr, policy).map(({ name }) => `${name} ran no step`)
+function unavailable(pr: PrState, policy: Policy, checks: CiCheck[]): Omit<Answer, "blockers"> {
+  const names = checks.map(({ name }) => `${name} ran no step`)
   const reason = `CI unavailable on ${pr.head.slice(0, 7)}: ${namesOf(names)}`
   if (policy.gateSteps) {
     return proveLocally(reason)
@@ -200,7 +186,13 @@ const ROWS: Row[] = [
   },
   {
     when: (pr) => pr.state === "CLOSED",
-    answer: () => ({ status: "park", action: "stop", actor: "dev", reason: "closed without merging", next: [] }),
+    answer: () => ({
+      status: "park",
+      action: "stop",
+      actor: "dev",
+      reason: "closed without merging: reopening it is the dev's",
+      next: []
+    }),
     alone: true
   },
   {
@@ -235,8 +227,10 @@ const ROWS: Row[] = [
   },
   {
     // GitHub reports BEHIND only under a rule that a branch be up to date. A branch only behind its base
-    // merges as it is: CI ran on its merge with the base as the base stood at that run.
-    when: (pr) => pr.mergeStateStatus === "BEHIND",
+    // merges as it is: CI ran on its merge with the base as the base stood at that run. A red head is
+    // fixed first, unless --without-ci sets CI aside: an update of it would only run CI to fail again.
+    when: (pr, { withoutCi }, _, ci) =>
+      pr.mergeStateStatus === "BEHIND" && (withoutCi || (ci.failing.length === 0 && ci.limit === null)),
     answer: (pr) => ({
       status: "act",
       action: "update-branch",
@@ -246,17 +240,20 @@ const ROWS: Row[] = [
     })
   },
   {
-    // Before fix-ci: the third red head in a row is the dev's. The fix-ci and unavailable rows hold
-    // `!limited` so this row's Action never rides in their blockers, nor theirs in its own.
-    when: (pr, policy) => limited(pr, policy),
-    answer: (pr, _, policy) => {
-      const checks = redChecksOf(pr, markStandsIn(policy))
+    // Before fix-ci: the third red head in a row is the dev's. At the limit the standing holds no failing
+    // check and no CI unavailable, so neither Action rides in this row's blockers.
+    when: (_, __, ___, ci) => ci.limit !== null,
+    answer: (pr, _, __, ___, { limit }) => {
+      if (limit === null) {
+        throw new Error("the ci-limit row answers only at the CI limit")
+      }
+      const { heads, red } = limit
       return {
         status: "park",
         action: "ci-limit",
         actor: "dev",
-        reason: `CI failed on ${redHeadsOf(pr, markStandsIn(policy))} heads in a row, the CI limit: ${namesOf(checks.map(({ name }) => name))} on ${pr.head.slice(0, 7)}`,
-        details: { checks: checks.map(failure) },
+        reason: `CI failed on ${heads} heads in a row, the CI limit: ${namesOf(red.map(({ name }) => name))} on ${pr.head.slice(0, 7)}`,
+        details: { checks: red.map(failure) },
         next: [
           { by: "dev", do: "fix the failing checks under details.checks yourself, then push" },
           { by: "dev", do: 'say "merge without CI" to merge on a Gate mark, past the failing CI' }
@@ -266,19 +263,24 @@ const ROWS: Row[] = [
     ci: true
   },
   {
-    when: (pr, policy) => !limited(pr, policy) && failingUnder(pr, policy).length > 0,
-    answer: (pr, _, policy, asBlocker) => ({
+    when: (_, __, ___, ci) => ci.failing.length > 0,
+    answer: (_, __, ___, asBlocker, { failing }) => ({
       status: "act",
       action: "fix-ci",
       actor: "agent",
-      reason: `${failingUnder(pr, policy).length} check(s) failing`,
-      details: { checks: failingUnder(pr, policy).map(failure) },
+      reason: `${failing.length} check(s) failing`,
+      details: { checks: failing.map(failure) },
       next: [
         agentDo(
           `read each failing check's log under details.checks, fix the cause, ${asBlocker ? "in the same push" : "then git push"}`
         )
       ]
     }),
+    ci: true
+  },
+  {
+    when: (_, __, ___, ci) => ci.cancelled.length > 0,
+    answer: (pr, _, __, ___, { cancelled }) => rerunAnswer(pr, cancelled),
     ci: true
   },
   {
@@ -297,7 +299,7 @@ const ROWS: Row[] = [
     })
   },
   {
-    when: (pr) => pr.reviewDecision === "CHANGES_REQUESTED" && !reviewAnswered(pr),
+    when: reviewUnanswered,
     answer: (pr) => ({
       status: "act",
       action: "address-review",
@@ -314,45 +316,43 @@ const ROWS: Row[] = [
   {
     // CI unavailable under pr.ciUnavailable gate: a job GitHub never ran, as under a billing lock. A Gate
     // mark on the head stands in for it.
-    when: (pr, policy) => !pr.draft && !proven(pr) && !limited(pr, policy) && unavailableUnder(pr, policy).length > 0,
-    answer: (pr, _, policy) => unavailable(pr, policy),
+    when: (_, __, ___, ci) => ci.unavailable.length > 0,
+    answer: (pr, _, policy, __, ci) => unavailable(pr, policy, ci.unavailable),
     ci: true
   },
   {
     // --without-ci: the dev's word waives CI, and a Gate mark on the head stands in for it, whatever CI says.
     // After the rows whose fix is a push, which would leave a new head to prove.
-    when: (pr, { withoutCi }) => withoutCi && !proven(pr),
+    when: (_, { withoutCi }, __, ci) => withoutCi && !ci.proven,
     answer: (pr) => proveLocally(`--without-ci: no Gate mark on ${pr.head.slice(0, 7)} stands in for CI`)
   },
   {
     // A head whose every check was skipped, or that has none, has run nothing; nor, within the grace,
     // one with a workflow its draft skipped whose own run since the ready has not registered. A draft runs nothing until
     // `ready` starts the run, so it is no case of it: `mark-ready` is its row.
-    when: (pr, _, now) =>
-      !pr.draft &&
-      (ciOf(pr).length === 0 ||
-        ciOf(pr).every((check) => check.bucket === "skipping") ||
-        (awaitsReadyRunsOf(pr) && inGraceOf(pr, now))),
-    answer: (pr, now, policy) =>
-      inGraceOf(pr, now)
+    when: (_, __, ___, ci) => ci.unverified !== null,
+    answer: (pr, _, policy, __, { unverified }) =>
+      unverified === "wait"
         ? { status: "wait", action: "wait", actor: "script", reason: "unverified", recheckAfter: 15, next: [] }
         : {
             status: "park",
             action: "unverified",
             actor: "dev",
             reason:
-              ciOf(pr).length === 0
-                ? `no check reported on ${pr.head.slice(0, 7)} within ${GRACE_SECONDS} s of its commit or its ready`
-                : `every check on ${pr.head.slice(0, 7)} was skipped, ${GRACE_SECONDS} s after its commit or its ready`,
+              unverified === "none"
+                ? `no check reported on ${pr.head.slice(0, 7)} within ${GRACE_SECONDS} s of reaching GitHub or its ready`
+                : `every check on ${pr.head.slice(0, 7)} was skipped, ${GRACE_SECONDS} s after reaching GitHub or its ready`,
             next: [dev(devCommand(pr, "merge", policy))]
           },
     ci: true
   },
   {
-    when: (pr) => pendingOf(pr).length > 0,
-    answer: (pr, now) => {
-      const pending = pendingOf(pr)
-      const start = pendingStartOf(pr)
+    when: (_, __, ___, ci) => ci.pending !== null,
+    answer: (_, now, __, ___, ci) => {
+      if (ci.pending === null) {
+        throw new Error("the pending row answers only on pending CI")
+      }
+      const { checks, start, recheckAfter } = ci.pending
       const minutes = Math.floor((now - start) / 60_000)
       return now - start <= BUDGET_MINUTES * 60_000
         ? {
@@ -360,14 +360,14 @@ const ROWS: Row[] = [
             action: "wait",
             actor: "script",
             reason: "ci-pending",
-            recheckAfter: recheckOf(pr, now),
+            recheckAfter,
             next: []
           }
         : {
             status: "park",
             action: "ci-stuck",
             actor: "dev",
-            reason: `${pending.length} check(s) pending for ${minutes} min, past the ${BUDGET_MINUTES} min budget`,
+            reason: `${checks.length} check(s) pending for ${minutes} min, past the ${BUDGET_MINUTES} min budget: whether CI is stuck is the dev's to look at`,
             next: []
           }
     },
@@ -379,7 +379,7 @@ const ROWS: Row[] = [
       status: "park",
       action: "awaiting-reply",
       actor: "dev",
-      reason: `${threads(pr, true).length} thread(s) await a reply`,
+      reason: `${threads(pr, true).length} thread(s) await a reply: the next reply is the reviewer's`,
       details: { threads: threads(pr, true).map(listed) },
       next: []
     })
@@ -415,7 +415,7 @@ const ROWS: Row[] = [
       status: "park",
       action: "awaiting-approval",
       actor: "dev",
-      reason: "an approving review is required",
+      reason: "an approving review is required: the approval is a reviewer's",
       next: []
     })
   },
@@ -473,15 +473,16 @@ function blockerOf({ action, actor, reason, details, next }: Omit<Answer, "block
 /** The Action `pr` needs at `now`, milliseconds since the epoch, under `policy`. */
 export function decide(pr: PrState, now: number, policy: Policy): Answer {
   const rows = policy.withoutCi ? ROWS.filter((row) => row.ci !== true) : ROWS
-  const index = rows.findIndex((row) => row.when(pr, policy, now))
+  const ci = ciStandingOf(pr, markStandsIn(policy), now)
+  const index = rows.findIndex((row) => row.when(pr, policy, now, ci))
   const row = rows[index]
   if (row === undefined) {
     throw new Error(`no row of the decision matches ${pr.url} under pr.merge ${policy.merge}`)
   }
   const later =
-    row.alone === true ? [] : rows.slice(index + 1).filter((other) => !other.merging && other.when(pr, policy, now))
+    row.alone === true ? [] : rows.slice(index + 1).filter((other) => !other.merging && other.when(pr, policy, now, ci))
   return {
-    ...row.answer(pr, now, policy, false),
-    blockers: later.map((other) => blockerOf(other.answer(pr, now, policy, true)))
+    ...row.answer(pr, now, policy, false, ci),
+    blockers: later.map((other) => blockerOf(other.answer(pr, now, policy, true, ci)))
   }
 }

@@ -137,6 +137,18 @@ describe("dw-sdlc pr ship --wait", () => {
     )
   })
 
+  it("runs a script Action once across its polls: gh accepted it and no read shows it, so it is the dev's", () => {
+    const behind: Pr = { ...GREEN, mergeStateStatus: "BEHIND" }
+    const unknown: Pr = { ...behind, mergeable: "UNKNOWN" }
+    const run = waited([behind, unknown, behind, unknown, behind], after(1))
+    const document = JSON.parse(run.stdout) as { status: string; action: string; performed: { action: string }[] }
+    assert.deepEqual(
+      document.performed.map(({ action }) => action),
+      ["update-branch"]
+    )
+    assert.deepEqual([document.status, document.action], ["park", "update-branch"])
+  })
+
   it("prints nothing but the one answer as a line when --json is left out", () => {
     const gh = fakeGh({ graphql: [served(PENDING), served(PASSED)] })
     const run = runBin(["pr", "ship", ...TARGET, "--wait"], repo({ files: FILES }), {

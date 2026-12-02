@@ -480,6 +480,47 @@ describe("dw-sdlc recap", () => {
     assert.ok(!calls.some((call) => call[0] === "repo"), "the pull request's base names the branch to count from")
   })
 
+  it("counts only the commits after a merged pull request's head, a squash leaving its own on the branch", () => {
+    const root = clone()
+    branch(root, 2)
+    git(root, "push", "-q", "-u", "origin", "feat")
+    const merged: Pr = {
+      ...GREEN,
+      head: head(root),
+      history: [{ oid: git(root, "rev-parse", "HEAD~1").trim() }],
+      branch: "feat",
+      state: "MERGED",
+      mergeable: "UNKNOWN",
+      mergeStateStatus: "UNKNOWN",
+      mergeCommit: null
+    }
+    commit(root, "--allow-empty", "-m", "after the merge")
+    const { doc } = document(root, withPr(merged))
+    const reason = doc.close.reasons.find(({ id }) => id === "no-pull-request")
+    assert.equal(reason?.text, "1 commit on top of main in no pull request")
+  })
+
+  it("counts no commit a merged pull request holds when its head, as an update-branch merge, is not local", () => {
+    const root = clone()
+    branch(root, 2)
+    git(root, "push", "-q", "-u", "origin", "feat")
+    const commits = git(root, "rev-list", "HEAD", "--not", "origin/main").trim().split("\n").toReversed()
+    const merged: Pr = {
+      ...GREEN,
+      head: "4444444444444444444444444444444444444444",
+      history: commits.map((oid) => ({ oid })),
+      branch: "feat",
+      state: "MERGED",
+      mergeable: "UNKNOWN",
+      mergeStateStatus: "UNKNOWN",
+      mergeCommit: null
+    }
+    commit(root, "--allow-empty", "-m", "after the merge")
+    const { doc } = document(root, withPr(merged))
+    const reason = doc.close.reasons.find(({ id }) => id === "no-pull-request")
+    assert.equal(reason?.text, "1 commit on top of main in no pull request")
+  })
+
   it("a branch pushed under another name finds the merged pull request of its upstream, gone since: it can close", () => {
     const root = clone()
     branch(root, 4)

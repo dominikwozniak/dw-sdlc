@@ -310,7 +310,7 @@ one document, the first answer that leaves `wait`, or `wait` again at its 40 min
 | owner      | Actions                                                                      |
 | ---------- | ---------------------------------------------------------------------------- |
 | the script | update a branch GitHub reports `BEHIND`; mark your draft ready; squash merge |
-| the agent  | `fix-conflicts`, `fix-ci`, `prove-locally`, `address-review`                 |
+| the agent  | `fix-conflicts`, `fix-ci`, `rerun-ci`, `prove-locally`, `address-review`     |
 | the dev    | the rest, as a `park`                                                        |
 
 The script runs its own Actions in the same call, each at most once, then reads again.
@@ -330,8 +330,8 @@ The script runs its own Actions in the same call, each at most once, then reads 
   after the ready, at most 120 s, even beside a passed check. A skip, however late, is never that run.
 - **Under `pr.ciUnavailable: gate`, a Gate mark stands in for a job GitHub never ran.**
 - **It checks the checkout before it hands the agent a fix.** On the pull request's branch behind
-  `head`, `git pull --rebase` comes first in `next`; on another branch it parks `wrong-checkout` with
-  the dev's `git switch`.
+  `head`, `git pull --rebase` comes first in `next`, ahead `git push`; elsewhere or diverged it parks
+  `wrong-checkout`.
 - **It finishes the Landed branch at `done`.** In the main checkout the agent's step is
   `git switch <base> && git pull --rebase && git branch -D <branch>`, holding only what the state
   allows; in a worktree the step is the dev's `/sdlc-sweep`. The remote branch goes through the
@@ -340,7 +340,7 @@ The script runs its own Actions in the same call, each at most once, then reads 
 It parks the pull request for the dev when:
 
 - it is closed;
-- no check reports within 120 s of the head's commit or its ready, or CI runs past 40 minutes (`ci-stuck`);
+- no check reports within 120 s (`unverified`), CI runs past 40 min or a rerun is cancelled (`ci-stuck`);
 - three heads in a row failed CI (`ci-limit`);
 - the checkout is on other work (`wrong-checkout`);
 - a thread or a review that requests changes waits for its reviewer (`awaiting-reply`, `awaiting-review`);

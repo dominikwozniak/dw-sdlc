@@ -228,7 +228,7 @@ describe("dw-sdlc pr ship --without-ci", () => {
       `--without-ci carries the dev's word "merge without CI" for this call`,
       "A Gate mark on the head stands in for CI, whatever CI says",
       "the answer is act prove-locally, with dw-sdlc gate --mark as its step",
-      "It moves aside the CI rows only, fix-ci, unverified, ci-pending, ci-stuck and ci-limit",
+      "It moves aside the CI rows only, fix-ci, rerun-ci, unverified, ci-pending, ci-stuck and ci-limit",
       "It does not imply --merge",
       "gh pr merge <n> --admin --squash --match-head-commit <head>",
       "parks ready-to-merge with that command as the dev's step",

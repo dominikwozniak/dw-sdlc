@@ -5,12 +5,11 @@
 import { repositoryRoot, resolveConfig } from "../agentic-config.ts"
 import { CannotRun, readArgs, usageError } from "../cannot-run.ts"
 import type { NextStep } from "../next-step.ts"
-import { readCheckout, withCheckout } from "../pr/checkout.ts"
-import { type Answer, decide, declaredPolicy, lineOf, type Policy, readyToMerge, type Status } from "../pr/decide.ts"
-import { withLanded } from "../pr/done.ts"
+import { type Answer, declaredPolicy, lineOf, type Policy, readyToMerge, type Status } from "../pr/decide.ts"
 import { gateMarks } from "../pr/gate-marks.ts"
 import { devCommand, hostArgs, isScriptAction, type ScriptAction } from "../pr/host.ts"
 import { gh, ghReads, namedProblem, nameItRemedy, type Reads, said } from "../pr/read.ts"
+import { readCheckout, shipAnswer } from "../pr/ship-answer.ts"
 import type { PrState } from "../pr/state.ts"
 import { type WaitClock, waitClock } from "../pr/wait.ts"
 import { shellLine } from "../shell-line.ts"
@@ -28,8 +27,9 @@ GitHub reports BEHIND, marks a draft ready once nothing else holds it back, and 
 request ready to merge under pr.merge auto in .ai/agentic.config.json or with --merge for this call;
 under ask, the default, it parks with the merge command. Under auto the merge needs green CI or a Gate
 mark, no unresolved review thread (outdated or not), no change request, and the viewer's own pull
-request; nothing else is waited for. GitHub reports BEHIND only under a rule that a branch be up to date; a branch only behind
-its base merges as it is. A ci-pending wait rechecks when CI likely ends: the median time CI took on
+request; nothing else is waited for. GitHub reports BEHIND only under a rule that a branch be up to
+date; a branch only behind its base merges as it is. A red head is fix-ci before any update-branch,
+unless --without-ci sets CI aside. A ci-pending wait rechecks when CI likely ends: the median time CI took on
 the heads of the 10 newest merged pull requests, from the first start to the last completion of their
 check runs, less the time since the first start on this head, between 60 and 600 s; 60 s when none
 shows a run.
@@ -53,9 +53,14 @@ The CI limit is three heads in a row whose CI failed, the head counted: the thir
 dev's turn, with the failing checks under details.checks and the dev's two ways on in next, fix it or say
 "merge without CI". The count reads the last 100 commits of the pull request, each with its CI state. A
 head the update-branch merge made counts; CI unavailable that no Gate mark stands in for counts; a green
-head, or a head a Gate mark stands on, resets the count; a commit no check reported on, or whose checks
-all skipped or still run, counts for nothing. A rebase or a force push rewrites the history and restarts
-the count. A rerun of failed jobs is no head and never counts: red again on the same head is fix-ci.
+head, or a head a Gate mark stands on that no CI check fails, resets the count; a commit no check
+reported on, or whose checks all skipped, still run or were cancelled, counts for nothing. A rebase or a
+force push rewrites the history and restarts the count. A rerun of failed jobs is no head and never
+counts: red again on the same head is fix-ci.
+A check cancelled on the head with no newer push is no failure: act rerun-ci hands the agent gh run
+rerun for its run, once; cancelled again on the rerun, it parks ci-stuck. Beside a failing check or at
+the CI limit no rerun rides, as the next push replaces the head, and fix-ci lists only the checks that
+failed.
 CI unavailable is a GitHub Actions job on the head that failed with no step run, as GitHub leaves it
 under a billing lock. Under the default pr.ciUnavailable ci it fails as any check does. Under gate,
 with gate.steps the agent proves the head with dw-sdlc gate --mark, act prove-locally, and a Gate
@@ -65,11 +70,11 @@ and failed is fix-ci under both.
 --without-ci carries the dev's word "merge without CI" for this call. A Gate mark on the head stands in
 for CI, whatever CI says: without one the answer is act prove-locally, with dw-sdlc gate --mark as its
 step, and a red Gate is fixed and pushed as under fix-ci. CI unavailable answers prove-locally too,
-with gate.steps or without. It moves aside the CI rows only, fix-ci, unverified, ci-pending, ci-stuck
-and ci-limit; conflicts, threads, changes requested, a required approval, a draft, another author's
-pull request and a partial read hold the merge under it too. It does not imply
+with gate.steps or without. It moves aside the CI rows only, fix-ci, rerun-ci, unverified, ci-pending,
+ci-stuck and ci-limit; conflicts, threads, changes requested, a required approval, a draft, another
+author's pull request and a partial read hold the merge under it too. It does not imply
 --merge: the merge follows pr.merge. Every merge it runs or names for the dev, bar the one at partial-read, is gh pr merge <n>
---admin --squash --match-head-commit <head>, since gh turns on auto-merge in place of merging while
+--admin --squash --match-head-commit <head>, since gh refuses the merge as not mergeable while
 required checks have not passed. A merge GitHub refuses, as for a viewer whose role cannot bypass the
 rules, parks ready-to-merge with that command as the dev's step. The merge named at partial-read carries
 no --admin: GitHub keeps enforcing its protection on what the read missed, and the dev adds --admin by
@@ -77,22 +82,26 @@ hand once they have looked. Without --without-ci no merge carries --admin.
 Under footprint local in .ai/agentic.config.json or its local layer, the script reads no dw-sdlc/gate
 status: the Gate marks come from .git/dw-sdlc/gates/<n>.json, under the common git dir, the file
 gate --mark writes. Every decision is the one the status would give.
-Before it hands the agent a fix (fix-conflicts, fix-ci, address-review, prove-locally) the script checks
-the checkout, unless -R names the pull request. On the pull request's branch, by its own name or its
-upstream's, behind the head GitHub holds, git pull --rebase comes first in next. On another branch, a detached HEAD, or
-with a commit the pull request lacks, the answer is park wrong-checkout: the one step is the dev's
-git switch <branch>, and the reason names where the checkout is and where it should be.
+Before it hands the agent a fix (fix-conflicts, fix-ci, rerun-ci, address-review, prove-locally) the
+script checks the checkout, unless -R names the pull request. On the pull request's branch, by its own
+name or its upstream's, behind the head GitHub holds or without it fetched, git pull --rebase comes
+first in next; with commits on top of the head, git push, by the pull request's branch name where the
+upstream gives it. On another branch or a detached HEAD the answer is park wrong-checkout: the one
+step is the dev's git switch <branch>, and the reason names where the checkout is and where it should
+be. On the branch diverged from the head, as after a force push on either side, it parks wrong-checkout
+too, the side that wins the dev's to pick.
 At done the script finishes the Landed branch, unless -R names the pull request. In the main checkout
 the one agent step is git switch <base> && git pull --rebase && git branch -D <branch>, holding only
 what the state allows: no git switch when the checkout is on another branch, no -D when the branch is
 not local or its tip is not the merged head, which a do step then says. While the head ref still
 stands on the remote, git push origin --delete <branch> follows as the dev's step: the remote branch
 goes through the repository's delete_branch_on_merge, never --delete-branch. A fork's branch is named
-nowhere. In a linked worktree the one step is the dev's /sdlc-sweep.
+nowhere. The local branch is the pull request's by its own name or by the name its upstream gives, and
+-D names it as it is local. In a linked worktree the one step is the dev's /sdlc-sweep.
 Every answer carries next, the steps to follow in order, and each blocker carries its own next, so
 one push can answer every blocker. A step is by agent or by dev. { by, run } is an exact command: for
 the agent a shell command, for the dev what they type, a shell command or a slash command. { by, do }
-is one line of judgement, carried out on details: the failing checks under details.checks, each with
+is one line of judgement, carried out on details: the checks under details.checks, a failing one with
 its log command, and the threads under details.threads, each with a resolve command and a reply command
 whose only blank is <text>. The agent takes its steps in order and prints the dev's, never runs them.
 At wait, next is this call again with --wait --json. A park with a command for the dev has one by dev
@@ -251,14 +260,16 @@ function scriptRun(
 }
 
 /**
- * Reads and decides until the Action is not the script's. Each script Action runs at most once, then the
- * pull request is read again; under --dry-run, or when an Action comes round again, it is the dev's.
+ * Reads and decides until the Action is not the script's. Each script Action runs at most once in the call,
+ * `earlier` holding what earlier polls ran, then the pull request is read again; under --dry-run, or when
+ * an Action comes round again, it is the dev's.
  */
 function ship(
   cli: Cli,
   root: string,
   policy: Policy,
-  clock: WaitClock
+  clock: WaitClock,
+  earlier: Performed[]
 ): { pr: PrState; answer: Answer; performed: Performed[] } {
   const reads = ghReads(policy.footprint === "local" ? gateMarks(root) : null)
   // -R names the pull request from anywhere: the checkout is then no part of the call.
@@ -266,10 +277,10 @@ function ship(
   let pr = readTarget(cli, root, reads)
   const performed: Performed[] = []
   for (;;) {
-    const answer = decide(pr, clock.time(), policy)
+    const answer = shipAnswer(root, pr, clock.time(), policy, checkout)
     const { action } = answer
     if (!isScriptAction(action)) {
-      return { pr, answer: withLanded(root, pr, withCheckout(root, pr, answer, checkout), checkout), performed }
+      return { pr, answer, performed }
     }
     const { command, perform } = scriptRun(pr, action, policy)
     const { would } = NAMED[action]
@@ -281,7 +292,7 @@ function ship(
         performed
       }
     }
-    const done = performed.find((earlier) => earlier.action === action)
+    const done = [...earlier, ...performed].find((ran) => ran.action === action)
     // --dry-run returns before any Action runs, so an earlier one always carries gh's exit.
     if (done !== undefined && done.ok !== null) {
       const reason = reasonOf(done, NAMED[action])
@@ -319,7 +330,7 @@ function shipUntilAnswered(
   for (;;) {
     let shipped: ReturnType<typeof ship>
     try {
-      shipped = ship(cli, root, policy, clock)
+      shipped = ship(cli, root, policy, clock, performed)
     } catch (error) {
       // An earlier poll may have run an Action: the document names it whatever stops a later poll.
       if (error instanceof CannotRun && performed.length > 0) {

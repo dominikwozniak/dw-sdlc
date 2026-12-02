@@ -128,6 +128,29 @@ describe("dw-sdlc pr ship once a push answers a review that requests changes", (
     assert.equal(run.document.action, "address-review")
   })
 
+  it("holds a change request whatever the decision says: none required, or an approval still required", () => {
+    const unanswered: Pr = {
+      ...ANSWERED,
+      history: [],
+      reviews: [{ author: "alice", state: "CHANGES_REQUESTED", commit: HEAD }]
+    }
+    for (const reviewDecision of [null, "REVIEW_REQUIRED"] as const) {
+      assert.equal(answer({ ...unanswered, reviewDecision }).document.action, "address-review", String(reviewDecision))
+      assert.equal(answer({ ...ANSWERED, reviewDecision }).document.action, "awaiting-review", String(reviewDecision))
+    }
+  })
+
+  it("holds no change request of an author who cannot push, as GitHub's own decision leaves it out", () => {
+    const drive: Pr = {
+      ...ANSWERED,
+      history: [],
+      reviews: [{ author: "drive-by", state: "CHANGES_REQUESTED", commit: HEAD, canPush: false }]
+    }
+    for (const reviewDecision of [null, "APPROVED"] as const) {
+      assert.equal(answer({ ...drive, reviewDecision }).document.action, "ready-to-merge", String(reviewDecision))
+    }
+  })
+
   it("keeps the act when the decision requests changes and no review in the reply does", () => {
     const run = answer({ ...ANSWERED, reviews: [{ author: "alice", state: "COMMENTED", commit: READ_BY_REVIEW }] })
     assert.equal(run.status, 10, run.stderr)

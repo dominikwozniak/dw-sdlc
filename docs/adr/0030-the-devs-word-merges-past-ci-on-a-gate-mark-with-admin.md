@@ -20,8 +20,8 @@ a required approval, a draft and another author's pull request block under it to
 rule, and the flag alone never merges past what `pr.merge` says.
 
 The merge is `gh pr merge <n> --admin --squash --match-head-commit <head>`, run by the script or named
-for the dev. `--admin` is needed because, while required checks have not passed, gh turns on
-auto-merge in place of merging. This repository has `allow_auto_merge: false` and a ruleset requiring
+for the dev. `--admin` is needed because, while required checks have not passed, gh refuses the merge
+as not mergeable; it turns on auto-merge only under `--auto` or a merge queue. This repository has `allow_auto_merge: false` and a ruleset requiring
 `Check / Check` on `main`, which the admin role bypasses. `--admin` also passes over a required
 approval, but the `awaiting-approval`, changes-requested and thread rows park before the merge row,
 so it never merges past a blocker the script reads. The one exception is the merge named at

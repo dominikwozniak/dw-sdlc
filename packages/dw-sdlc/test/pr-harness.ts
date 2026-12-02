@@ -102,6 +102,8 @@ export type Context = {
   required?: boolean
   /** The GitHub Actions workflow whose run a CheckRun belongs to: another app's check run when left out. */
   workflow?: string
+  /** The attempt of the workflow's run: 1, the first, when left out. */
+  attempt?: number
   /** How many steps a CheckRun's job ran: none while it runs, one once it completed, when left out. */
   steps?: number
 }
@@ -117,7 +119,8 @@ export type Thread = {
   lastByViewer?: boolean
 }
 /** A reviewer's latest review: its state, and the commit it read, null for a review of none. */
-export type Review = { author: string | null; state: string; commit: string | null }
+/** A latest review; `canPush` false for an author without write access, true when left out. */
+export type Review = { author: string | null; state: string; commit: string | null; canPush?: boolean }
 /** A pull request as a test states it; `checks` empty is a head no check reported on. */
 export type Pr = {
   repo: string
@@ -132,6 +135,10 @@ export type Pr = {
   viewerDidAuthor: boolean
   head: string
   committedAt: string
+  /** When the pull request was opened; its head's commit time when left out. */
+  createdAt?: string
+  /** When GitHub created each check suite of the head; none when left out; null as the schema allows. */
+  suites?: string[] | null
   /** When it last left draft; never when left out. */
   readyAt?: string
   branch: string
@@ -207,6 +214,7 @@ function contextOf(context: Context): object {
     completedAt = null,
     required = false,
     workflow,
+    attempt = 1,
     steps
   } = context
   if (kind === "status") {
@@ -221,7 +229,7 @@ function contextOf(context: Context): object {
     startedAt,
     completedAt,
     isRequired: required,
-    checkSuite: { workflowRun: workflow === undefined ? null : { workflow: { name: workflow } } },
+    checkSuite: { workflowRun: workflow === undefined ? null : { runAttempt: attempt, workflow: { name: workflow } } },
     steps: { totalCount: steps ?? (running ? 0 : 1) }
   }
 }
@@ -273,13 +281,25 @@ export function pullRequestOf(pr: Pr): Record<string, unknown> {
     ready: { nodes: pr.readyAt === undefined ? [] : [{ createdAt: pr.readyAt }] },
     reviewThreads: { pageInfo: { hasNextPage: pr.moreThreads === true }, nodes: pr.threads.map(threadOf) },
     latestReviews: {
-      nodes: (pr.reviews ?? []).map(({ author, state, commit }) => ({
+      nodes: (pr.reviews ?? []).map(({ author, state, commit, canPush }) => ({
         state,
+        authorCanPushToRepository: canPush ?? true,
         author: author === null ? null : { login: author },
         commit: commit === null ? null : { oid: commit }
       }))
     },
-    commits: { nodes: [{ commit: { committedDate: pr.committedAt, statusCheckRollup: rollup } }] },
+    createdAt: pr.createdAt ?? pr.committedAt,
+    commits: {
+      nodes: [
+        {
+          commit: {
+            committedDate: pr.committedAt,
+            checkSuites: pr.suites === null ? null : { nodes: (pr.suites ?? []).map((createdAt) => ({ createdAt })) },
+            statusCheckRollup: rollup
+          }
+        }
+      ]
+    },
     history: { nodes: [...pr.history, { oid: pr.head, parents: pr.headParents ?? 1, checks: pr.checks }].map(commitOf) }
   }
 }

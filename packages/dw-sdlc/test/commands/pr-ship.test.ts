@@ -233,7 +233,7 @@ describe("dw-sdlc pr ship", () => {
       status: "park",
       action: "stop",
       actor: "dev",
-      reason: "closed without merging",
+      reason: "closed without merging: reopening it is the dev's",
       next: [],
       blockers: [],
       performed: []
@@ -297,6 +297,7 @@ describe("dw-sdlc pr ship", () => {
       viewerDidAuthor: false,
       head: HEAD,
       headCommittedAt: "2026-10-31T11:00:00Z",
+      headSeenAt: "2026-10-31T11:00:00.000Z",
       readyAt: null,
       branch: "feat/example",
       branchStands: true,
@@ -317,7 +318,9 @@ describe("dw-sdlc pr ship", () => {
           log: ["gh", "run", "view", "--job", "124272841543", "-R", "byarcadia-app/foundation", "--log-failed"],
           startedAt: "2026-10-31T11:01:00Z",
           workflow: "Quality Gate",
-          unstarted: false
+          unstarted: false,
+          cancelled: false,
+          attempt: 1
         },
         {
           name: "Lint",
@@ -327,7 +330,9 @@ describe("dw-sdlc pr ship", () => {
           log: null,
           startedAt: "2026-10-31T11:02:00Z",
           workflow: null,
-          unstarted: false
+          unstarted: false,
+          cancelled: false,
+          attempt: null
         },
         {
           name: "Docs",
@@ -337,7 +342,9 @@ describe("dw-sdlc pr ship", () => {
           log: null,
           startedAt: null,
           workflow: null,
-          unstarted: false
+          unstarted: false,
+          cancelled: false,
+          attempt: null
         },
         {
           name: "Deploy",
@@ -347,7 +354,9 @@ describe("dw-sdlc pr ship", () => {
           log: null,
           startedAt: null,
           workflow: null,
-          unstarted: false
+          unstarted: false,
+          cancelled: false,
+          attempt: null
         },
         {
           name: "ci/legacy",
@@ -357,7 +366,9 @@ describe("dw-sdlc pr ship", () => {
           log: null,
           startedAt: "2026-10-31T11:03:00Z",
           workflow: null,
-          unstarted: false
+          unstarted: false,
+          cancelled: false,
+          attempt: null
         }
       ],
       unresolvedThreads: [
@@ -420,7 +431,7 @@ describe("dw-sdlc pr ship", () => {
       [MERGED, 0, "done: merged as b04365a — dev: git push origin --delete feat/example"],
       [{ ...MERGED, headDeleted: true }, 0, "done: merged as b04365a"],
       [{ ...MERGED, fromFork: true }, 0, "done: merged as b04365a"],
-      [{ ...GREEN, state: "CLOSED" }, 30, "park stop: closed without merging"],
+      [{ ...GREEN, state: "CLOSED" }, 30, "park stop: closed without merging: reopening it is the dev's"],
       [
         { ...GREEN, mergeable: "UNKNOWN" },
         20,
@@ -488,7 +499,7 @@ describe("dw-sdlc pr ship while no check has answered", () => {
       status: "park",
       action: "unverified",
       actor: "dev",
-      reason: "no check reported on e36732e within 120 s of its commit or its ready",
+      reason: "no check reported on e36732e within 120 s of reaching GitHub or its ready",
       next: [{ by: "dev", run: merge }],
       blockers: [],
       performed: []
@@ -508,7 +519,7 @@ describe("dw-sdlc pr ship while no check has answered", () => {
       status: "park",
       action: "unverified",
       actor: "dev",
-      reason: "no check reported on e36732e within 120 s of its commit or its ready",
+      reason: "no check reported on e36732e within 120 s of reaching GitHub or its ready",
       next: [{ by: "dev", run: merge }],
       blockers: [],
       performed: []
@@ -543,7 +554,7 @@ describe("dw-sdlc pr ship while no check has answered", () => {
       status: "park",
       action: "unverified",
       actor: "dev",
-      reason: "every check on e36732e was skipped, 120 s after its commit or its ready",
+      reason: "every check on e36732e was skipped, 120 s after reaching GitHub or its ready",
       next: [{ by: "dev", run: merge }],
       blockers: [],
       performed: []
@@ -583,7 +594,7 @@ describe("dw-sdlc pr ship while no check has answered", () => {
       status: "park",
       action: "ci-stuck",
       actor: "dev",
-      reason: "1 check(s) pending for 41 min, past the 40 min budget",
+      reason: "1 check(s) pending for 41 min, past the 40 min budget: whether CI is stuck is the dev's to look at",
       next: [],
       blockers: [],
       performed: []
@@ -610,7 +621,11 @@ describe("dw-sdlc pr ship while no check has answered", () => {
     const readied: Pr = { ...PENDING, readyAt: READY_AT, checks: [queued] }
     const cases: [number, number, string][] = [
       [30, 20, "ci-pending"],
-      [41 * 60, 30, "1 check(s) pending for 41 min, past the 40 min budget"]
+      [
+        41 * 60,
+        30,
+        "1 check(s) pending for 41 min, past the 40 min budget: whether CI is stuck is the dev's to look at"
+      ]
     ]
     for (const [seconds, status, reason] of cases) {
       const run = json(readied, [], clockAt(READY_AT, seconds))
@@ -643,7 +658,7 @@ describe("dw-sdlc pr ship while no check has answered", () => {
         UNCHECKED,
         clockAt(GREEN.committedAt, 121),
         30,
-        `park unverified: no check reported on e36732e within 120 s of its commit or its ready — dev: ${merge}`
+        `park unverified: no check reported on e36732e within 120 s of reaching GitHub or its ready — dev: ${merge}`
       ],
       [
         PENDING,
@@ -651,7 +666,12 @@ describe("dw-sdlc pr ship while no check has answered", () => {
         20,
         "wait: ci-pending, recheck in 60 s — agent: dw-sdlc pr ship 40 -R byarcadia-app/foundation --wait --json"
       ],
-      [PENDING, clockAt(STARTED, 41 * 60), 30, "park ci-stuck: 1 check(s) pending for 41 min, past the 40 min budget"]
+      [
+        PENDING,
+        clockAt(STARTED, 41 * 60),
+        30,
+        "park ci-stuck: 1 check(s) pending for 41 min, past the 40 min budget: whether CI is stuck is the dev's to look at"
+      ]
     ]
     for (const [pr, env, status, line] of cases) {
       const run = ship(TARGET, { graphql: [served(pr)] }, env)
@@ -718,7 +738,7 @@ describe("dw-sdlc pr ship hands the pull request to the agent", () => {
         "thread answered last by the viewer",
         { ...GREEN, threads: [{ ...THREAD, lastByViewer: true }] },
         30,
-        "park awaiting-reply: 1 thread(s) await a reply",
+        "park awaiting-reply: 1 thread(s) await a reply: the next reply is the reviewer's",
         []
       ]
     ]
@@ -837,7 +857,7 @@ describe("dw-sdlc pr ship hands the pull request to the agent", () => {
         {
           action: "awaiting-reply",
           actor: "dev",
-          reason: "1 thread(s) await a reply",
+          reason: "1 thread(s) await a reply: the next reply is the reviewer's",
           details: { threads: [{ ...LISTED, id: "PRRT_replied" }] },
           next: []
         }
@@ -890,7 +910,7 @@ describe("dw-sdlc pr ship hands the pull request to the agent", () => {
       status: "park",
       action: "awaiting-reply",
       actor: "dev",
-      reason: "2 thread(s) await a reply",
+      reason: "2 thread(s) await a reply: the next reply is the reviewer's",
       details: { threads: [LISTED, { ...LISTED, id: "PRRT_outdated" }] },
       next: [],
       blockers: [],
@@ -983,6 +1003,7 @@ describe("dw-sdlc pr ship when it cannot run", () => {
   it("exits 2 with a remedy when gh pr view resolves no pull request, and reads nothing", () => {
     const cases: [string[], string, string[]][] = [
       [[], 'no pull requests found for branch "main"', ["pr", "view", "--json", "url"]],
+      [[], "could not determine current branch: failed to run git: not on any branch", ["pr", "view", "--json", "url"]],
       [
         ["-R", "byarcadia-app/foundation"],
         "argument required when using the --repo flag",
@@ -1052,7 +1073,11 @@ describe("dw-sdlc pr ship when it cannot run", () => {
               (pr.commits = {
                 nodes: [
                   {
-                    commit: { committedDate: "2026-10-31T11:00:00Z", statusCheckRollup: { contexts: { nodes: [{}] } } }
+                    commit: {
+                      committedDate: "2026-10-31T11:00:00Z",
+                      checkSuites: { nodes: [] },
+                      statusCheckRollup: { contexts: { nodes: [{}] } }
+                    }
                   }
                 ]
               })
@@ -1087,7 +1112,13 @@ describe("dw-sdlc pr ship when it cannot run", () => {
             (pr) =>
               (pr.commits = {
                 nodes: [
-                  { commit: { committedDate: "2026-10-31T11:00:00Z", statusCheckRollup: { contexts: { nodes: [] } } } }
+                  {
+                    commit: {
+                      committedDate: "2026-10-31T11:00:00Z",
+                      checkSuites: { nodes: [] },
+                      statusCheckRollup: { contexts: { nodes: [] } }
+                    }
+                  }
                 ]
               })
           )
@@ -1210,7 +1241,7 @@ describe("dw-sdlc pr ship ends a pull request", () => {
       status: "park",
       action: "awaiting-approval",
       actor: "dev",
-      reason: "an approving review is required",
+      reason: "an approving review is required: the approval is a reviewer's",
       next: [],
       blockers: [],
       performed: []
@@ -1415,6 +1446,19 @@ describe("dw-sdlc pr ship updates a branch and marks a draft ready", () => {
       })
       assert.deepEqual(run.calls, [AUTH, READ, MERGE, READ], mergeStateStatus)
     }
+  })
+
+  it("hands the agent fix-ci first on a red head behind its base: an update would only burn CI", () => {
+    const failing: Context = { kind: "run", name: "Check", state: "FAILURE", link: RUN, startedAt: STARTED }
+    const red: Pr = { ...BEHIND, checks: [failing] }
+    const run = ship([...TARGET, "--json", "--dry-run"], { graphql: [served(red)] }, {}, AUTO)
+    assert.deepEqual(fieldsOf(JSON.parse(run.stdout), ["action", "performed"]), { action: "fix-ci", performed: [] })
+    const without = ship([...TARGET, "--json", "--dry-run", "--without-ci"], { graphql: [served(red)] }, {}, AUTO)
+    assert.equal(
+      JSON.parse(without.stdout).action,
+      "update-branch",
+      "--without-ci sets CI aside: the update goes ahead"
+    )
   })
 
   it("names the update of a branch GitHub reports BEHIND with --dry-run, and performs nothing", () => {

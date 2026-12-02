@@ -1,6 +1,6 @@
 // `dw-sdlc pr ship` checks the local checkout before it hands the agent a fix: behind the head it puts
-// `git pull --rebase` first in next, on another branch or with commits the pull request lacks it parks
-// wrong-checkout, and under -R from elsewhere it checks nothing.
+// `git pull --rebase` first in next, with commits on top of it `git push`, on another branch or diverged
+// from the head it parks wrong-checkout, and under -R from elsewhere it checks nothing.
 
 import assert from "node:assert/strict"
 import { join } from "node:path"
@@ -114,18 +114,53 @@ describe("dw-sdlc pr ship checks the checkout before it hands the agent a fix", 
     assert.match(String(document.reason), /^the checkout is on a detached HEAD, not on feat\/example/)
   })
 
-  it("parks wrong-checkout on the pull request's branch with a commit the pull request lacks", () => {
+  it("puts git push first in next on the pull request's branch with commits on top of its head", () => {
     const root = checkout()
     const pr = failing(root)
     commit(root, "--allow-empty", "-m", "not pushed")
     const { run, document } = ship(root, pr)
+    assert.equal(run.status, 10, run.stderr)
+    assert.equal(document.action, "fix-ci")
+    assert.deepEqual(document.next, [{ by: "agent", run: "git push" }, FIX])
+  })
+
+  it("parks wrong-checkout on the pull request's branch diverged from its head, the side that wins the dev's", () => {
+    const root = checkout()
+    const pr: Pr = { ...failing(root), history: [{ oid: git(root, "rev-parse", "HEAD~1").trim() }] }
+    git(root, "reset", "-q", "--hard", "HEAD~1")
+    commit(root, "--allow-empty", "-m", "another change")
+    const { run, document } = ship(root, pr)
     assert.equal(run.status, 30, run.stderr)
     assert.equal(document.action, "wrong-checkout")
-    assert.deepEqual(document.next, [{ by: "dev", run: "git switch feat/example" }])
+    assert.deepEqual(document.next, [
+      {
+        by: "dev",
+        do: "pick the side that wins: git pull --rebase keeps both, git push --force-with-lease the checkout's"
+      }
+    ])
     assert.equal(
       document.reason,
-      `the checkout is on feat/example at ${head(root).slice(0, 7)}, which the pull request lacks, not on feat/example at ${pr.head.slice(0, 7)}, the branch of the pull request`
+      `the checkout on feat/example at ${head(root).slice(0, 7)} has diverged from ${pr.head.slice(0, 7)}, the head of the pull request`
     )
+  })
+
+  it("puts git pull --rebase first behind a head past the pull request's last 100 commits, never diverged", () => {
+    const root = checkout()
+    commit(root, "--allow-empty", "-m", "one")
+    commit(root, "--allow-empty", "-m", "two")
+    const pr = failing(root)
+    git(root, "reset", "-q", "--hard", "HEAD~2")
+    const { run, document } = ship(root, pr)
+    assert.equal(run.status, 10, run.stderr)
+    assert.deepEqual([document.action, document.next], ["fix-ci", [PULL, FIX]])
+  })
+
+  it("puts git pull --rebase first when the clone has not fetched the head, which the pull fetches", () => {
+    const root = checkout()
+    commit(root, "--allow-empty", "-m", "not pushed")
+    const { run, document } = ship(root, { ...failing(root), head: HEAD })
+    assert.equal(run.status, 10, run.stderr)
+    assert.deepEqual([document.action, document.next], ["fix-ci", [PULL, FIX]])
   })
 
   it("takes a branch pushed under the pull request's branch name for its branch", () => {
@@ -135,6 +170,21 @@ describe("dw-sdlc pr ship checks the checkout before it hands the agent a fix", 
     const { run, document } = ship(root, failing(root))
     assert.equal(run.status, 10, run.stderr)
     assert.deepEqual(document.next, [FIX])
+  })
+
+  it("pushes a branch pushed under the pull request's branch name to that name, where a bare git push refuses", () => {
+    const root = checkout()
+    git(root, "switch", "-q", "-c", "local-name")
+    git(root, "push", "-q", "-u", "origin", "local-name:feat/example")
+    const pr = failing(root)
+    commit(root, "--allow-empty", "-m", "not pushed")
+    const { run, document } = ship(root, pr)
+    assert.equal(run.status, 10, run.stderr)
+    const push = { by: "agent", run: "git push origin HEAD:feat/example" }
+    assert.deepEqual(document.next, [push, FIX])
+    assert.throws(() => git(root, "push", "-q"))
+    git(root, ...push.run.split(" ").slice(1))
+    assert.equal(git(root, "rev-parse", "origin/feat/example").trim(), head(root))
   })
 
   it("checks nothing under -R from a directory outside the repository", () => {

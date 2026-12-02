@@ -34,20 +34,20 @@ const MERGED_READ = 10
 /** The fields of one context of a commit's rollup, the head's and each history commit's alike. */
 const CONTEXT_FIELDS = `
           ... on CheckRun { name status conclusion detailsUrl startedAt isRequired(pullRequestNumber: $number) steps(first: 1) { totalCount }
-            checkSuite { workflowRun { workflow { name } } } }
+            checkSuite { workflowRun { runAttempt workflow { name } } } }
           ... on StatusContext { context state targetUrl createdAt isRequired(pullRequestNumber: $number) }`
 
 export const QUERY = `query($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) {
       url number state mergedAt isDraft mergeable mergeStateStatus reviewDecision headRefOid headRefName headRef { name } isCrossRepository baseRefName
-      baseRefOid baseRef { target { oid } } viewerDidAuthor mergeCommit { oid }
+      baseRefOid baseRef { target { oid } } viewerDidAuthor mergeCommit { oid } createdAt
       ready: timelineItems(last: 1, itemTypes: [READY_FOR_REVIEW_EVENT]) { nodes { ... on ReadyForReviewEvent { createdAt } } }
-      latestReviews(first: 100) { nodes { state author { login } commit { oid } } }
+      latestReviews(first: 100) { nodes { state authorCanPushToRepository author { login } commit { oid } } }
       reviewThreads(first: ${THREADS_READ}) { pageInfo { hasNextPage } nodes { id isResolved path line
         comments(first: 1) { nodes { author { login } body } }
         latest: comments(last: 1) { nodes { viewerDidAuthor } } } }
-      commits(last: 1) { nodes { commit { committedDate statusCheckRollup {
+      commits(last: 1) { nodes { commit { committedDate checkSuites(first: 20) { nodes { createdAt } } statusCheckRollup {
         contexts(first: ${CHECKS_READ}) { pageInfo { hasNextPage } nodes {${CONTEXT_FIELDS} } } }
       } } }
       history: commits(last: 100) { nodes { commit { oid parents { totalCount }
@@ -71,6 +71,10 @@ export type CiCheck = {
   workflow: string | null
   /** A GitHub Actions job that ended failed with no step run: GitHub never ran it, as under a billing lock. */
   unstarted: boolean
+  /** A CheckRun that ended cancelled, as a newer push leaves one under cancel-in-progress: CI never judged it. */
+  cancelled: boolean
+  /** The attempt of the GitHub Actions run the check belongs to, 1 until a rerun; null for any other CI. */
+  attempt: number | null
 }
 export type Thread = {
   id: string
@@ -105,6 +109,11 @@ export type PrState = {
   viewerDidAuthor: boolean
   head: string
   headCommittedAt: string
+  /**
+   * The latest sign that the head is on GitHub, as GraphQL holds no push time: its commit time, the pull
+   * request's opening, or the first check suite GitHub created for it, whichever comes last.
+   */
+  headSeenAt: string
   /** When the pull request last left draft; null when it never was one. */
   readyAt: string | null
   branch: string
@@ -159,10 +168,12 @@ function logCommand(link: string | null, repo: string): string[] | null {
   return job === undefined ? null : ["gh", "run", "view", "--job", job, "-R", repo, "--log-failed"]
 }
 
-/** The workflow of a CheckRun's suite: another app's suite has no workflow run. */
-function workflowOf(run: Node): string | null {
+/** The workflow of a CheckRun's suite and the attempt of its run: another app's suite has no workflow run. */
+function workflowOf(run: Node): { workflow: string | null; attempt: number | null } {
   const workflowRun = childOrNull(child(run, "checkSuite"), "workflowRun")
-  return workflowRun === null ? null : string(child(workflowRun, "workflow"), "name")
+  return workflowRun === null
+    ? { workflow: null, attempt: null }
+    : { workflow: string(child(workflowRun, "workflow"), "name"), attempt: integer(workflowRun, "runAttempt") }
 }
 
 /** A CheckRun has a name and a status; a StatusContext has a context and a state. */
@@ -180,8 +191,9 @@ function checkOf(context: Node, repo: string): CiCheck {
       link,
       log: logCommand(link, repo),
       startedAt: timeOrNull(context, "startedAt"),
-      workflow: workflowOf(context),
-      unstarted: conclusion !== null && REFUSED.has(conclusion) && stepless && link !== null && ACTIONS_RUN.test(link)
+      ...workflowOf(context),
+      unstarted: conclusion !== null && REFUSED.has(conclusion) && stepless && link !== null && ACTIONS_RUN.test(link),
+      cancelled: conclusion === "CANCELLED"
     }
   }
   if ("context" in context.value) {
@@ -194,7 +206,9 @@ function checkOf(context: Node, repo: string): CiCheck {
       log: logCommand(link, repo),
       startedAt: time(context, "createdAt"),
       workflow: null,
-      unstarted: false
+      unstarted: false,
+      cancelled: false,
+      attempt: null
     }
   }
   throw new ReplyError(`${context.at} is neither a CheckRun nor a StatusContext`)
@@ -244,10 +258,23 @@ function answeredAfter(history: Commit[], commit: string | null): boolean {
   return index >= 0 && history.slice(index + 1).some(({ merge }) => !merge)
 }
 
-/** The reviewers whose latest review requests changes, each judged against the history. */
+/** The latest sign the head reached GitHub: its commit, the pull request's opening, its first check suite. */
+function seenAt(commit: Node, pr: Node): string {
+  // The schema lets the suites be null: the grace then counts from the commit and the opening.
+  const suites = (childOrNull(commit, "checkSuites") === null ? [] : nodes(commit, "checkSuites")).map((suite) =>
+    Date.parse(time(suite, "createdAt"))
+  )
+  const signs = [Date.parse(time(commit, "committedDate")), Date.parse(time(pr, "createdAt"))]
+  return new Date(Math.max(...signs, ...(suites.length === 0 ? [] : [Math.min(...suites)]))).toISOString()
+}
+
+/**
+ * The reviewers whose latest review requests changes, each judged against the history. A reviewer who cannot
+ * push is left out, as GitHub's review decision leaves them out.
+ */
 function changeRequestsOf(pr: Node, history: Commit[]): ChangeRequest[] {
   return nodes(pr, "latestReviews")
-    .filter((review) => string(review, "state") === "CHANGES_REQUESTED")
+    .filter((review) => string(review, "state") === "CHANGES_REQUESTED" && boolean(review, "authorCanPushToRepository"))
     .map((review) => {
       const author = childOrNull(review, "author")
       const commit = childOrNull(review, "commit")
@@ -312,6 +339,7 @@ export function parsePr(reply: string, repo: string): PrState {
     viewerDidAuthor: boolean(pr, "viewerDidAuthor"),
     head,
     headCommittedAt: time(commit, "committedDate"),
+    headSeenAt: seenAt(commit, pr),
     readyAt: ready === undefined ? null : time(ready, "createdAt"),
     branch: string(pr, "headRefName"),
     branchStands: childOrNull(pr, "headRef") !== null,
