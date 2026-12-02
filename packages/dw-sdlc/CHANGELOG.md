@@ -1,5 +1,28 @@
 # dw-sdlc
 
+## 0.30.0
+
+### Minor Changes
+
+- b30c882: `dw-sdlc pr ship` answers `fix-ci` before `update-branch` on a red head behind its base, unless `--without-ci` sets CI aside. Updating a red head only ran CI to fail again, and two such updates could reach the CI limit before the agent had one turn to fix it.
+- 79b32bd: `dw-sdlc sweep` counts a branch as Landed when a merged pull request of origin has its tip as head and that pull request's merge commit is on the base. It asks gh only when the local objects show no landing, so a branch squashed after another pull request changed one of its files on the base goes, with its clean worktree, and the reason names the pull request. When gh is absent, fails or takes more than 10 s, the branch stays.
+- b30c882: `dw-sdlc pr ship` on the pull request's branch with commits on top of its head puts `git push` first in `next`, as `git push <remote> HEAD:<branch>` on a branch pushed under another name, instead of parking `wrong-checkout` with a `git switch` to the branch already checked out. A branch diverged from the head, as after a force push, still parks `wrong-checkout`, and its step asks the dev to pick the side that wins. A checkout behind the head by more than the pull request's last 100 commits, or a clone that has not fetched the head, gets `git pull --rebase`, never that park.
+- b30c882: `dw-sdlc pr ship` answers `act rerun-ci` for a check cancelled on the head with no newer push: the agent's step is `gh run rerun` for its run, and `fix-ci` lists only the checks that failed, so the agent is no longer sent to read the empty log of a cancelled job. It reruns a run once: cancelled again on the rerun parks `ci-stuck`, and beside a failing check or at the CI limit no rerun rides.
+
+### Patch Changes
+
+- b30c882: `dw-sdlc pr ship` counts no head whose CI was cancelled toward the CI limit. A run a newer push cancels under `cancel-in-progress` is no failure of CI, so two quick pushes before a real failure answer `fix-ci` instead of parking `ci-limit`.
+- b30c882: `dw-sdlc pr ship` holds no change request of a reviewer who cannot push to the repository, as GitHub's own review decision leaves them out: a drive-by "request changes" on a public repository no longer parks the pull request for good.
+- b30c882: `dw-sdlc pr ship` holds the merge on a change request whatever GitHub's review decision says. Where no review is required GitHub leaves the decision null, and under `REVIEW_REQUIRED` a change request hid behind `awaiting-approval`: an unanswered one is now the agent's `address-review`, an answered one `awaiting-review`.
+- b30c882: `dw-sdlc pr ship` counts the 120 s grace for a head with no check from when the head reached GitHub, the latest of its commit time, the pull request's opening and its first check suite, instead of from the commit time alone. A commit made minutes before its push, as after a long Gate, no longer parks `unverified` before GitHub has registered any check.
+- b30c882: `dw-sdlc pr ship` with no number on a detached HEAD names the pull request to call with, as on a branch with none, instead of sending the dev to check gh auth and the network.
+- b30c882: `dw-sdlc pr ship` at done finishes a branch pushed under another name: the local branch whose upstream is the pull request's branch is deleted by its own name, whether the checkout stands on it, on another branch or on a detached HEAD.
+- b30c882: `dw-sdlc pr ship` names whose move it is in each park with an empty `next`: `stop`, `ci-stuck`, `awaiting-reply` and `awaiting-approval` now say it in their reason, as `--help` promises.
+- b30c882: `dw-sdlc recap` answers a pull request's Action as `dw-sdlc pr ship` does. On the branch behind the head its `next` starts with `git pull --rebase`, with commits on top of the head it starts with `git push`, diverged from the head it parks `wrong-checkout`, and at done its `next` holds the steps that finish the Landed branch.
+- b30c882: `dw-sdlc recap` counts only the commits after a merged pull request's head as commits in no pull request. After a squash merge the branch's own commits are not on the base, so they were counted too.
+- b30c882: `dw-sdlc pr ship` at done in a linked worktree says in its reason that `/sdlc-sweep` runs from the main checkout, since the Sweep refuses inside the worktree.
+- b30c882: `dw-sdlc pr ship --wait` runs each script Action at most once in the call, across its polls. A merge or branch update gh accepted while the read does not show it yet goes to the dev, instead of running again on every poll.
+
 ## 0.29.0
 
 ### Minor Changes
