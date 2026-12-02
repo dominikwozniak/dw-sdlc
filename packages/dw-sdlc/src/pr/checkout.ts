@@ -97,9 +97,9 @@ function pushOf(root: string, branch: string | null, pr: PrState, flags: string[
 }
 
 /**
- * `answer` with the checkout taken into account, when it hands the agent a fix: on the pull request's
- * branch behind the head `git pull --rebase` comes first in `next`; anywhere else the dev switches first.
- * An answer with no step for the agent stands as the pull request alone gives it.
+ * `answer` with the checkout taken into account, when it hands the agent a fix: behind the head the pull
+ * comes first in `next`, ahead of it the push; elsewhere or diverged it parks wrong-checkout. An answer with
+ * no step for the agent stands as the pull request alone gives it.
  */
 export function withCheckout(root: string, pr: PrState, answer: Answer, at: Checkout | undefined): Answer {
   if (at === undefined || answer.status !== "act" || answer.actor !== "agent") {

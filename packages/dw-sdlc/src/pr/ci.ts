@@ -21,7 +21,7 @@ export const RECHECK_FLOOR = 60
 export const RECHECK_CEILING = 600
 
 /**
- * When the head's CI could start: when the head was last seen to reach GitHub, or its ready when it left
+ * When the head's CI could start: the latest sign the head reached GitHub, or its ready when it left
  * draft later, since a draft runs nothing.
  */
 function ciStartOf(pr: PrState): number {
@@ -118,7 +118,7 @@ const CI_LIMIT = 3
 /**
  * The checks that make one commit red: the failing ones, bar CI unavailable when a Gate mark on the commit
  * stands in for it. Under pr.ciUnavailable ci `markStandsIn` is false and CI unavailable fails as any check.
- * A cancelled run is no failure of CI: a newer push cancels it.
+ * A cancelled run is no verdict of CI, whatever cancelled it.
  */
 function redOf(checks: CiCheck[], markStandsIn: boolean): CiCheck[] {
   const failing = ciChecks(checks).filter((check) => check.bucket === "fail" && !check.cancelled)
@@ -139,8 +139,8 @@ function greenOf(checks: CiCheck[]): boolean {
 
 /**
  * How many heads in a row, the head counted, have failing CI. A head the update-branch merge made counts
- * as any does. A green head ends the row. A commit no check reported on, or whose checks still run or all
- * skipped, was never a head CI judged: it counts for nothing and ends nothing.
+ * as any does. A green head ends the row. A commit no check reported on, or whose checks still run, all
+ * skipped or were cancelled, was never a head CI judged: it counts for nothing and ends nothing.
  */
 function redHeadsOf(pr: PrState, markStandsIn: boolean): number {
   let count = 0
@@ -177,7 +177,7 @@ export type CiStanding = {
   /** The checks CI unavailable leaves to a Gate mark; none under pr.ciUnavailable ci. */
   unavailable: CiCheck[]
   /**
-   * The head ran nothing yet a check: `wait` within the grace, else `none` when no check reported or
+   * The head has run no check yet: `wait` within the grace, else `none` when no check reported or
    * `skipped` when every one was. Null on a draft, which runs nothing until its ready.
    */
   unverified: "wait" | "none" | "skipped" | null

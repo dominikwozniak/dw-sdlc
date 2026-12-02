@@ -258,7 +258,7 @@ function answeredAfter(history: Commit[], commit: string | null): boolean {
   return index >= 0 && history.slice(index + 1).some(({ merge }) => !merge)
 }
 
-/** When the head was last seen to reach GitHub: its commit, the pull request's opening, its first check suite. */
+/** The latest sign the head reached GitHub: its commit, the pull request's opening, its first check suite. */
 function seenAt(commit: Node, pr: Node): string {
   // The schema lets the suites be null: the grace then counts from the commit and the opening.
   const suites = (childOrNull(commit, "checkSuites") === null ? [] : nodes(commit, "checkSuites")).map((suite) =>

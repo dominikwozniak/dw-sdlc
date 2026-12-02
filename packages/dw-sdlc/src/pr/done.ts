@@ -20,7 +20,7 @@ function localTip(root: string, name: string): string | undefined {
 
 /**
  * The local branch of the pull request's `branch`: the one checked out when it is that branch by its own
- * name or by the name its upstream gives, else the local branch of that name, else one whose upstream is it.
+ * name or by the name its upstream gives, else the local branch of that name, else one whose upstream is it, else `branch`.
  */
 function localBranch(root: string, branch: string, current: string | null): string {
   const named = (local: string): boolean => local === branch || upstreamName(root, local) === branch
@@ -70,7 +70,6 @@ export function withLanded(root: string, pr: PrState, answer: Answer, at: Checko
     return answer
   }
   const inLinkedWorktree = mainCheckout(root) !== undefined
-  // The decision's own next at done is the dev's remote delete: it follows the main checkout's steps.
   if (inLinkedWorktree) {
     // The Sweep refuses in a linked worktree: the reason says where the dev runs it.
     return {
@@ -79,5 +78,6 @@ export function withLanded(root: string, pr: PrState, answer: Answer, at: Checko
       next: [SWEEP]
     }
   }
+  // The decision's own next at done is the dev's remote delete: it follows the main checkout's steps.
   return { ...answer, next: [...mainCheckoutSteps(root, pr, at), ...answer.next] }
 }

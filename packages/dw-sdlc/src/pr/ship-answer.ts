@@ -8,7 +8,7 @@ import type { PrState } from "./state.ts"
 
 export { type Checkout, readCheckout } from "./checkout.ts"
 
-/** The answer for `pr` at `now` under `policy`, from the checkout `at`; undefined under -R, which checks none. */
+/** The answer for `pr` at `now` under `policy`, from the checkout `at`, undefined where none is read, as under -R. */
 export function shipAnswer(root: string, pr: PrState, now: number, policy: Policy, at: Checkout | undefined): Answer {
   return withLanded(root, pr, withCheckout(root, pr, decide(pr, now, policy), at), at)
 }

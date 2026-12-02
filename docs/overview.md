@@ -330,8 +330,8 @@ The script runs its own Actions in the same call, each at most once, then reads 
   after the ready, at most 120 s, even beside a passed check. A skip, however late, is never that run.
 - **Under `pr.ciUnavailable: gate`, a Gate mark stands in for a job GitHub never ran.**
 - **It checks the checkout before it hands the agent a fix.** On the pull request's branch behind
-  `head`, `git pull --rebase` comes first in `next`; on another branch it parks `wrong-checkout` with
-  the dev's `git switch`.
+  `head`, `git pull --rebase` comes first in `next`, ahead `git push`; elsewhere or diverged it parks
+  `wrong-checkout`.
 - **It finishes the Landed branch at `done`.** In the main checkout the agent's step is
   `git switch <base> && git pull --rebase && git branch -D <branch>`, holding only what the state
   allows; in a worktree the step is the dev's `/sdlc-sweep`. The remote branch goes through the
