@@ -172,6 +172,21 @@ describe("dw-sdlc pr ship checks the checkout before it hands the agent a fix", 
     assert.deepEqual(document.next, [FIX])
   })
 
+  it("pushes a branch pushed under the pull request's branch name to that name, where a bare git push refuses", () => {
+    const root = checkout()
+    git(root, "switch", "-q", "-c", "local-name")
+    git(root, "push", "-q", "-u", "origin", "local-name:feat/example")
+    const pr = failing(root)
+    commit(root, "--allow-empty", "-m", "not pushed")
+    const { run, document } = ship(root, pr)
+    assert.equal(run.status, 10, run.stderr)
+    const push = { by: "agent", run: "git push origin HEAD:feat/example" }
+    assert.deepEqual(document.next, [push, FIX])
+    assert.throws(() => git(root, "push", "-q"))
+    git(root, ...push.run.split(" ").slice(1))
+    assert.equal(git(root, "rev-parse", "origin/feat/example").trim(), head(root))
+  })
+
   it("checks nothing under -R from a directory outside the repository", () => {
     const root = checkout()
     const pr = failing(root)

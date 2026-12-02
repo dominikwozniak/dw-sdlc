@@ -3,6 +3,7 @@
 
 import { asked, findRepository } from "../git.ts"
 import type { NextStep } from "../next-step.ts"
+import { shellLine } from "../shell-line.ts"
 import type { Answer } from "./decide.ts"
 import type { PrState } from "./state.ts"
 import { upstreamName } from "./upstream.ts"
@@ -58,7 +59,12 @@ const short = (commit: string): string => commit.slice(0, 7)
  * The answer that leaves the checkout to the dev: on another branch the dev switches to the pull request's;
  * on its branch diverged from the head, the dev picks the side that wins.
  */
-function wrongCheckout(pr: PrState, { branch, head }: Checkout, standing: "diverged" | "elsewhere"): Answer {
+function wrongCheckout(
+  root: string,
+  pr: PrState,
+  { branch, head }: Checkout,
+  standing: "diverged" | "elsewhere"
+): Answer {
   const where = branch === null ? "a detached HEAD" : branch
   const diverged = standing === "diverged"
   return {
@@ -73,7 +79,7 @@ function wrongCheckout(pr: PrState, { branch, head }: Checkout, standing: "diver
       diverged
         ? {
             by: "dev",
-            do: "pick the side that wins: git pull --rebase keeps both, git push --force-with-lease the checkout's"
+            do: `pick the side that wins: git pull --rebase keeps both, ${pushOf(root, branch, pr, ["--force-with-lease"])} the checkout's`
           }
         : { by: "dev", run: `git switch ${pr.branch}` }
     ],
@@ -82,7 +88,13 @@ function wrongCheckout(pr: PrState, { branch, head }: Checkout, standing: "diver
 }
 
 const PULL: NextStep = { by: "agent", run: "git pull --rebase" }
-const PUSH: NextStep = { by: "agent", run: "git push" }
+
+/** The push of `branch` to the pull request's: by name where its upstream gives another, as a bare push refuses. */
+function pushOf(root: string, branch: string | null, pr: PrState, flags: string[] = []): string {
+  const remote =
+    branch === null || branch === pr.branch ? undefined : asked(root, ["config", "--get", `branch.${branch}.remote`])
+  return shellLine(["git", "push", ...flags, ...(remote === undefined ? [] : [remote, `HEAD:${pr.branch}`])])
+}
 
 /**
  * `answer` with the checkout taken into account, when it hands the agent a fix: on the pull request's
@@ -98,7 +110,8 @@ export function withCheckout(root: string, pr: PrState, answer: Answer, at: Chec
     return answer
   }
   if (standing === "behind" || standing === "ahead") {
-    return { ...answer, next: [standing === "behind" ? PULL : PUSH, ...answer.next] }
+    const first: NextStep = standing === "behind" ? PULL : { by: "agent", run: pushOf(root, at.branch, pr) }
+    return { ...answer, next: [first, ...answer.next] }
   }
-  return wrongCheckout(pr, at, standing)
+  return wrongCheckout(root, pr, at, standing)
 }
