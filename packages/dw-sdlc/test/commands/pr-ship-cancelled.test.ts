@@ -5,7 +5,7 @@ import { describe, it } from "node:test"
 
 import { COMMITTED_FILE } from "../../src/agentic-config.ts"
 import { repo, runBin } from "../harness.ts"
-import { type Context, fakeGh, GREEN, type Pr, RUN, served } from "../pr-harness.ts"
+import { type Commit, type Context, fakeGh, GREEN, type Pr, RUN, served } from "../pr-harness.ts"
 
 const TARGET = ["40", "-R", "byarcadia-app/foundation", "--json"]
 const STARTED = "2026-10-31T11:01:00Z"
@@ -33,7 +33,8 @@ describe("dw-sdlc pr ship on cancelled CI", () => {
     assert.deepEqual(document.next, [RERUN])
   })
 
-  it("lists only the failing checks under fix-ci, the rerun riding in its blockers", () => {
+  it("lists only the failing checks under fix-ci, with no rerun of a run the fix's push replaces", () => {
+    // A fail-fast matrix cancels the siblings of a failing job in the same run.
     const { document } = ship({ ...GREEN, checks: [FAILING, CANCELLED] })
     assert.equal(document.action, "fix-ci")
     const { checks } = document.details as { checks: { name: string }[] }
@@ -41,10 +42,35 @@ describe("dw-sdlc pr ship on cancelled CI", () => {
       checks.map(({ name }) => name),
       ["Lint"]
     )
-    const blockers = document.blockers as { action: string; next: unknown[] }[]
-    assert.deepEqual(
-      blockers.map(({ action }) => action),
-      ["rerun-ci"]
+    assert.deepEqual(document.blockers, [])
+  })
+
+  it("hands the agent no rerun at the CI limit, the dev's turn", () => {
+    const red = (oid: string): Commit => ({ oid, checks: [FAILING] })
+    const { document } = ship({ ...GREEN, checks: [FAILING, CANCELLED], history: [red("a1"), red("a2")] })
+    assert.deepEqual([document.action, document.blockers], ["ci-limit", []])
+  })
+
+  it("parks a check cancelled again after a rerun as the dev's, never a rerun in a loop", () => {
+    const again: Context = { ...CANCELLED, workflow: "CI", attempt: 2 }
+    const { status, document } = ship({ ...GREEN, checks: [again] })
+    assert.equal(status, 30)
+    assert.deepEqual([document.status, document.action, document.actor], ["park", "ci-stuck", "dev"])
+    assert.equal(
+      document.reason,
+      "1 check(s) cancelled again after a rerun on e36732e: whether CI is stuck is the dev's to look at"
     )
+  })
+
+  it("reruns a run at its first attempt beside one cancelled again", () => {
+    const again: Context = {
+      ...CANCELLED,
+      name: "Build",
+      link: RUN.replace("41116749914", "41116749999"),
+      workflow: "B",
+      attempt: 2
+    }
+    const { document } = ship({ ...GREEN, checks: [{ ...CANCELLED, workflow: "CI" }, again] })
+    assert.deepEqual([document.action, document.next], ["rerun-ci", [RERUN]])
   })
 })

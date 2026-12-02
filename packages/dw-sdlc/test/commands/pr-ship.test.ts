@@ -319,7 +319,8 @@ describe("dw-sdlc pr ship", () => {
           startedAt: "2026-10-31T11:01:00Z",
           workflow: "Quality Gate",
           unstarted: false,
-          cancelled: false
+          cancelled: false,
+          attempt: 1
         },
         {
           name: "Lint",
@@ -330,7 +331,8 @@ describe("dw-sdlc pr ship", () => {
           startedAt: "2026-10-31T11:02:00Z",
           workflow: null,
           unstarted: false,
-          cancelled: false
+          cancelled: false,
+          attempt: null
         },
         {
           name: "Docs",
@@ -341,7 +343,8 @@ describe("dw-sdlc pr ship", () => {
           startedAt: null,
           workflow: null,
           unstarted: false,
-          cancelled: false
+          cancelled: false,
+          attempt: null
         },
         {
           name: "Deploy",
@@ -352,7 +355,8 @@ describe("dw-sdlc pr ship", () => {
           startedAt: null,
           workflow: null,
           unstarted: false,
-          cancelled: false
+          cancelled: false,
+          attempt: null
         },
         {
           name: "ci/legacy",
@@ -363,7 +367,8 @@ describe("dw-sdlc pr ship", () => {
           startedAt: "2026-10-31T11:03:00Z",
           workflow: null,
           unstarted: false,
-          cancelled: false
+          cancelled: false,
+          attempt: null
         }
       ],
       unresolvedThreads: [

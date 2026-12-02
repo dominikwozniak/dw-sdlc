@@ -73,7 +73,8 @@ const GATE_CHECK: CiCheck = {
   startedAt: null,
   workflow: null,
   unstarted: false,
-  cancelled: false
+  cancelled: false,
+  attempt: null
 }
 
 /**

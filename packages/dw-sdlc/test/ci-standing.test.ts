@@ -71,15 +71,13 @@ describe("the head's CI standing", () => {
     assert.equal(at({ ...old, suites: ["2026-10-31T11:00:30Z", "2026-10-31T11:00:10Z"] }), "wait")
   })
 
-  it("holds a cancelled check apart from the failing ones", () => {
-    const at = standing({
-      ...GREEN,
-      checks: [
-        { ...FAILING, name: "Lint" },
-        { ...PASSING, state: "CANCELLED" }
-      ]
-    })
-    assert.deepEqual([names(at.failing), names(at.cancelled)], [["Lint"], ["Check"]])
+  it("holds a cancelled check apart from the failing ones, and none beside a failure the next push replaces", () => {
+    const cancelled: Context = { ...PASSING, state: "CANCELLED" }
+    assert.deepEqual(names(standing({ ...GREEN, checks: [PASSING, cancelled] }).cancelled), ["Check"])
+    const beside = standing({ ...GREEN, checks: [{ ...FAILING, name: "Lint" }, cancelled] })
+    assert.deepEqual([names(beside.failing), beside.cancelled], [["Lint"], []])
+    const atLimit = standing({ ...GREEN, checks: [FAILING, cancelled], history: [red("a1"), red("a2")] })
+    assert.deepEqual(atLimit.cancelled, [])
   })
 
   it("holds the pending checks with when they started", () => {

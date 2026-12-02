@@ -3,6 +3,7 @@
 
 import type { NextStep } from "../next-step.ts"
 import { shellLine } from "../shell-line.ts"
+import type { Answer } from "./decide.ts"
 import { type CiCheck, GATE, OWN_PREFIX, type PrState } from "./state.ts"
 
 /**
@@ -194,10 +195,12 @@ export function ciStandingOf(pr: PrState, markStandsIn: boolean, now: number): C
   const ci = ciOf(pr)
   const ranNothing = ci.every((check) => check.bucket === "skipping") || (awaitsReadyRunsOf(pr) && inGraceOf(pr, now))
   const pending = pendingOf(pr)
+  const failing = limited ? [] : failingOf(pr, markStandsIn)
   return {
     limit: limited ? { heads: redHeadsOf(pr, markStandsIn), red: redChecksOf(pr, markStandsIn) } : null,
-    failing: limited ? [] : failingOf(pr, markStandsIn),
-    cancelled: ci.filter((check) => check.cancelled),
+    failing,
+    // At the limit or beside a failure the next push replaces the head, a fail-fast matrix's cancelled siblings with it.
+    cancelled: limited || failing.length > 0 ? [] : ci.filter((check) => check.cancelled),
     unavailable: limited || pr.draft || proven(pr) ? [] : unavailableOf(pr, markStandsIn),
     unverified: pr.draft || !ranNothing ? null : inGraceOf(pr, now) ? "wait" : ci.length === 0 ? "none" : "skipped",
     pending:
@@ -206,8 +209,35 @@ export function ciStandingOf(pr: PrState, markStandsIn: boolean, now: number): C
   }
 }
 
+const linked = (checks: CiCheck[]) => checks.map(({ name, link }) => ({ name, link }))
+
+/**
+ * The answer to checks cancelled on the head: rerun-ci for each run at its first attempt, once; a check
+ * cancelled again on its rerun, by a timeout or by hand, parks ci-stuck, the dev's to look at.
+ */
+export function rerunAnswer(pr: PrState, cancelled: CiCheck[]): Omit<Answer, "blockers"> {
+  const first = cancelled.filter(({ attempt }) => (attempt ?? 1) === 1)
+  return first.length > 0
+    ? {
+        status: "act",
+        action: "rerun-ci",
+        actor: "agent",
+        reason: `${first.length} check(s) cancelled, with no newer push`,
+        details: { checks: linked(first) },
+        next: rerunSteps(pr.repo, first)
+      }
+    : {
+        status: "park",
+        action: "ci-stuck",
+        actor: "dev",
+        reason: `${cancelled.length} check(s) cancelled again after a rerun on ${pr.head.slice(0, 7)}: whether CI is stuck is the dev's to look at`,
+        details: { checks: linked(cancelled) },
+        next: []
+      }
+}
+
 /** The runs of the cancelled checks started again: gh for a GitHub Actions run, else the agent by hand. */
-export function rerunSteps(repo: string, cancelled: CiCheck[]): NextStep[] {
+function rerunSteps(repo: string, cancelled: CiCheck[]): NextStep[] {
   const runs = new Set(cancelled.flatMap(({ link }) => link?.match(ACTIONS_RUN)?.[1] ?? []))
   const steps: NextStep[] = [...runs].map((run) => ({
     by: "agent",

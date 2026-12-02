@@ -58,7 +58,9 @@ reported on, or whose checks all skipped, still run or were cancelled, counts fo
 force push rewrites the history and restarts the count. A rerun of failed jobs is no head and never
 counts: red again on the same head is fix-ci.
 A check cancelled on the head with no newer push is no failure: act rerun-ci hands the agent gh run
-rerun for its run, and fix-ci lists only the checks that failed.
+rerun for its run, once; cancelled again on the rerun, it parks ci-stuck. Beside a failing check or at
+the CI limit no rerun rides, as the next push replaces the head, and fix-ci lists only the checks that
+failed.
 CI unavailable is a GitHub Actions job on the head that failed with no step run, as GitHub leaves it
 under a billing lock. Under the default pr.ciUnavailable ci it fails as any check does. Under gate,
 with gate.steps the agent proves the head with dw-sdlc gate --mark, act prove-locally, and a Gate
@@ -98,7 +100,7 @@ nowhere. The local branch is the pull request's by its own name or by the name i
 Every answer carries next, the steps to follow in order, and each blocker carries its own next, so
 one push can answer every blocker. A step is by agent or by dev. { by, run } is an exact command: for
 the agent a shell command, for the dev what they type, a shell command or a slash command. { by, do }
-is one line of judgement, carried out on details: the failing checks under details.checks, each with
+is one line of judgement, carried out on details: the checks under details.checks, a failing one with
 its log command, and the threads under details.threads, each with a resolve command and a reply command
 whose only blank is <text>. The agent takes its steps in order and prints the dev's, never runs them.
 At wait, next is this call again with --wait --json. A park with a command for the dev has one by dev
