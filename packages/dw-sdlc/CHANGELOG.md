@@ -1,5 +1,14 @@
 # dw-sdlc
 
+## 0.31.0
+
+### Minor Changes
+
+- fdd9bf9: The `agents-map` Check takes `workspaceSkills`, globs of the directories that hold a workspace package's own skills, such as `packages/*/skills/*`. A link in `.claude/skills` that resolves to a directory a glob matches passes with no skill in `.agents/skills` and no entry in `skills-lock.json`. A link that dangles or resolves outside the repository fails with a line of its own, the option set or not.
+- 45867df: `guardrails.immutablePaths` lists globs of files an agent may not edit once they have shipped. A new `block-shipped-edits.sh` guard refuses an `Edit`, `Write`, `MultiEdit` or `NotebookEdit` of a path a glob selects that exists on origin's default branch, and names the file and the way forward: add a new file instead. A new or unshipped file stays editable, Read and Grep are never refused, and with no origin ref the edit passes. The local layer may add globs, never remove them.
+- e27a94c: A Bash guard refuses a command that never exits on its own when it runs in the foreground — a dev server (`expo start`, `pnpm dev`), a watcher (`vitest --watch`, `tsc -w`, `jest --watch`, `vp test` without `run`), a database studio, an interactive `git rebase -i`, `git add -p` or a `git commit` with no message — and names the command that returns instead. A call with `run_in_background: true` passes. `guardrails.neverEnding` in `.ai/agentic.config.json` adds rows for a repository; the local file may add rows and never drop one the committed file names.
+- 0aeb1bd: The sdlc plugin gains `doc-refs-report.sh`, a `PostToolUse` hook that reports a doc reference an agent just broke. After a Bash command holding `mv`, `rm`, `rmdir` or `git mv`, or an edit of a `.md` file, it runs the `markdown-refs` and `agents-map` Checks the repository's `gate.checks` turns on and returns each failure as a `file:line: message` line of `additionalContext`. It never blocks, and a green tree, a missing `jq` or `dw-sdlc`, or a repository without `.ai/agentic.config.json` print nothing.
+
 ## 0.30.0
 
 ### Minor Changes
