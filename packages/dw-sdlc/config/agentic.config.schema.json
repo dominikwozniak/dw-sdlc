@@ -240,6 +240,15 @@
                   "description": "The map's budget in bytes. Default 10240.",
                   "type": "integer",
                   "minimum": 1
+                },
+                "workspaceSkills": {
+                  "description": "Globs, from the repository root, of the directories that hold a workspace package's own skills, such as `packages/*/skills/*`. A link in `.claude/skills` that resolves to a directory a glob matches passes with no skill in `.agents/skills` and no entry in `skills-lock.json`. A link that dangles or resolves outside the repository fails, matched or not. Default none.",
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "uniqueItems": true
                 }
               },
               "additionalProperties": false

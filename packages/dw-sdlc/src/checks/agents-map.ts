@@ -12,7 +12,7 @@ import {
   realpathSync,
   statSync
 } from "node:fs"
-import { join, normalize } from "node:path"
+import { isAbsolute, join, normalize, relative, sep } from "node:path"
 
 import type { Gate } from "../agentic-config.ts"
 import { CannotRun, messageOf } from "../cannot-run.ts"
@@ -22,7 +22,7 @@ import { type Check, type Finding, optionsOf } from "./check.ts"
 import { overBudget } from "./markdown-budget.ts"
 import { catalogueFile } from "./primitives.ts"
 
-export type AgentsMapOptions = { file: string; maxBytes: number }
+export type AgentsMapOptions = { file: string; maxBytes: number; workspaceSkills: string[] }
 
 const ROUTER = "Task Router"
 const AGENTS_SKILLS = ".agents/skills"
@@ -41,7 +41,10 @@ const REMEDIES = {
   unlocked: "add it through the skills CLI, or remove the directory",
   unheld: "restore the skill, or drop it from the lock",
   lock: "fix it, or write it again through the skills CLI",
-  stray: `remove it, or move the skill into ${AGENTS_SKILLS}`
+  stray: `remove it, or move the skill into ${AGENTS_SKILLS}`,
+  unmatched: `remove it, move the skill into ${AGENTS_SKILLS}, or add a gate.checks.agents-map.workspaceSkills glob that matches its target`,
+  dangles: "point it at a skill that exists, or remove it",
+  outside: "point it at a skill inside the repository, or remove it"
 }
 
 /** A code span that names a path: no spaces, and a slash or a file extension; `*` makes it a glob. */
@@ -161,13 +164,65 @@ function lockedSkills(root: string): string[] | { problem: string } {
   return Object.keys(skills).toSorted()
 }
 
+/** What an entry of `.claude/skills` is: a link to a workspace package's skill, or why it is not one. */
+type Entry = "workspace" | "not a link" | "dangles" | "outside" | "unmatched"
+
+/** Reads the entries of `.claude/skills` against the directories the `workspaceSkills` globs match. */
+function entryReader(root: string, globs: string[]): (name: string) => Entry {
+  const real = realpathSync(root)
+  const targets = new Set(
+    globSync(globs, { cwd: root })
+      .map((path) => join(root, path))
+      .filter((path) => statSync(path, { throwIfNoEntry: false })?.isDirectory() === true)
+      .map((path) => realpathSync(path))
+  )
+  return (name) => {
+    const path = join(root, CLAUDE_SKILLS, name)
+    if (!lstatSync(path).isSymbolicLink()) {
+      return "not a link"
+    }
+    let target: string
+    try {
+      target = realpathSync(path)
+    } catch {
+      return "dangles"
+    }
+    const inside = relative(real, target)
+    if (inside === ".." || inside.startsWith(`..${sep}`) || isAbsolute(inside)) {
+      return "outside"
+    }
+    return targets.has(target) ? "workspace" : "unmatched"
+  }
+}
+
+/** The failure of an entry of `.claude/skills` that `.agents/skills` does not hold; none for a workspace skill. */
+function judgeStray(root: string, name: string, entry: Entry): Finding[] {
+  const file = `${CLAUDE_SKILLS}/${name}`
+  const stray = `${AGENTS_SKILLS} holds no skill ${JSON.stringify(name)}`
+  const target = (): string => JSON.stringify(readlinkSync(join(root, file)))
+  switch (entry) {
+    case "workspace":
+      return []
+    case "not a link":
+      return [{ file, message: stray, remedy: REMEDIES.stray }]
+    case "unmatched":
+      return [{ file, message: `${stray}, and no workspaceSkills glob matches its target`, remedy: REMEDIES.unmatched }]
+    case "dangles":
+      return [{ file, message: `links to ${target()}, which does not exist`, remedy: REMEDIES.dangles }]
+    case "outside":
+      return [{ file, message: `links to ${target()}, outside the repository`, remedy: REMEDIES.outside }]
+  }
+}
+
 /**
  * The skills directory, `.agents/skills` or else `.claude/skills`, against the lock where there is one,
- * and `.agents/skills` against the links `.claude/skills` holds to it where there are both.
+ * and `.agents/skills` against the links `.claude/skills` holds to it where there are both; a link to
+ * a directory a `workspaceSkills` glob matches needs neither a skill there nor a lock entry.
  */
-function judgeSkills(root: string): Finding[] {
+function judgeSkills(root: string, globs: string[]): Finding[] {
   const dir = existsSync(join(root, AGENTS_SKILLS)) ? AGENTS_SKILLS : CLAUDE_SKILLS
-  const skills = directories(root, dir)
+  const entryOf = entryReader(root, globs)
+  const skills = directories(root, dir).filter((name) => dir === AGENTS_SKILLS || entryOf(name) !== "workspace")
   const findings: Finding[] = []
 
   if (existsSync(join(root, LOCK))) {
@@ -198,9 +253,8 @@ function judgeSkills(root: string): Finding[] {
         findings.push({ file, message: `is not a link to ${AGENTS_SKILLS}/${skill}`, remedy })
       }
     }
-    for (const entry of entries.filter((name) => !skills.includes(name))) {
-      const message = `${AGENTS_SKILLS} holds no skill ${JSON.stringify(entry)}`
-      findings.push({ file: `${CLAUDE_SKILLS}/${entry}`, message, remedy: REMEDIES.stray })
+    for (const name of entries.filter((entry) => !skills.includes(entry))) {
+      findings.push(...judgeStray(root, name, entryOf(name)))
     }
   }
   return findings
@@ -231,13 +285,13 @@ function run(root: string, options: AgentsMapOptions, gate: Gate): Finding[] {
   return [
     ...judgeMap(root, options, readMap(root, options.file), gate),
     ...judgeLink(root, options.file),
-    ...judgeSkills(root)
+    ...judgeSkills(root, options.workspaceSkills)
   ]
 }
 
 export const agentsMap: Check<AgentsMapOptions> = {
   name: "agents-map",
-  defaults: { file: "AGENTS.md", maxBytes: 10240 },
+  defaults: { file: "AGENTS.md", maxBytes: 10240, workspaceSkills: [] },
   run
 }
 
