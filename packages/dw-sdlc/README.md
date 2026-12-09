@@ -80,10 +80,9 @@ schema's description of each one names its options and defaults.
 | `skill-sections`     | a README section a skill copies that differs from its source                   | the catalogue             |
 | `pinned-actions`     | a workflow `uses:` not pinned to a full commit SHA with a `# vX.Y.Z` comment   | nothing                   |
 
-Each Check's options and defaults:
-[its description in the schema](https://github.com/dominikwozniak/dw-sdlc/blob/main/packages/dw-sdlc/config/agentic.config.schema.json).
-
 `agents-map` holds every `.claude/skills` entry to a skill in `.agents/skills` and `skills-lock.json`.
+A lock entry whose skill sits in `.agents/skills` counts as held when git ignores it, as it does the
+skills `skills sync` writes; a lock entry with no directory there still fails.
 A monorepo whose packages ship their own skills links them in through `workspaceSkills`:
 
 ```json

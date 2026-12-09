@@ -290,6 +290,40 @@ describe("the agents-map Check on skills a dependency links", () => {
     ])
   })
 
+  it("counts a locked skill that git ignores as held, with its ignored link there or not", () => {
+    const root = withMap({
+      ".gitignore": "/.agents/skills/synced\n/.claude/skills/synced\n",
+      ".agents/skills/synced/SKILL.md": "---\nname: synced\n---\n",
+      "skills-lock.json": {
+        version: 1,
+        skills: { tdd: { source: "mattpocock/skills" }, synced: { source: "acme/skills" } }
+      }
+    })
+    link(root, "synced")
+    assert.equal(runBin(["gate"], root).status, 0)
+    rmSync(join(root, ".claude/skills/synced"))
+    assert.equal(runBin(["gate"], root).status, 0)
+  })
+
+  it("still fails a lock entry with no directory in .agents/skills, and an unlocked skill git does not ignore", () => {
+    const root = withMap({
+      ".gitignore": "/.agents/skills/synced\n",
+      ".agents/skills/synced/SKILL.md": "",
+      ".agents/skills/grill/SKILL.md": "",
+      "skills-lock.json": {
+        version: 1,
+        skills: { tdd: {}, synced: {}, gone: {} }
+      }
+    })
+    link(root, "grill")
+    const run = runBin(["gate"], root)
+    assert.equal(run.status, 1)
+    assert.deepEqual(failures(run.stdout), [
+      '.agents/skills/grill: agents-map: skill "grill" is not in skills-lock.json — add it through the skills CLI, or remove the directory',
+      'skills-lock.json: agents-map: locks skill "gone", which .agents/skills does not hold — restore the skill, or drop it from the lock'
+    ])
+  })
+
   it("passes a repository outside git, where nothing is ignored", () => {
     const root = repo({
       git: false,
