@@ -121,6 +121,14 @@ describe("what stays editable", () => {
   })
 })
 
+describe("a tool that only reads is never refused", () => {
+  for (const tool of ["Read", "Grep", "Glob", "Bash"]) {
+    it(`${tool} passes on a shipped file`, () => {
+      expectExit(run(tool, REPO, join(REPO, "db", "migrate", "001_init.rb")), 0)
+    })
+  }
+})
+
 describe("what leaves the guard silent", () => {
   it("no origin/HEAD, so nothing is known to have shipped", () => {
     expectExit(run("Edit", NO_ORIGIN_REF, join(NO_ORIGIN_REF, "db", "migrate", "001_init.rb")), 0)

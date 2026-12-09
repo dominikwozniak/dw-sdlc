@@ -6,6 +6,10 @@ set -uo pipefail
 source "${BASH_SOURCE[0]%/*}/lib.sh"
 
 guard_read_file_payload block-shipped-edits.sh "Refused: no guard could judge this call; send it without the byte." "$@" || exit 0
+case "$GUARD_TOOL" in
+  Edit | Write | MultiEdit | NotebookEdit) ;;
+  *) exit 0 ;;
+esac
 [[ -n "$GUARD_FILE_PATH" ]] || exit 0
 
 # The path made absolute and folded, then split at its nearest existing directory: that one is resolved
