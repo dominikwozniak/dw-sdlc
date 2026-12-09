@@ -356,7 +356,7 @@ spellings get past a rule; each is listed, not caught.
 </details>
 
 A fix that closes one removes its line. One that turns up in ordinary work gets a ticket and a
-regression test.
+test.
 
 ## Doc references
 
@@ -399,13 +399,13 @@ question on a new dependency, the run, then `pnpm install`, `dw-sdlc config`, th
 Gate where they apply. It is safe to repeat: each file is written only when it would change, and the only
 command it runs in the repository is read-only `git`. The flags are in `dw-sdlc setup --help`.
 
-| file                                      | what it writes                                                                                                | kept out of git |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------- | --------------- |
-| `.ai/agentic.config.local.json`           | this machine's layer: `$schema`, the Node package manager, a pinned convention, `worker.command` with `cswap` | yes             |
-| `.git/info/exclude`                       | the local config and `.claude/settings.local.json`                                                            | —               |
-| `.claude/settings.local.json`             | `permissions.deny`, the backstop without `jq`: destructive git, `gh repo delete`, refused env files           | yes             |
-| `~/.claude/settings.json`                 | every repository: the lease-push exception, the irreversible deny set (`rm` at `/`, `~`, `.`, `find -delete`) | —               |
-| `package.json`, `.ai/agentic.config.json` | the Gate, in a repository with a `package.json`: [Adopting the Gate](#adopting-the-gate)                      | no, committed   |
+| file                                      | what it writes                                                                                                   | kept out of git |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------- |
+| `.ai/agentic.config.local.json`           | this machine's layer: `$schema`, the Node package manager, a pinned convention, `worker.command` with `cswap`    | yes             |
+| `.git/info/exclude`                       | the local config and `.claude/settings.local.json`                                                               | —               |
+| `.claude/settings.local.json`             | `permissions.deny`, the backstop without `jq`: destructive git, `gh repo delete`, refused env files              | yes             |
+| `~/.claude/settings.json`                 | every repository: the lease-push exception, irreversible denies (`rm` at `/`, `~`, `.`, `shred`, `find -delete`) | —               |
+| `package.json`, `.ai/agentic.config.json` | the Gate, in a repository with a `package.json`: [Adopting the Gate](#adopting-the-gate)                         | no, committed   |
 
 - The local layer is written only when it holds something besides `$schema`; the dry run prints
   `skipped`. Its `$schema` is a `file://` URL to the marketplace clone's schema, which an editor reads offline.

@@ -172,6 +172,13 @@ describe("a call it cannot judge stays silent and exits 0", () => {
   it("a directory that is no repository", () => {
     silent(run(bash(scratch("doc-refs-nogit"), "mv a b")))
   })
+  it("a Check that cannot run, with no file to name", () => {
+    const dir = scratch("doc-refs-nogit-config")
+    writeJson(join(dir, ".ai", "agentic.config.json"), {
+      gate: { command: "pnpm check", checks: { "markdown-refs": true } }
+    })
+    silent(run(bash(dir, "mv a b")))
+  })
   it("a machine without dw-sdlc on PATH", () => {
     silent(run(bash(brokenRepo("doc-refs-nocli"), "mv docs/b.md docs/c.md"), pathWithoutCli()))
   })
