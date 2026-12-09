@@ -60,6 +60,14 @@
       "docs": ["plugins/sdlc/README.md#guards", "docs/adr/0005-env-access-is-a-list-in-the-config.md"]
     },
     {
+      "id": "guards.shipped-edits",
+      "name": "Shipped file guard",
+      "group": "guards",
+      "summary": "Refuses an edit of a file an immutablePaths glob names that exists on origin's default branch; a new file passes.",
+      "code": ["plugins/sdlc/hooks/block-shipped-edits.sh"],
+      "docs": ["docs/guards/shipped-files.md"]
+    },
+    {
       "id": "guards.credential-leak",
       "name": "Credential leak guard",
       "group": "guards",
@@ -186,6 +194,7 @@
       "summary": "Reads, validates and merges the layers, in TypeScript for the scripts and in jq for the guards, one behaviour.",
       "code": [
         "packages/dw-sdlc/src/agentic-config.ts",
+        "packages/dw-sdlc/src/agentic-infer.ts",
         "packages/dw-sdlc/src/env-glob.ts",
         "packages/dw-sdlc/src/json-schema.ts",
         "packages/dw-sdlc/src/commands/config.ts",

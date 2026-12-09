@@ -7,28 +7,30 @@ part does for a user is in the [plugin README](../../plugins/sdlc/README.md).
 
 Paths are relative to `plugins/sdlc/`.
 
-| path                                                 | what it is                                                                                                                     |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `.claude-plugin/plugin.json`                         | the manifest; its `hooks` key wires each hook to its event                                                                     |
-| `hooks/lib.sh`                                       | the library every guard sources: payload reader, git helpers, refusal, config lookup                                           |
-| `hooks/lib-lines.sh`                                 | the line scanners: heredoc openers and bodies, continuation lines                                                              |
-| `hooks/lib-text.sh`                                  | the text scanners: the one quote walker every scanner reads, the top-level cut, substitutions, plain words                     |
-| `hooks/lib-live.sh`                                  | the live-quote readers: a quote handed to a shell, ended where the outer shell ends it                                         |
-| `hooks/lib-mask.sh`                                  | the quote mask: separators inside a quote made text                                                                            |
-| `hooks/lib-words.sh`                                 | the word readers: shell words, the two readers of the [launcher table](bash-guard.md#the-command-position), the boundary       |
-| `hooks/lib-git.sh`                                   | the git readers: a verb and its options, a push and its targets, the current branch                                            |
-| `hooks/schema.jq`, `hooks/config.jq`                 | the config contract in jq: schema validation and the local-over-committed-over-inferred merge, as `src/agentic-config.ts` does |
-| `hooks/bash-guard.sh`                                | the dispatcher, below                                                                                                          |
-| `hooks/<guard>.sh`                                   | one guard each, as the README's [Guards](../../plugins/sdlc/README.md#guards) lists                                            |
-| `hooks/session-start.sh`, `hooks/references-sync.sh` | the two `SessionStart` hooks                                                                                                   |
-| `hooks/worker-resume.sh`                             | the `UserPromptSubmit` hook: runs `dw-sdlc worker resume`, which clears a resumed Worker's `done` or `park` verdict            |
-| `hooks/rtk-rewrite.sh`                               | no guard: it rewrites a command through `rtk` to trim its output                                                               |
-| `hooks/commit-msg.sh`                                | a git hook, not a Claude Code one                                                                                              |
-| `bin/dw-sdlc`                                        | the package CLI, which Claude Code puts on the Bash tool's `PATH`: the one `dw-sdlc` both plugins' skills run                  |
-| `dw-sdlc`                                            | a link to `packages/dw-sdlc`, the package the hooks and skills run; `claude plugin install` copies it as a real directory      |
-| `skills/sdlc-<name>/`                                | the seven skills, each carrying the [Skill frame](#the-skill-frame) sections it needs                                          |
-| `evals/`                                             | the trigger eval suite of `sdlc-research`, one case a directory, read by `claude plugin eval` ([Evals](evals.md))              |
-| `test/`                                              | the hook tests, mirroring `hooks/`, and the manifest's                                                                         |
+| path                                                 | what it is                                                                                                                                                                                    |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.claude-plugin/plugin.json`                         | the manifest; its `hooks` key wires each hook to its event                                                                                                                                    |
+| `hooks/lib.sh`                                       | the library every guard sources: payload reader, git helpers, refusal, config lookup                                                                                                          |
+| `hooks/lib-lines.sh`                                 | the line scanners: heredoc openers and bodies, continuation lines                                                                                                                             |
+| `hooks/lib-text.sh`                                  | the text scanners: the one quote walker every scanner reads, the top-level cut, substitutions, plain words                                                                                    |
+| `hooks/lib-live.sh`                                  | the live-quote readers: a quote handed to a shell, ended where the outer shell ends it                                                                                                        |
+| `hooks/lib-mask.sh`                                  | the quote mask: separators inside a quote made text                                                                                                                                           |
+| `hooks/lib-words.sh`                                 | the word readers: shell words, the two readers of the [launcher table](bash-guard.md#the-command-position), the boundary                                                                      |
+| `hooks/lib-git.sh`                                   | the git readers: a verb and its options, a push and its targets, the current branch; the path helpers of the file guards                                                                      |
+| `hooks/schema.jq`, `hooks/config.jq`                 | the config contract in jq: schema validation and the local-over-committed-over-inferred merge, as `src/agentic-config.ts` does                                                                |
+| `hooks/bash-guard.sh`                                | the dispatcher, below                                                                                                                                                                         |
+| `hooks/block-shipped-edits.sh`                       | the `PreToolUse` guard on the four edit tools; it reads `guardrails.immutablePaths` and asks git whether the path is on origin's default branch ([Shipped files](../guards/shipped-files.md)) |
+| `hooks/doc-refs-report.sh`                           | the `PostToolUse` hook that runs the `markdown-refs` and `agents-map` Checks after a call that may break a reference                                                                          |
+| `hooks/<guard>.sh`                                   | one guard each, as the README's [Guards](../../plugins/sdlc/README.md#guards) lists                                                                                                           |
+| `hooks/session-start.sh`, `hooks/references-sync.sh` | the two `SessionStart` hooks                                                                                                                                                                  |
+| `hooks/worker-resume.sh`                             | the `UserPromptSubmit` hook: runs `dw-sdlc worker resume`, which clears a resumed Worker's `done` or `park` verdict                                                                           |
+| `hooks/rtk-rewrite.sh`                               | no guard: it rewrites a command through `rtk` to trim its output                                                                                                                              |
+| `hooks/commit-msg.sh`                                | a git hook, not a Claude Code one                                                                                                                                                             |
+| `bin/dw-sdlc`                                        | the package CLI, which Claude Code puts on the Bash tool's `PATH`: the one `dw-sdlc` both plugins' skills run                                                                                 |
+| `dw-sdlc`                                            | a link to `packages/dw-sdlc`, the package the hooks and skills run; `claude plugin install` copies it as a real directory                                                                     |
+| `skills/sdlc-<name>/`                                | the seven skills, each carrying the [Skill frame](#the-skill-frame) sections it needs                                                                                                         |
+| `evals/`                                             | the trigger eval suite of `sdlc-research`, one case a directory, read by `claude plugin eval` ([Evals](evals.md))                                                                             |
+| `test/`                                              | the hook tests, mirroring `hooks/`, and the manifest's                                                                                                                                        |
 
 The dispatcher reads stdin once, drops heredoc bodies once but for the substitutions an unquoted one
 runs, and spawns each guard only when the command could trip it. A payload it cannot read, not JSON

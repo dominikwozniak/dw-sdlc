@@ -61,21 +61,6 @@ candidate() {
   return 1
 }
 
-# normalize <abs-path> — `.` and `..` segments folded, repeated slashes collapsed.
-normalize() {
-  local seg rest="$1" out=""
-  while [[ -n "$rest" ]]; do
-    seg="${rest%%/*}"
-    if [[ "$rest" == */* ]]; then rest="${rest#*/}"; else rest=""; fi
-    case "$seg" in
-      '' | .) ;;
-      ..) out="${out%/*}" ;;
-      *) out="$out/$seg" ;;
-    esac
-  done
-  printf '%s' "${out:-/}"
-}
-
 # physical <abs-path> — the directory part with its symlinks resolved, the way git reports the
 # repository root; the file itself may not exist yet (a Write), so only the directory is resolved.
 physical() {
@@ -101,7 +86,7 @@ FILE_ROOT=""
 OUTSIDE=0
 relative_to_root() {
   local abs
-  abs=$(physical "$(normalize "$(guard_absolute "$1" "$2")")")
+  abs=$(physical "$(guard_normalize_path "$(guard_absolute "$1" "$2")")")
   OUTSIDE=0
   FILE_ROOT="$REPO_ROOT"
   if [[ -n "$REPO_ROOT" && "$abs" == "$REPO_ROOT/"* ]]; then
@@ -115,21 +100,6 @@ relative_to_root() {
   fi
 }
 
-# env_glob_matches <glob> <relative-path> — 0 when a config entry selects the file: a shell pattern on
-# the whole path, `*` crossing `/`, a leading `**/` at any depth. `[` and `\` are literal, as in
-# dw-sdlc/src/agentic-config.ts, whose settings backstop has no bracket expression.
-env_glob_matches() {
-  local glob="$1" rel="$2"
-  glob="${glob//\\/\\\\}"
-  glob="${glob//\[/\\[}"
-  if [[ "$glob" == "**/"* ]]; then
-    glob="${glob#\*\*/}"
-    [[ "$rel" == $glob || "$rel" == */$glob ]]
-    return
-  fi
-  [[ "$rel" == $glob ]]
-}
-
 # listed <list> <relative-path> — 0 when an entry of the newline-separated list matches; MATCHED
 # names it. For a path OUTSIDE the root only the `**/` entries are tried.
 MATCHED=""
@@ -139,7 +109,7 @@ listed() {
   while IFS= read -r glob; do
     [[ -n "$glob" ]] || continue
     ((OUTSIDE)) && [[ "$glob" != "**/"* ]] && continue
-    if env_glob_matches "$glob" "$2"; then
+    if guard_glob_matches "$glob" "$2"; then
       MATCHED="$glob"
       return 0
     fi

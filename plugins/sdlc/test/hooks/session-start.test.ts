@@ -221,7 +221,8 @@ describe("a schema the plugin cannot read is a config problem, never a pass", ()
     commitOnProtected: "deny",
     filteredOutput: "deny",
     envFiles: { policy: "deny", allow: [], deny: ["**/config/master.key", "**/config/credentials/*.key"] },
-    protectedBranches: ["master", "main", "production"]
+    protectedBranches: ["master", "main", "production"],
+    immutablePaths: []
   }
 
   // hooks/ beside no dw-sdlc link, as a marketplace added from GitHub without `packages` in its

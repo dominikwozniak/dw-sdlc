@@ -89,9 +89,9 @@ holds it, then kicked off.
 ## How a guard judges a call
 
 A guard is a shell hook that answers a tool call with a verdict. Claude Code hands it the call as JSON
-on stdin before the call runs. It answers deny (exit 2, the call never runs), ask (a permission
-prompt), or pass (silence). One guard runs after the call instead: `large-file-guard.sh` flags a
-written file over 256 KiB, as advice.
+on stdin before it runs. It answers deny (exit 2, the call never runs), ask (a permission
+prompt), or pass (silence). Two run after it, as advice: `large-file-guard.sh` flags a file over
+256 KiB, `doc-refs-report.sh` a reference it broke.
 
 Bash commands go through one dispatcher, `bash-guard.sh`. It parses the payload once and spawns only
 the guards the command could trip. A deny ends the chain. An ask waits for the other guards, so a

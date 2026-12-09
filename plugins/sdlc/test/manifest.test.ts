@@ -19,6 +19,7 @@ const WIRED: Wiring[] = [
   { event: "PreToolUse", matcher: "Bash", script: "bash-guard.sh" },
   { event: "PreToolUse", matcher: "Bash", script: "rtk-rewrite.sh" },
   { event: "PreToolUse", matcher: "Read|Edit|Write|MultiEdit|NotebookEdit|Grep", script: "block-env-access.sh" },
+  { event: "PreToolUse", matcher: "Edit|Write|MultiEdit|NotebookEdit", script: "block-shipped-edits.sh" },
   { event: "SessionStart", matcher: "startup|resume|clear|compact|fork", script: "session-start.sh" },
   { event: "SessionStart", matcher: "startup", script: "references-sync.sh" },
   { event: "PostToolUse", matcher: "Write", script: "large-file-guard.sh" },
