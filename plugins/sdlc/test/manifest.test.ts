@@ -34,6 +34,7 @@ const DISPATCHED = [
   "block-non-pnpm.sh",
   "block-store-writes.sh",
   "block-filtered-output.sh",
+  "block-never-ending.sh",
   "enforce-commit-hygiene.sh"
 ]
 /** A git hook a repository wires itself, never Claude Code. */

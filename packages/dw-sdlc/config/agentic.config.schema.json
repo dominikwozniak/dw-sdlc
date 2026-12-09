@@ -84,6 +84,29 @@
             "minLength": 1
           },
           "uniqueItems": true
+        },
+        "neverEnding": {
+          "description": "Commands the never-ending guard refuses in the foreground, on top of its built-in list: a command that never exits on its own hangs the agent's session. A call with `run_in_background: true` passes. A row names a `command`, the words the command starts with (`pnpm storybook`), and optionally what to run `instead`. The list adds to the built-in rows and never removes one; the local override may add rows, never drop one the committed file names.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "command": {
+                "description": "The words the refused command starts with, after any `env`, `sudo`, `timeout`, `bash -c`, `pnpm exec` and `pnpm run` in front of it: `pnpm storybook` matches `pnpm run storybook` and `pnpm --filter ui storybook`.",
+                "type": "string",
+                "minLength": 1
+              },
+              "instead": {
+                "description": "What the refusal offers in its place, one line. Default: run it in the background.",
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": ["command"],
+            "additionalProperties": false
+          },
+          "uniqueItems": true,
+          "default": []
         }
       },
       "additionalProperties": false

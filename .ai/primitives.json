@@ -84,6 +84,14 @@
       "docs": ["plugins/sdlc/README.md#guards"]
     },
     {
+      "id": "guards.never-ending",
+      "name": "Never-ending command guard",
+      "group": "guards",
+      "summary": "Refuses a dev server, watcher or editor prompt in the foreground, naming what returns; guardrails.neverEnding adds rows.",
+      "code": ["plugins/sdlc/hooks/block-never-ending.sh"],
+      "docs": ["plugins/sdlc/README.md#never-ending-commands"]
+    },
+    {
       "id": "guards.store-writes",
       "name": "Store writes guard",
       "group": "guards",
@@ -190,7 +198,7 @@
       "id": "config.guardrails",
       "name": "guardrails key",
       "group": "config",
-      "summary": "forcePush, commitOnProtected, protectedBranches and envFiles; a local layer may only tighten them.",
+      "summary": "forcePush, commitOnProtected, protectedBranches, envFiles and neverEnding; a local layer may only tighten them.",
       "code": ["packages/dw-sdlc/config/agentic.config.schema.json"],
       "docs": [
         "docs/specs/agentic-guardrails.md#decisions",

@@ -238,6 +238,40 @@ describe("hooks/lib.sh agrees with resolveConfig", () => {
         })
     ],
     [
+      "on neverEnding rows a committed file adds and a local file adds to",
+      () =>
+        repo({
+          files: {
+            [COMMITTED_FILE]: {
+              guardrails: { neverEnding: [{ command: "pnpm storybook", instead: "pnpm build-storybook" }] }
+            },
+            [LOCAL_FILE]: {
+              guardrails: { neverEnding: [{ command: "pnpm storybook" }, { command: "pnpm studio" }] }
+            }
+          }
+        })
+    ],
+    [
+      "on a local file dropping a committed neverEnding row",
+      () =>
+        repo({
+          files: {
+            [COMMITTED_FILE]: { guardrails: { neverEnding: [{ command: "pnpm storybook" }] } },
+            [LOCAL_FILE]: { guardrails: { neverEnding: [{ command: "pnpm studio" }] } }
+          }
+        })
+    ],
+    [
+      "on neverEnding rows beside an invalid local file",
+      () =>
+        repo({
+          files: {
+            [COMMITTED_FILE]: { guardrails: { neverEnding: [{ command: "pnpm storybook" }] } },
+            [LOCAL_FILE]: { guardrails: { forcePush: "always" } }
+          }
+        })
+    ],
+    [
       "on envFiles lists merged key by key",
       () =>
         repo({
@@ -363,8 +397,11 @@ describe("hooks/lib.sh agrees with resolveConfig", () => {
   })
 })
 
-/** A leaf key under the schema's `guardrails`: its enum, strictest value first, a list, or neither. */
-type Guardrail = { path: string[]; order: string[] | "list" | "none" }
+/**
+ * A leaf key under the schema's `guardrails`: its enum, strictest value first, a list, or neither. A list
+ * holds strings, or rows of a `command`, which `rows` says.
+ */
+type Guardrail = { path: string[]; order: string[] | "list" | "none"; rows?: boolean }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -381,7 +418,10 @@ function guardrailKeys(node: unknown, path: string[] = []): Guardrail[] {
   if (Array.isArray(values) && values.every((value): value is string => typeof value === "string")) {
     return [{ path, order: values }]
   }
-  return [{ path, order: node.type === "array" ? "list" : "none" }]
+  if (node.type === "array") {
+    return [{ path, order: "list", rows: isRecord(node.items) && node.items.type === "object" }]
+  }
+  return [{ path, order: "none" }]
 }
 
 const SCHEMA: unknown = JSON.parse(readFileSync(SCHEMA_PATH, "utf8"))
@@ -419,15 +459,16 @@ describe("every guardrails key the schema names has a strictness order in both r
     assert.ok(names.includes("forcePush") && names.includes("envFiles.policy"), names.join(", "))
   })
 
-  for (const { path, order } of GUARDRAILS) {
+  for (const { path, order, rows } of GUARDRAILS) {
     const key = `guardrails.${path.join(".")}`
     it(`${key}: a local layer moves it only towards the strictest, and an invalid layer sets the strictest`, () => {
       if (order === "none") {
         assert.fail(`${key} is neither an enum nor a list, so no strictness order holds it`)
       }
       if (order === "list") {
-        const flagged = [[], ["kept", "added"]].filter((local) =>
-          agreed(guardrailLayer(path, ["kept"]), guardrailLayer(path, local)).problems.some(
+        const entry = (name: string): unknown => (rows === true ? { command: name } : name)
+        const flagged = [[], [entry("kept"), entry("added")]].filter((local) =>
+          agreed(guardrailLayer(path, [entry("kept")]), guardrailLayer(path, local)).problems.some(
             (problem) => problem.path === key
           )
         )

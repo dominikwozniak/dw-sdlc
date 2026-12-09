@@ -47,6 +47,12 @@ guard block-dangerous-commands.sh
 guard credential-leak-guard.sh
 guard block-env-access.sh
 
+# A command that never exits is judged on every call, since a repository adds its own to the list; a
+# backgrounded call returns at once, so it never reaches the guard.
+if [[ "$GUARD_BACKGROUND" != true ]]; then
+  guard block-never-ending.sh
+fi
+
 # Trigger-scoped guards run only when a substring says they could fire; the substring
 # over-approximates and the guard does the exact match. `npx` needs its own arm: it shares no
 # substring with `npm`, and without it the guard is never spawned, whatever its own patterns say.

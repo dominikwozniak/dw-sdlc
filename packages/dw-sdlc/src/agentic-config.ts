@@ -54,12 +54,16 @@ export type WorkerConfig = { command: string; model: string; effort: WorkerEffor
  */
 export type Footprint = "github" | "local"
 
+/** A command the never-ending guard refuses in the foreground, as `guardrails.neverEnding` lists it. */
+export type NeverEndingRow = { command: string; instead?: string }
+
 export type Guardrails = {
   forcePush: ForcePush
   commitOnProtected: CommitOnProtected
   filteredOutput: FilteredOutput
   envFiles: EnvFiles
   protectedBranches: string[]
+  neverEnding?: NeverEndingRow[]
 }
 /** `guardrails` as one layer writes it: every key optional, `envFiles` key by key. */
 export type GuardrailsLayer = Partial<Omit<Guardrails, "envFiles">> & { envFiles?: Partial<EnvFiles> }
@@ -186,7 +190,9 @@ export const DEFAULT_GUARDRAILS: Guardrails = {
 }
 
 function cloneGuardrails(source: Guardrails): Guardrails {
+  const rows = source.neverEnding?.map((row) => ({ ...row }))
   return {
+    ...(rows && { neverEnding: rows }),
     forcePush: source.forcePush,
     commitOnProtected: source.commitOnProtected,
     filteredOutput: source.filteredOutput,
@@ -356,7 +362,7 @@ const RANKED_GUARDRAILS = ["forcePush", "commitOnProtected", "filteredOutput"] a
 /**
  * Every guardrail the local layer sets less strictly than what it would override: a lower-ranked
  * `forcePush`, `commitOnProtected`, `filteredOutput` or `envFiles.policy`, an added `envFiles.allow`
- * entry, a dropped `envFiles.deny` entry, a dropped protected branch.
+ * entry, a dropped `envFiles.deny` entry, a dropped protected branch, a dropped `neverEnding` command.
  */
 function loosenings(base: Guardrails, local: GuardrailsLayer | undefined): Problem[] {
   if (local === undefined) {
@@ -397,6 +403,14 @@ function loosenings(base: Guardrails, local: GuardrailsLayer | undefined): Probl
     if (dropped.length > 0) {
       const message = `drops ${dropped.map(show).join(", ")}; the local file may add protected branches, never remove them`
       problems.push({ file: LOCAL_FILE, path: "guardrails.protectedBranches", message })
+    }
+  }
+  if (local.neverEnding !== undefined) {
+    const kept = new Set(local.neverEnding.map((row) => row.command))
+    const dropped = (base.neverEnding ?? []).map((row) => row.command).filter((command) => !kept.has(command))
+    if (dropped.length > 0) {
+      const message = `drops ${dropped.map(show).join(", ")}; the local file may add never-ending commands, never remove them`
+      problems.push({ file: LOCAL_FILE, path: "guardrails.neverEnding", message })
     }
   }
   return problems
@@ -473,7 +487,9 @@ export function resolveConfig(root: string): Resolution {
     const named = localState === "valid" ? local.value?.footprint : undefined
     const footprint = named ?? (committed.namesLocal === true || local.namesLocal === true ? "local" : config.footprint)
     const pr = { ...config.pr, ...STRICTEST_PR }
-    config = { ...config, guardrails: cloneGuardrails(STRICTEST_GUARDRAILS), pr, footprint }
+    const { neverEnding } = config.guardrails
+    const guardrails = cloneGuardrails({ ...STRICTEST_GUARDRAILS, ...(neverEnding && { neverEnding }) })
+    config = { ...config, guardrails, pr, footprint }
   }
   return {
     config: finalize(config),
