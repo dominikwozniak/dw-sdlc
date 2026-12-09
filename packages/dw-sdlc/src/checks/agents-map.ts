@@ -258,7 +258,7 @@ function judgeSkills(root: string, globs: string[]): Finding[] {
         findings.push({ file, message: `is not a link to ${AGENTS_SKILLS}/${skill}`, remedy })
       }
     }
-    for (const name of entries.filter((entry) => !held.includes(entry))) {
+    for (const name of entries.filter((entry) => !skills.includes(entry))) {
       findings.push(...judgeStray(root, name, entryOf(name)))
     }
   }

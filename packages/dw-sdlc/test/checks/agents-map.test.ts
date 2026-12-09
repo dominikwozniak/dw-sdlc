@@ -290,7 +290,7 @@ describe("the agents-map Check on skills a dependency links", () => {
     ])
   })
 
-  it("counts a locked skill that git ignores as held, with no lock entry or link owed to the unlocked ones", () => {
+  it("counts a locked skill that git ignores as held, with its ignored link there or not", () => {
     const root = withMap({
       ".gitignore": "/.agents/skills/synced\n/.claude/skills/synced\n",
       ".agents/skills/synced/SKILL.md": "---\nname: synced\n---\n",
