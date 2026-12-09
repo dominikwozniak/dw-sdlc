@@ -16,11 +16,11 @@
     "prepare": "vp config --no-agent"
   },
   "devDependencies": {
-    "@changesets/cli": "3.0.3",
-    "@types/node": "24.19.2",
+    "@changesets/cli": "3.1.0",
+    "@types/node": "24.19.4",
     "dw-sdlc": "workspace:*",
     "typescript": "7.0.2",
-    "vite-plus": "1.5.1"
+    "vite-plus": "1.6.0"
   },
   "engines": {
     "node": ">=24"
