@@ -136,14 +136,16 @@ function owned(root: string, dir: string): string[] {
   return names.filter((name) => !ignored.has(`${dir}/${name}`))
 }
 
-/** The names of the directories in `dir` that the repository owns, sorted; empty when there is no `dir`. */
-function directories(root: string, dir: string): string[] {
+/**
+ * The names of the directories in `dir`, sorted, empty when there is no `dir`: those the repository
+ * owns, or with `ignored` also those git ignores, which a skills sync writes and the lock records.
+ */
+function directories(root: string, dir: string, ignored = false): string[] {
   if (!existsSync(join(root, dir))) {
     return []
   }
-  return owned(root, dir).filter(
-    (name) => statSync(join(root, dir, name), { throwIfNoEntry: false })?.isDirectory() === true
-  )
+  const names = ignored ? readdirSync(join(root, dir)).toSorted() : owned(root, dir)
+  return names.filter((name) => statSync(join(root, dir, name), { throwIfNoEntry: false })?.isDirectory() === true)
 }
 
 /** The skills `skills-lock.json` pins, or why it cannot be read. */
@@ -222,7 +224,10 @@ function judgeStray(root: string, name: string, entry: Entry): Finding[] {
 function judgeSkills(root: string, globs: string[]): Finding[] {
   const dir = existsSync(join(root, AGENTS_SKILLS)) ? AGENTS_SKILLS : CLAUDE_SKILLS
   const entryOf = entryReader(root, globs)
-  const skills = directories(root, dir).filter((name) => dir === AGENTS_SKILLS || entryOf(name) !== "workspace")
+  const kept = (name: string): boolean => dir === AGENTS_SKILLS || entryOf(name) !== "workspace"
+  const skills = directories(root, dir).filter(kept)
+  // A lock entry counts as held by any directory on disk, ignored or not.
+  const held = directories(root, dir, true).filter(kept)
   const findings: Finding[] = []
 
   if (existsSync(join(root, LOCK))) {
@@ -234,7 +239,7 @@ function judgeSkills(root: string, globs: string[]): Finding[] {
         const message = `skill ${JSON.stringify(skill)} is not in ${LOCK}`
         findings.push({ file: `${dir}/${skill}`, message, remedy: REMEDIES.unlocked })
       }
-      for (const skill of locked.filter((name) => !skills.includes(name))) {
+      for (const skill of locked.filter((name) => !held.includes(name))) {
         const message = `locks skill ${JSON.stringify(skill)}, which ${dir} does not hold`
         findings.push({ file: LOCK, message, remedy: REMEDIES.unheld })
       }
@@ -253,7 +258,7 @@ function judgeSkills(root: string, globs: string[]): Finding[] {
         findings.push({ file, message: `is not a link to ${AGENTS_SKILLS}/${skill}`, remedy })
       }
     }
-    for (const name of entries.filter((entry) => !skills.includes(entry))) {
+    for (const name of entries.filter((entry) => !held.includes(entry))) {
       findings.push(...judgeStray(root, name, entryOf(name)))
     }
   }
