@@ -108,6 +108,14 @@
       "docs": ["plugins/sdlc/README.md#guards"]
     },
     {
+      "id": "hooks.doc-refs-report",
+      "name": "Doc references report",
+      "group": "hooks",
+      "summary": "Reports a broken doc reference after a mv, rm or .md edit, as additionalContext; never blocks.",
+      "code": ["plugins/sdlc/hooks/doc-refs-report.sh"],
+      "docs": ["plugins/sdlc/README.md#doc-references"]
+    },
+    {
       "id": "hooks.rtk-rewrite",
       "name": "rtk rewrite",
       "group": "hooks",

@@ -22,6 +22,7 @@ const WIRED: Wiring[] = [
   { event: "SessionStart", matcher: "startup|resume|clear|compact|fork", script: "session-start.sh" },
   { event: "SessionStart", matcher: "startup", script: "references-sync.sh" },
   { event: "PostToolUse", matcher: "Write", script: "large-file-guard.sh" },
+  { event: "PostToolUse", matcher: "Bash|Edit|Write|MultiEdit", script: "doc-refs-report.sh" },
   // UserPromptSubmit takes no matcher: it runs on every message.
   { event: "UserPromptSubmit", matcher: "", script: "worker-resume.sh" }
 ]

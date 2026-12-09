@@ -26,22 +26,23 @@ session skills.
 
 ## What it carries
 
-| part                                                            | kind                      | runs                                                           | section                                                    |
-| --------------------------------------------------------------- | ------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------- |
-| `bash-guard.sh` and the Bash guards it spawns, `rtk-rewrite.sh` | `PreToolUse` hook, Bash   | before every Bash command                                      | [Guards](#guards)                                          |
-| `block-env-access.sh`                                           | `PreToolUse` hook         | before every Read, Edit, Write, MultiEdit, NotebookEdit, Grep  | [Guards](#guards)                                          |
-| `large-file-guard.sh`                                           | `PostToolUse` hook, Write | after every Write                                              | [Guards](#guards)                                          |
-| `bin/dw-sdlc`                                                   | executable on `PATH`      | wherever the Bash tool runs a command                          | [The bin](#the-bin)                                        |
-| `session-start.sh`, `references-sync.sh`                        | `SessionStart` hooks      | at a session's start                                           | [Session start](#session-start), [References](#references) |
-| `worker-resume.sh`                                              | `UserPromptSubmit` hook   | on each message in a herdr terminal                            | [Session start](#session-start)                            |
-| `commit-msg.sh`                                                 | git hook                  | on a commit typed in a terminal, once a repository wires it    | [Commit hook](#commit-hook)                                |
-| `/sdlc-setup`                                                   | skill                     | you type it                                                    | [Setup](#setup)                                            |
-| `/sdlc-doctor`                                                  | skill                     | you type it                                                    | [Doctor](#doctor)                                          |
-| `/sdlc-references-add`                                          | skill                     | you type it                                                    | [Adding a Reference](#adding-a-reference)                  |
-| `/sdlc-pr-open`                                                 | skill                     | the agent, whenever it opens a pull request or writes its body | [Opening a pull request](#opening-a-pull-request)          |
-| `/sdlc-pr-review`, `/sdlc-pr-ship`                              | skill                     | you type it, or a Worker on its Brief                          | [Shipping a pull request](#shipping-a-pull-request)        |
-| `/sdlc-sweep`                                                   | skill                     | you type it, or say "go" on a Recap follow-up that names it    | [Sweeping](#sweeping)                                      |
-| `/sdlc-research`                                                | skill                     | you type it, or ask the agent for subagents in so many words   | [Researching with subagents](#researching-with-subagents)  |
+| part                                          | kind                      | runs                                                          | section                                                    |
+| --------------------------------------------- | ------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------- |
+| `bash-guard.sh`, its guards, `rtk-rewrite.sh` | `PreToolUse` hook, Bash   | before every Bash command                                     | [Guards](#guards)                                          |
+| `block-env-access.sh`                         | `PreToolUse` hook         | before every Read, Edit, Write, MultiEdit, NotebookEdit, Grep | [Guards](#guards)                                          |
+| `large-file-guard.sh`                         | `PostToolUse` hook, Write | after every Write                                             | [Guards](#guards)                                          |
+| `doc-refs-report.sh`                          | `PostToolUse` hook        | after a mv, rm, rmdir or git mv, or an edit of a .md file     | [Doc references](#doc-references)                          |
+| `bin/dw-sdlc`                                 | executable on `PATH`      | wherever the Bash tool runs a command                         | [The bin](#the-bin)                                        |
+| `session-start.sh`, `references-sync.sh`      | `SessionStart` hooks      | at a session's start                                          | [Session start](#session-start), [References](#references) |
+| `worker-resume.sh`                            | `UserPromptSubmit` hook   | on each message in a herdr terminal                           | [Session start](#session-start)                            |
+| `commit-msg.sh`                               | git hook                  | on a terminal commit, once a repository wires it              | [Commit hook](#commit-hook)                                |
+| `/sdlc-setup`                                 | skill                     | you type it                                                   | [Setup](#setup)                                            |
+| `/sdlc-doctor`                                | skill                     | you type it                                                   | [Doctor](#doctor)                                          |
+| `/sdlc-references-add`                        | skill                     | you type it                                                   | [Adding a Reference](#adding-a-reference)                  |
+| `/sdlc-pr-open`                               | skill                     | the agent, when it opens a pull request or writes a body      | [Opening a pull request](#opening-a-pull-request)          |
+| `/sdlc-pr-review`, `/sdlc-pr-ship`            | skill                     | you type it, or a Worker on its Brief                         | [Shipping a pull request](#shipping-a-pull-request)        |
+| `/sdlc-sweep`                                 | skill                     | you type it, or say "go" on a Recap follow-up that names it   | [Sweeping](#sweeping)                                      |
+| `/sdlc-research`                              | skill                     | you type it, or ask the agent for subagents in so many words  | [Researching with subagents](#researching-with-subagents)  |
 
 A Worker is a Claude Code session on one Brief, the fixed-shape first message the
 [`sdlc-sessions`](../sdlc-sessions/README.md) plugin writes; its Recap reports where a session stands.
@@ -342,8 +343,7 @@ spellings get past a rule; each is listed, not caught.
 - A check command neither the config nor the built-in list names, such as `pnpm test:unit`, piped
   into a filter; and a pipe left at the end of a line, `vitest |⏎tail`.
 - `yarn` against a separator (`yarn;`, `(yarn)`, `yarn&&`) and `pnpm exec npm`.
-- Over-refusal, which errs safe: `bun -e` and `bun --eval` are refused before a word bun reads as its
-  own command, as in `bun --eval build`, though bun builds there.
+- Over-refusal, which errs safe: `bun --eval build`, where bun builds, is refused as `--eval`.
 - A push to a protected branch named `@` or `heads/main`, or aimed at another repository by `GIT_DIR=`.
 - A `cd` or `pushd` in the background, in a pipeline or behind a false `||`, read as a move, so an
   `rm -rf *` after it passes and `cd sub & cat .env` is judged as `sub/.env`. A turn of the `pushd`
@@ -355,8 +355,16 @@ spellings get past a rule; each is listed, not caught.
 
 </details>
 
-A fix that closes one of these in passing removes its line. One that turns up in ordinary work leaves
-the list for a ticket and a regression test.
+A fix that closes one removes its line. One that turns up in ordinary work gets a ticket and a
+regression test.
+
+## Doc references
+
+`doc-refs-report.sh` runs after Bash, Edit, Write and MultiEdit. After a `mv`, `rm`, `rmdir` or
+`git mv`, or an edit of a `.md` file, it runs the `markdown-refs` and `agents-map` Checks that
+`gate.checks` turns on and returns each failure as a `file:line: message` line of `additionalContext`,
+20 at most. It never blocks, and says nothing when green, without `jq` or `dw-sdlc`, or without
+`.ai/agentic.config.json`.
 
 ## The bin
 
@@ -391,17 +399,16 @@ question on a new dependency, the run, then `pnpm install`, `dw-sdlc config`, th
 Gate where they apply. It is safe to repeat: each file is written only when it would change, and the only
 command it runs in the repository is read-only `git`. The flags are in `dw-sdlc setup --help`.
 
-| file                                      | what it writes                                                                                                         | kept out of git |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | --------------- |
-| `.ai/agentic.config.local.json`           | this machine's layer: `$schema`, the Node package manager, a pinned convention, `worker.command` with `cswap`          | yes             |
-| `.git/info/exclude`                       | the local config and `.claude/settings.local.json`                                                                     | —               |
-| `.claude/settings.local.json`             | `permissions.deny`, the backstop without `jq`: destructive git, `gh repo delete`, every refused env file               | yes             |
-| `~/.claude/settings.json`                 | every repository: the lease-push exception, the irreversible deny set (`rm` at `/`, `~`, `.`, `shred`, `find -delete`) | —               |
-| `package.json`, `.ai/agentic.config.json` | the Gate, in a repository with a `package.json`: [Adopting the Gate](#adopting-the-gate)                               | no, committed   |
+| file                                      | what it writes                                                                                                | kept out of git |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------- | --------------- |
+| `.ai/agentic.config.local.json`           | this machine's layer: `$schema`, the Node package manager, a pinned convention, `worker.command` with `cswap` | yes             |
+| `.git/info/exclude`                       | the local config and `.claude/settings.local.json`                                                            | —               |
+| `.claude/settings.local.json`             | `permissions.deny`, the backstop without `jq`: destructive git, `gh repo delete`, refused env files           | yes             |
+| `~/.claude/settings.json`                 | every repository: the lease-push exception, the irreversible deny set (`rm` at `/`, `~`, `.`, `find -delete`) | —               |
+| `package.json`, `.ai/agentic.config.json` | the Gate, in a repository with a `package.json`: [Adopting the Gate](#adopting-the-gate)                      | no, committed   |
 
 - The local layer is written only when it holds something besides `$schema`; the dry run prints
-  `skipped`. Its `$schema` is a `file://` URL to the schema in the marketplace's clone, which an editor
-  reads offline at the installed version.
+  `skipped`. Its `$schema` is a `file://` URL to the marketplace clone's schema, which an editor reads offline.
 - A `guardrails` block in the local layer is kept on every run, `--force` included. `--force-push` and
   `--commit-on-protected` pin those keys there; a pin that loosens the committed value is refused.
 - `cswap` is an account switcher that starts Claude Code under the account a repository maps to. With
@@ -449,19 +456,19 @@ does not apply. `next` is the first FAIL's remedy, yours to run. From a terminal
 `node <plugin root>/dw-sdlc/src/cli.ts doctor`, the root being the `installPath` of `sdlc@dw-sdlc` in
 `claude plugin list --json`.
 
-| line               | checks                                                                                              | when it is not there                                                                          |
-| ------------------ | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `jq`               | `jq` on PATH                                                                                        | FAIL: every guard passes every call                                                           |
-| `plugin`           | `sdlc@dw-sdlc` installed and enabled                                                                | FAIL, with the install command                                                                |
-| `package`          | the `dw-sdlc` the plugin links against the one the repository's `package.json` pins                 | WARN `drift:`, naming `claude plugin update sdlc@dw-sdlc` or the pin; INFO with no pin        |
-| `bin`              | the `dw-sdlc` first on `PATH` against the plugin's `bin/dw-sdlc`                                    | WARN when another comes first or the plugin ships no bin; INFO with no plugin or no `dw-sdlc` |
-| `sessions`         | [`sdlc-sessions`](../sdlc-sessions/README.md) installed and enabled                                 | INFO when not installed, WARN when disabled; never a FAIL                                     |
-| `hc`               | herdr's `hc`, which a Lead starts its Workers through, in the agent's login shell                   | WARN with `sdlc-sessions` enabled, INFO without it                                            |
-| `rtk`              | rtk not wired by hand beside the plugin's hook; misbehaving filters excluded (`find` below 0.46.0)  | FAIL when wired by hand, WARN for a missing exclusion; PASS with no rtk                       |
-| `safe chain`       | [Safe Chain](https://github.com/AikidoSec/safe-chain), Aikido's npm blocklist, with `npm` behind it | WARN: the agent's shell reaches the registry without the blocklist                            |
-| `pnpm release age` | pnpm's global `minimumReleaseAge` at 10080 minutes, 7 days, or more                                 | WARN, with the `pnpm config set --global` line                                                |
-| `commit signing`   | `commit.gpgsign` true in the global git config                                                      | WARN: commits go out unsigned                                                                 |
-| `config`           | the resolved config of the repository holding `--root` or the current directory                     | FAIL on an invalid layer, each problem named, and the commit rules off where none hold        |
+| line               | checks                                                                                             | when it is not there                                                                 |
+| ------------------ | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `jq`               | `jq` on PATH                                                                                       | FAIL: every guard passes every call                                                  |
+| `plugin`           | `sdlc@dw-sdlc` installed and enabled                                                               | FAIL, with the install command                                                       |
+| `package`          | the `dw-sdlc` the plugin links against the one the repository's `package.json` pins                | WARN `drift:`, naming `claude plugin update sdlc@dw-sdlc` or the pin; INFO with none |
+| `bin`              | the `dw-sdlc` first on `PATH` against the plugin's `bin/dw-sdlc`                                   | WARN when another comes first or the plugin ships no bin; INFO with neither          |
+| `sessions`         | [`sdlc-sessions`](../sdlc-sessions/README.md) installed and enabled                                | INFO when not installed, WARN when disabled; never a FAIL                            |
+| `hc`               | herdr's `hc`, which a Lead starts its Workers through, in the agent's login shell                  | WARN with `sdlc-sessions` enabled, INFO without it                                   |
+| `rtk`              | rtk not wired by hand beside the plugin's hook; misbehaving filters excluded (`find` below 0.46.0) | FAIL when wired by hand, WARN for a missing exclusion; PASS with no rtk              |
+| `safe chain`       | [Safe Chain](https://github.com/AikidoSec/safe-chain), Aikido's blocklist, behind `npm`            | WARN: the agent's shell reaches the registry without the blocklist                   |
+| `pnpm release age` | pnpm's global `minimumReleaseAge` at 10080 minutes, 7 days, or more                                | WARN, with the `pnpm config set --global` line                                       |
+| `commit signing`   | `commit.gpgsign` true in the global git config                                                     | WARN: commits go out unsigned                                                        |
+| `config`           | the resolved config of the repository holding `--root` or the current directory                    | FAIL on an invalid layer, each problem named, the commit rules off                   |
 
 Safe Chain, the release age and commit signing guard the supply chain; the guards work without them.
 
@@ -594,7 +601,7 @@ instruction. How the script decides is in
 the agent's steps are in its [`SKILL.md`](skills/sdlc-pr-ship/SKILL.md).
 
 `/sdlc-pr-review` reviews a pull request before `/sdlc-pr-ship`: on your own pull request you pick from
-one table what the agent fixes, on another author's it only reports and posts, and a Finding left open is a review thread that parks the Ship script for you
+one table what the agent fixes, on another author's it only reports and posts; a Finding left open is a thread that parks the Ship script
 ([ADR 0036](../../docs/adr/0036-the-review-skill-posts-only-open-findings-as-threads.md),
 [`SKILL.md`](skills/sdlc-pr-review/SKILL.md)).
 

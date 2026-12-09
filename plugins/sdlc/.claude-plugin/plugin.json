@@ -78,6 +78,16 @@
             "timeout": 30
           }
         ]
+      },
+      {
+        "matcher": "Bash|Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/doc-refs-report.sh\"",
+            "timeout": 30
+          }
+        ]
       }
     ]
   }
