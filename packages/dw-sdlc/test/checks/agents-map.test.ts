@@ -336,3 +336,58 @@ describe("the agents-map Check's options", () => {
     ])
   })
 })
+
+/** The `workspaceSkills` setting of the issue's monorepo: a package's own skills under `packages/<name>/skills`. */
+const WORKSPACE = { workspaceSkills: ["packages/*/skills/*"] }
+const UI_SKILL = { "packages/ui/skills/ui-kit/SKILL.md": "---\nname: ui-kit\n---\n" }
+
+/** A repository with the tdd skill kept in .claude/skills itself, no .agents/skills, and the ui-kit link. */
+function claudeOnly(setting: unknown): string {
+  const root = withMap(UI_SKILL, setting)
+  rmSync(join(root, ".agents"), { recursive: true })
+  rmSync(join(root, ".claude/skills/tdd"))
+  mkdirSync(join(root, ".claude/skills/tdd"))
+  writeFileSync(join(root, ".claude/skills/tdd/SKILL.md"), "")
+  link(root, "ui-kit", "../../packages/ui/skills/ui-kit")
+  return root
+}
+
+describe("the agents-map Check on a workspace package's skills", () => {
+  it("passes a .claude/skills link to a directory a workspaceSkills glob matches, with no skill or lock entry", () => {
+    const root = withMap(UI_SKILL, WORKSPACE)
+    link(root, "ui-kit", "../../packages/ui/skills/ui-kit")
+    const run = runBin(["check", "agents-map"], root)
+    assert.equal(run.status, 0, run.stdout)
+  })
+
+  it("fails that link without the option, naming the option in the remedy", () => {
+    const root = withMap(UI_SKILL)
+    link(root, "ui-kit", "../../packages/ui/skills/ui-kit")
+    const run = runBin(["gate"], root)
+    assert.equal(run.status, 1)
+    assert.deepEqual(failures(run.stdout), [
+      '.claude/skills/ui-kit: agents-map: .agents/skills holds no skill "ui-kit", and no workspaceSkills glob matches its target — remove it, move the skill into .agents/skills, or add a gate.checks.agents-map.workspaceSkills glob that matches its target'
+    ])
+  })
+
+  it("fails a link that dangles and one that resolves outside the repository, with the option set", () => {
+    const root = withMap(UI_SKILL, WORKSPACE)
+    link(root, "gone", "../../packages/ui/skills/gone")
+    link(root, "away", "../../..")
+    const run = runBin(["gate"], root)
+    assert.equal(run.status, 1)
+    assert.deepEqual(failures(run.stdout), [
+      '.claude/skills/away: agents-map: links to "../../..", outside the repository — point it at a skill inside the repository, or remove it',
+      '.claude/skills/gone: agents-map: links to "../../packages/ui/skills/gone", which does not exist — point it at a skill that exists, or remove it'
+    ])
+  })
+
+  it("leaves the link out of the lock where .claude/skills is the skills directory, and only under the option", () => {
+    assert.equal(runBin(["gate"], claudeOnly(WORKSPACE)).status, 0)
+    const run = runBin(["gate"], claudeOnly(true))
+    assert.equal(run.status, 1)
+    assert.deepEqual(failures(run.stdout), [
+      '.claude/skills/ui-kit: agents-map: skill "ui-kit" is not in skills-lock.json — add it through the skills CLI, or remove the directory'
+    ])
+  })
+})

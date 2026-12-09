@@ -309,7 +309,7 @@ export const CASES: Case[] = [
       gate: {
         checks: {
           primitives: { file: ".ai/primitives.json", roots: ["src", "scripts"] },
-          "agents-map": { file: "AGENTS.md", maxBytes: 8192 },
+          "agents-map": { file: "AGENTS.md", maxBytes: 8192, workspaceSkills: ["packages/*/skills/*"] },
           "markdown-budget": {
             budgets: [
               { glob: "docs/agents/*.md", maxBytes: 4096 },

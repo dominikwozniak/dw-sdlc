@@ -83,6 +83,20 @@ schema's description of each one names its options and defaults.
 Each Check's options and defaults:
 [its description in the schema](https://github.com/dominikwozniak/dw-sdlc/blob/main/packages/dw-sdlc/config/agentic.config.schema.json).
 
+`agents-map` holds every `.claude/skills` entry to a skill in `.agents/skills` and `skills-lock.json`.
+A monorepo whose packages ship their own skills links them in through `workspaceSkills`:
+
+```json
+{ "gate": { "checks": { "agents-map": { "workspaceSkills": ["packages/*/skills/*"] } } } }
+```
+
+```sh
+ln -s ../../packages/ui/skills/ui-kit .claude/skills/ui-kit
+```
+
+A link in `.claude/skills` that resolves to a directory a glob matches passes with no skill in
+`.agents/skills` and no lock entry. A link that dangles or resolves outside the repository still fails.
+
 ## The Ship script
 
 `dw-sdlc pr ship [<n>] [-R owner/name]` reads one pull request through an authenticated `gh` and answers
