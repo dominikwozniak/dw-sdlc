@@ -50,7 +50,8 @@ describe("inference, with no config file", () => {
       commitOnProtected: "allow",
       filteredOutput: "deny",
       envFiles: DEFAULT_ENV_FILES,
-      protectedBranches: ["master", "main", "production"]
+      protectedBranches: ["master", "main", "production"],
+      immutablePaths: []
     })
     assert.deepEqual(config.gate, { steps: [], drift: "fail", checks: { run: [] } })
     assert.deepEqual(config.pr, { merge: "ask", ciUnavailable: "ci" })
@@ -117,7 +118,8 @@ describe("the committed file", () => {
       commitOnProtected: "allow",
       filteredOutput: "deny",
       envFiles: DEFAULT_ENV_FILES,
-      protectedBranches: ["master"]
+      protectedBranches: ["master"],
+      immutablePaths: []
     })
     assert.deepEqual(config.gate, {
       steps: ["pnpm lint"],
@@ -172,7 +174,8 @@ describe("the committed file", () => {
       commitOnProtected: "allow",
       filteredOutput: "deny",
       envFiles: DEFAULT_ENV_FILES,
-      protectedBranches: ["main"]
+      protectedBranches: ["main"],
+      immutablePaths: []
     })
   })
 
@@ -212,7 +215,8 @@ describe("the local file", () => {
       commitOnProtected: "allow",
       filteredOutput: "deny",
       envFiles: { ...DEFAULT_ENV_FILES, policy: "deny", deny: [...DEFAULT_ENV_FILES.deny, ".env.staging"] },
-      protectedBranches: ["master", "staging"]
+      protectedBranches: ["master", "staging"],
+      immutablePaths: []
     })
     assert.deepEqual(config.worktree.setup, ["pnpm install"])
   })
@@ -446,6 +450,23 @@ describe("the local file", () => {
     assert.equal(problems.length, 1)
     assert.equal(problems[0]?.path, "guardrails.protectedBranches")
     assert.match(problems[0]?.message ?? "", /drops "main", "production"/)
+  })
+
+  it("may add an immutable path, never drop one; a dropped layer keeps the committed globs", () => {
+    const committed = { guardrails: { immutablePaths: ["db/migrate/*"] } }
+    const added = repo({
+      files: { [COMMITTED_FILE]: committed, [LOCAL_FILE]: { guardrails: { immutablePaths: ["db/migrate/*", "a/*"] } } }
+    })
+    assert.deepEqual(resolveConfig(added).problems, [])
+    assert.deepEqual(resolveConfig(added).config.guardrails.immutablePaths, ["db/migrate/*", "a/*"])
+
+    const dropped = repo({
+      files: { [COMMITTED_FILE]: committed, [LOCAL_FILE]: { guardrails: { immutablePaths: ["a/*"] } } }
+    })
+    const { config, problems } = resolveConfig(dropped)
+    assert.equal(problems[0]?.path, "guardrails.immutablePaths")
+    assert.match(problems[0]?.message ?? "", /drops "db\/migrate\/\*"/)
+    assert.deepEqual(config.guardrails.immutablePaths, ["db/migrate/*"])
   })
 })
 

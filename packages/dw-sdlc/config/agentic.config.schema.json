@@ -107,6 +107,15 @@
           },
           "uniqueItems": true,
           "default": []
+        },
+        "immutablePaths": {
+          "description": "Globs of the files an agent may not edit once they have shipped. An `Edit`, `Write`, `MultiEdit` or `NotebookEdit` of a path that a glob selects and that exists on origin's default branch (`baseBranch`, under `auto` the branch `origin/HEAD` names) is refused; a new file, or one not yet on that branch, stays editable, and a file no glob selects is never judged. Read and Grep are never refused, and a Bash write is out of scope. Globs are matched against the path relative to the repository root as `envFiles` globs are: `*` and `?` as in a shell pattern (`*` crosses `/`), a leading `**/` means at any depth, no brace groups. Answered from local objects, so as fresh as the last `git fetch`; with no origin ref the edit passes. Default none. The local override may add globs, never remove them.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
         }
       },
       "additionalProperties": false

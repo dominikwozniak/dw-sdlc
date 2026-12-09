@@ -21,7 +21,8 @@ def strictest: {
   commitOnProtected: "deny",
   filteredOutput: "deny",
   envFiles: {policy: "deny", allow: [], deny: default_deny},
-  protectedBranches: ["master", "main", "production"]
+  protectedBranches: ["master", "main", "production"],
+  immutablePaths: []
 };
 
 # pr.merge and pr.ciUnavailable while any layer is invalid: the Ship script merges nothing itself and no
@@ -29,10 +30,12 @@ def strictest: {
 def strictest_pr: {merge: "ask", ciUnavailable: "ci"};
 
 # A resolved config as it runs while any layer is invalid; worker has no strictest value and keeps what the
-# valid layers name, footprint too, but for the local `resolve` keeps. So does guardrails.neverEnding.
+# valid layers name, footprint too, but for the local `resolve` keeps. So do guardrails.neverEnding and
+# guardrails.immutablePaths: the strictest set has no entries of its own.
 def on_strictest:
   .guardrails.neverEnding as $rows
-  | .guardrails = (strictest + (if $rows == null then {} else {neverEnding: $rows} end))
+  | .guardrails.immutablePaths as $paths
+  | .guardrails = (strictest + {immutablePaths: $paths} + (if $rows == null then {} else {neverEnding: $rows} end))
   | .pr += strictest_pr;
 
 # The preset each commit.convention names. `conventional` is Conventional Commits; `ticket-key` is a ticket
@@ -51,7 +54,8 @@ def defaults($inferred): {
     commitOnProtected: "allow",
     filteredOutput: "deny",
     envFiles: {policy: "git", allow: ["**/.env.example", "**/.env.sample", "**/.env.template"], deny: default_deny},
-    protectedBranches: ["master", "main", "production"]
+    protectedBranches: ["master", "main", "production"],
+    immutablePaths: []
   },
   commit: {},
   gate: ({steps: [], drift: "fail", checks: {run: []}} + ($inferred.gate // {})),
@@ -87,7 +91,7 @@ def _problem($path; $message): {file: local_file, path: $path, message: $message
 
 # Every guardrail the local layer sets less strictly than what it would override: a lower-ranked
 # forcePush, commitOnProtected, filteredOutput or envFiles.policy, a dropped protected branch, an
-# added envFiles.allow entry, a dropped envFiles.deny entry, a dropped neverEnding command.
+# added envFiles.allow entry, a dropped envFiles.deny entry, a dropped neverEnding command or immutable path.
 def loosenings($base; $local):
   if $local == null then []
   else [
@@ -118,7 +122,12 @@ def loosenings($base; $local):
       | (($base.neverEnding // []) | map(.command)) - ($local.neverEnding | map(.command)) as $dropped
       | select(($dropped | length) > 0)
       | _problem("guardrails.neverEnding";
-          "drops \($dropped | map(tojson) | join(", ")); the local file may add never-ending commands, never remove them"))
+          "drops \($dropped | map(tojson) | join(", ")); the local file may add never-ending commands, never remove them")),
+    (select($local.immutablePaths != null)
+      | ($base.immutablePaths - $local.immutablePaths) as $dropped
+      | select(($dropped | length) > 0)
+      | _problem("guardrails.immutablePaths";
+          "drops \($dropped | map(tojson) | join(", ")); the local file may add immutable paths, never remove them"))
   ] end;
 
 # Each local pr key less strict than the one it would override: merge auto over ask, ciUnavailable gate

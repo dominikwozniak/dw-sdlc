@@ -1,6 +1,6 @@
 #!/bin/bash
-# The git readers lib.sh sources: a git command's verb and options, a push's targets, the branch a
-# repository stands on. Not a hook: lib.sh sources it after lib-words.sh, whose WORDS it reads.
+# The git readers lib.sh sources: a git command's verb, options and push targets, the branch a repo
+# stands on, the path helpers of the file guards. Not a hook: sourced after lib-words.sh, whose WORDS it reads.
 # --- git ----------------------------------------------------------------------------------------
 
 GUARD_PUSH_LOC=""
@@ -435,4 +435,36 @@ guard_worktree_main() {
   common_dir=$(git -C "$1" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || return 1
   [[ "$git_dir" != "$common_dir" ]] || return 1
   dirname "$common_dir"
+}
+
+# --- paths in a repository ----------------------------------------------------------------------
+
+# guard_normalize_path <abs-path> — `.` and `..` segments folded, repeated slashes collapsed.
+guard_normalize_path() {
+  local seg rest="$1" out=""
+  while [[ -n "$rest" ]]; do
+    seg="${rest%%/*}"
+    if [[ "$rest" == */* ]]; then rest="${rest#*/}"; else rest=""; fi
+    case "$seg" in
+      '' | .) ;;
+      ..) out="${out%/*}" ;;
+      *) out="$out/$seg" ;;
+    esac
+  done
+  printf '%s' "${out:-/}"
+}
+
+# guard_glob_matches <glob> <relative-path> — 0 when a config entry selects the file: a shell pattern on
+# the whole path, `*` crossing `/`, a leading `**/` at any depth. `[` and `\` are literal, as in
+# dw-sdlc/src/agentic-config.ts, whose settings backstop has no bracket expression.
+guard_glob_matches() {
+  local glob="$1" rel="$2"
+  glob="${glob//\\/\\\\}"
+  glob="${glob//\[/\\[}"
+  if [[ "$glob" == "**/"* ]]; then
+    glob="${glob#\*\*/}"
+    [[ "$rel" == $glob || "$rel" == */$glob ]]
+    return
+  fi
+  [[ "$rel" == $glob ]]
 }

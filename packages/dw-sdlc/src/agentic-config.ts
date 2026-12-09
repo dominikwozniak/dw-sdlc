@@ -10,6 +10,7 @@ import { mainCheckout } from "./git.ts"
 
 // The checkout helpers live beside gitDirs; every command reads them from here, with the config.
 export { findRepository, mainCheckout, repositoryRoot } from "./git.ts"
+import { inferGate, inferPackageManagers } from "./agentic-infer.ts"
 import { validate } from "./json-schema.ts"
 import { parseObject } from "./json-text.ts"
 
@@ -64,6 +65,7 @@ export type Guardrails = {
   envFiles: EnvFiles
   protectedBranches: string[]
   neverEnding?: NeverEndingRow[]
+  immutablePaths: string[]
 }
 /** `guardrails` as one layer writes it: every key optional, `envFiles` key by key. */
 export type GuardrailsLayer = Partial<Omit<Guardrails, "envFiles">> & { envFiles?: Partial<EnvFiles> }
@@ -161,7 +163,8 @@ export const STRICTEST_GUARDRAILS: Guardrails = {
   commitOnProtected: "deny",
   filteredOutput: "deny",
   envFiles: { policy: "deny", allow: [], deny: [...DEFAULT_ENV_DENY] },
-  protectedBranches: ["master", "main", "production"]
+  protectedBranches: ["master", "main", "production"],
+  immutablePaths: []
 }
 
 /** What the Ship script runs on while any layer is invalid, and with nothing declared: it merges nothing itself. */
@@ -186,7 +189,8 @@ export const DEFAULT_GUARDRAILS: Guardrails = {
     allow: ["**/.env.example", "**/.env.sample", "**/.env.template"],
     deny: [...DEFAULT_ENV_DENY]
   },
-  protectedBranches: ["master", "main", "production"]
+  protectedBranches: ["master", "main", "production"],
+  immutablePaths: []
 }
 
 function cloneGuardrails(source: Guardrails): Guardrails {
@@ -197,7 +201,8 @@ function cloneGuardrails(source: Guardrails): Guardrails {
     commitOnProtected: source.commitOnProtected,
     filteredOutput: source.filteredOutput,
     envFiles: { policy: source.envFiles.policy, allow: [...source.envFiles.allow], deny: [...source.envFiles.deny] },
-    protectedBranches: [...source.protectedBranches]
+    protectedBranches: [...source.protectedBranches],
+    immutablePaths: [...source.immutablePaths]
   }
 }
 
@@ -208,14 +213,6 @@ export const COMMIT_PATTERNS: Record<CommitConvention, string> = {
     "^\\[[A-Z][A-Z0-9]*-[0-9]+\\] (build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\\([^)]+\\))?!?: .+",
   conventional: "^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\\([^)]+\\))?!?: .+"
 }
-
-const NODE_LOCKFILES: [string, NodePackageManager][] = [
-  ["pnpm-lock.yaml", "pnpm"],
-  ["package-lock.json", "npm"],
-  ["yarn.lock", "yarn"],
-  ["bun.lock", "bun"],
-  ["bun.lockb", "bun"]
-]
 
 function show(value: unknown): string {
   return JSON.stringify(value)
@@ -273,42 +270,6 @@ function readLayer(checkouts: string[], file: string): Layer {
   return { state: "valid", value: result.value, problems: [], source, namesLocal: result.value.footprint === "local" }
 }
 
-function inferPackageManagers(root: string): ResolvedConfig["packageManagers"] {
-  const managers: ResolvedConfig["packageManagers"] = {}
-  const lockfile = NODE_LOCKFILES.find(([file]) => existsSync(join(root, file)))
-  if (lockfile !== undefined) {
-    managers.node = lockfile[1]
-  }
-  return managers
-}
-
-/** Whether `package.json` at `root` declares a `check` script; a missing or unreadable manifest has none. */
-function hasCheckScript(root: string): boolean {
-  let manifest: unknown
-  try {
-    manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8"))
-  } catch {
-    return false
-  }
-  if (typeof manifest !== "object" || manifest === null || !("scripts" in manifest)) {
-    return false
-  }
-  const { scripts } = manifest
-  return typeof scripts === "object" && scripts !== null && "check" in scripts && typeof scripts.check === "string"
-}
-
-/**
- * The Gate with nothing declared: `pnpm check` where the manifest has a `check` script, else no command;
- * no Step, no Check, and the watch for Drift on.
- */
-function inferGate(root: string): Gate {
-  const gate: Gate = { steps: [], drift: "fail", checks: { run: [] } }
-  if (hasCheckScript(root)) {
-    gate.command = "pnpm check"
-  }
-  return gate
-}
-
 /**
  * The bottom layer: the package manager the lockfile implies, the Gate command the manifest's `check`
  * script implies, plus the defaults every key falls back to. No commit convention: only a file sets
@@ -358,11 +319,16 @@ function rank(key: keyof typeof STRICTNESS, value: string): number {
 const LOOSENS = "the local file may tighten guardrails, never loosen them"
 /** The guardrails that hold one value, each ranked under its own name in `STRICTNESS`. */
 const RANKED_GUARDRAILS = ["forcePush", "commitOnProtected", "filteredOutput"] as const
+/** The guardrails that are lists the local layer may add to, never remove from, with what its entries are. */
+const LIST_GUARDRAILS = [
+  ["protectedBranches", "protected branches"],
+  ["immutablePaths", "immutable paths"]
+] as const
 
 /**
  * Every guardrail the local layer sets less strictly than what it would override: a lower-ranked
  * `forcePush`, `commitOnProtected`, `filteredOutput` or `envFiles.policy`, an added `envFiles.allow`
- * entry, a dropped `envFiles.deny` entry, a dropped protected branch, a dropped `neverEnding` command.
+ * entry, a dropped `envFiles.deny` entry, protected branch, `neverEnding` command or immutable path.
  */
 function loosenings(base: Guardrails, local: GuardrailsLayer | undefined): Problem[] {
   if (local === undefined) {
@@ -397,12 +363,11 @@ function loosenings(base: Guardrails, local: GuardrailsLayer | undefined): Probl
       problems.push({ file: LOCAL_FILE, path: "guardrails.envFiles.deny", message })
     }
   }
-  if (local.protectedBranches !== undefined) {
-    const kept = new Set(local.protectedBranches)
-    const dropped = base.protectedBranches.filter((branch) => !kept.has(branch))
+  for (const [key, noun] of LIST_GUARDRAILS) {
+    const dropped = local[key] === undefined ? [] : base[key].filter((entry) => !local[key]?.includes(entry))
     if (dropped.length > 0) {
-      const message = `drops ${dropped.map(show).join(", ")}; the local file may add protected branches, never remove them`
-      problems.push({ file: LOCAL_FILE, path: "guardrails.protectedBranches", message })
+      const message = `drops ${dropped.map(show).join(", ")}; the local file may add ${noun}, never remove them`
+      problems.push({ file: LOCAL_FILE, path: `guardrails.${key}`, message })
     }
   }
   if (local.neverEnding !== undefined) {
@@ -487,8 +452,8 @@ export function resolveConfig(root: string): Resolution {
     const named = localState === "valid" ? local.value?.footprint : undefined
     const footprint = named ?? (committed.namesLocal === true || local.namesLocal === true ? "local" : config.footprint)
     const pr = { ...config.pr, ...STRICTEST_PR }
-    const { neverEnding } = config.guardrails
-    const guardrails = cloneGuardrails({ ...STRICTEST_GUARDRAILS, ...(neverEnding && { neverEnding }) })
+    const { neverEnding, immutablePaths } = config.guardrails
+    const guardrails = cloneGuardrails({ ...STRICTEST_GUARDRAILS, ...(neverEnding && { neverEnding }), immutablePaths })
     config = { ...config, guardrails, pr, footprint }
   }
   return {

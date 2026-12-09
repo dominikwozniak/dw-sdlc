@@ -58,22 +58,23 @@ Each Bash rule holds wherever the shell runs a command: indented, after a separa
 a substitution, behind `sudo`, `env`, `xargs`, `timeout`, `find -exec`, `bash -c`, `eval` or `rtk`,
 and in a heredoc a shell reads, within the [known limits](#known-limits).
 
-| topic                                                         | refuses                                                            | passes                                         | config key                       |
-| ------------------------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------- | -------------------------------- |
-| [Destructive git](#destructive-git)                           | `reset --hard` over changes, `clean -f`, `stash clear`, `prune`    | `reset --hard` on a clean tree, a dry run      | —                                |
-| [Forced branch delete](#forced-branch-delete)                 | `branch -D` of a branch not yet on the base                        | `branch -D` of a Landed branch, `branch -d`    | `baseBranch`                     |
-| [Push](#push)                                                 | a bare force push, a push to a protected branch, a remote delete   | a lease push to an unprotected branch          | `protectedBranches`, `forcePush` |
-| [Commit on a protected branch](#commit-on-a-protected-branch) | a commit, merge, cherry-pick or revert there                       | everything, by default                         | `commitOnProtected`              |
-| [GitHub CLI](#github-cli)                                     | `gh repo delete`, `--delete-branch`, a ref delete through `gh api` | every other `gh` call                          | —                                |
-| [rm and find](#rm-and-find)                                   | `rm` aimed at `/`, `~`, `.` or a `.git`; `find -delete`; `shred`   | `rm` of a path inside the tree                 | —                                |
-| [Env files](#env-files)                                       | an env file the repository does not vouch for                      | a tracked or allowed env file                  | `envFiles`                       |
-| [Credentials](#credentials)                                   | reading `~/.ssh`, `~/.aws` and friends; a secret in `curl`         | everything else                                | —                                |
-| [Package manager](#package-manager)                           | `npm`, `npx`, `yarn`, `bun` in a pnpm repository                   | them in any other repository                   | `packageManagers.node`           |
-| [Filtered output](#filtered-output)                           | a check command piped into `head`, `tail`, `grep` and the like     | `tee`, a redirect, a pipe on any other command | `filteredOutput`                 |
-| [Never-ending commands](#never-ending-commands)               | a dev server, a watcher or an editor prompt in the foreground      | the same in the background, the run-once form  | `neverEnding`                    |
-| [Commit hygiene](#commit-hygiene)                             | a subject off the convention, a missing trailer, `git add -A`      | a subject that matches, files staged by name   | `commit.*`                       |
-| [App Store Connect](#app-store-connect)                       | every `asc` write, a store script with `--confirm`                 | reads, `--dry-run`                             | —                                |
-| [Large file](#large-file)                                     | nothing: it flags a written file over 256 KiB                      | —                                              | `CLAUDE_MAX_WRITE_BYTES`         |
+| topic                                                | refuses                                                            | passes                                         | config key                       |
+| ---------------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------- | -------------------------------- |
+| [Destructive git](#destructive-git)                  | `reset --hard` over changes, `clean -f`, `stash clear`, `prune`    | `reset --hard` on a clean tree, a dry run      | —                                |
+| [Forced branch delete](#forced-branch-delete)        | `branch -D` of a branch not yet on the base                        | `branch -D` of a Landed branch, `branch -d`    | `baseBranch`                     |
+| [Push](#push)                                        | a bare force push, a push to a protected branch, a remote delete   | a lease push to an unprotected branch          | `protectedBranches`, `forcePush` |
+| [Commit on protected](#commit-on-a-protected-branch) | a commit, merge, cherry-pick or revert there                       | everything, by default                         | `commitOnProtected`              |
+| [GitHub CLI](#github-cli)                            | `gh repo delete`, `--delete-branch`, a ref delete through `gh api` | every other `gh` call                          | —                                |
+| [rm and find](#rm-and-find)                          | `rm` aimed at `/`, `~`, `.` or a `.git`; `find -delete`; `shred`   | `rm` of a path inside the tree                 | —                                |
+| [Env files](#env-files)                              | an env file the repository does not vouch for                      | a tracked or allowed env file                  | `envFiles`                       |
+| [Credentials](#credentials)                          | reading `~/.ssh`, `~/.aws` and friends; a secret in `curl`         | everything else                                | —                                |
+| [Package manager](#package-manager)                  | `npm`, `npx`, `yarn`, `bun` in a pnpm repository                   | them in any other repository                   | `packageManagers.node`           |
+| [Filtered output](#filtered-output)                  | a check command piped into `head`, `tail`, `grep` and the like     | `tee`, a redirect, a pipe on any other command | `filteredOutput`                 |
+| [Never-ending commands](#never-ending-commands)      | a dev server, a watcher or an editor prompt in the foreground      | the same in the background, the run-once form  | `neverEnding`                    |
+| [Shipped files](../../docs/guards/shipped-files.md)  | an edit of a shipped file an `immutablePaths` glob names           | a new or unshipped file, any other file        | `immutablePaths`                 |
+| [Commit hygiene](#commit-hygiene)                    | a subject off the convention, a missing trailer, `git add -A`      | a subject that matches, files staged by name   | `commit.*`                       |
+| [App Store Connect](#app-store-connect)              | every `asc` write, a store script with `--confirm`                 | reads, `--dry-run`                             | —                                |
+| [Large file](#large-file)                            | nothing: it flags a written file over 256 KiB                      | —                                              | `CLAUDE_MAX_WRITE_BYTES`         |
 
 Every refusal ends with the same line, naming the plugin:
 
@@ -609,21 +610,22 @@ which you type at the start of your next message ([ADR
 Every key is in the schema, `dw-sdlc/config/agentic.config.schema.json`, with its order from strictest
 to loosest.
 
-| key                                   | default                                     | read by                                                    |
-| ------------------------------------- | ------------------------------------------- | ---------------------------------------------------------- |
-| `guardrails.protectedBranches`        | `master`, `main`, `production`              | the push and commit guards, `dw-sdlc recap`                |
-| `guardrails.forcePush`                | `lease`                                     | the push guard, `fix-conflicts`                            |
-| `guardrails.commitOnProtected`        | `allow`                                     | the commit guard                                           |
-| `guardrails.envFiles`                 | `git`; examples allowed, Rails' keys denied | the env guard, the setup's deny rules                      |
-| `guardrails.filteredOutput`           | `deny`                                      | the filtered-output guard                                  |
-| `guardrails.neverEnding`              | none, the built-in rows alone               | the never-ending guard                                     |
-| `packageManagers.node`                | from the lockfile                           | the package-manager guard, the setup                       |
-| `commit.convention`, `commit.pattern` | none, the subject unchecked                 | the commit guard, the Commit hook, `/sdlc-pr-open`'s title |
-| `commit.trailer`                      | none                                        | the commit guard                                           |
-| `baseBranch`                          | `auto`, the branch `origin/HEAD` names      | the branch-delete guard, the Sweep                         |
-| `gate.*`                              | `gate.command` from the `check` script      | the Gate, the filtered-output guard, the setup             |
-| `pr.merge`                            | `ask`                                       | the Ship script                                            |
-| `review.skill`                        | none, the built-in Lenses alone             | `dw-sdlc pr review`, for `/sdlc-pr-review`                 |
-| `worktree.setup`                      | none                                        | the session-start report                                   |
-| `footprint`                           | `github`                                    | the Ship script, `/sdlc-pr-open`, `sdlc-sessions`          |
-| `worker.command`                      | `claude`                                    | the setup, and `sdlc-sessions`                             |
+| key                             | default                                     | read by                                            |
+| ------------------------------- | ------------------------------------------- | -------------------------------------------------- |
+| `guardrails.protectedBranches`  | `master`, `main`, `production`              | the push and commit guards, `dw-sdlc recap`        |
+| `guardrails.forcePush`          | `lease`                                     | the push guard, `fix-conflicts`                    |
+| `guardrails.commitOnProtected`  | `allow`                                     | the commit guard                                   |
+| `guardrails.envFiles`           | `git`; examples allowed, Rails' keys denied | the env guard, the setup's deny rules              |
+| `guardrails.filteredOutput`     | `deny`                                      | the filtered-output guard                          |
+| `guardrails.immutablePaths`     | none                                        | the shipped-file guard                             |
+| `guardrails.neverEnding`        | none, the built-in rows alone               | the never-ending guard                             |
+| `packageManagers.node`          | from the lockfile                           | the package-manager guard, the setup               |
+| `commit.convention`, `.pattern` | none, the subject unchecked                 | the commit guard and hook, `/sdlc-pr-open`'s title |
+| `commit.trailer`                | none                                        | the commit guard                                   |
+| `baseBranch`                    | `auto`, the branch `origin/HEAD` names      | the branch-delete guard, the Sweep                 |
+| `gate.*`                        | `gate.command` from the `check` script      | the Gate, the filtered-output guard, the setup     |
+| `pr.merge`                      | `ask`                                       | the Ship script                                    |
+| `review.skill`                  | none, the built-in Lenses alone             | `dw-sdlc pr review`, for `/sdlc-pr-review`         |
+| `worktree.setup`                | none                                        | the session-start report                           |
+| `footprint`                     | `github`                                    | the Ship script, `/sdlc-pr-open`, `sdlc-sessions`  |
+| `worker.command`                | `claude`                                    | the setup, and `sdlc-sessions`                     |
