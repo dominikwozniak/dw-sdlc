@@ -69,6 +69,7 @@ and in a heredoc a shell reads, within the [known limits](#known-limits).
 | [Credentials](#credentials)                                   | reading `~/.ssh`, `~/.aws` and friends; a secret in `curl`         | everything else                                | —                                |
 | [Package manager](#package-manager)                           | `npm`, `npx`, `yarn`, `bun` in a pnpm repository                   | them in any other repository                   | `packageManagers.node`           |
 | [Filtered output](#filtered-output)                           | a check command piped into `head`, `tail`, `grep` and the like     | `tee`, a redirect, a pipe on any other command | `filteredOutput`                 |
+| [Never-ending commands](#never-ending-commands)               | a dev server, a watcher or an editor prompt in the foreground      | the same in the background, the run-once form  | `neverEnding`                    |
 | [Commit hygiene](#commit-hygiene)                             | a subject off the convention, a missing trailer, `git add -A`      | a subject that matches, files staged by name   | `commit.*`                       |
 | [App Store Connect](#app-store-connect)                       | every `asc` write, a store script with `--confirm`                 | reads, `--dry-run`                             | —                                |
 | [Large file](#large-file)                                     | nothing: it flags a written file over 256 KiB                      | —                                              | `CLAUDE_MAX_WRITE_BYTES`         |
@@ -99,10 +100,6 @@ Refused by the sdlc plugin. If this is genuinely needed, the user runs it.
   computed at runtime, the target is unknown, so any untracked file refuses it. The whole tree is a
   pathspec of `.`, `*` or `**`, `./` alone, or the `:/` and `:(top)` magic.
 
-```text
-BLOCKED: 'git clean -fd' deletes untracked files.
-```
-
 ### Forced branch delete
 
 `block-dangerous-commands.sh`, always on.
@@ -115,12 +112,6 @@ BLOCKED: 'git clean -fd' deletes untracked files.
   written out: a `cd`, a pipe, a variable or an `xargs` could aim git elsewhere than the guard looks.
 - **Config:** `baseBranch`, default `auto`: the branch `origin/HEAD` names. Only local objects are
   read, so a base fetched before the merge refuses until `git fetch`.
-
-```text
-BLOCKED: 'git branch -D feat2' force-deletes a branch, and no base branch is known to check it
-against: origin/HEAD names no branch of origin. Run git remote set-head origin --auto, or set
-baseBranch in .ai/agentic.config.json.
-```
 
 ### Push
 
@@ -160,20 +151,12 @@ cherry-pick or revert on a protected branch. The default is `allow`.
 `--delete-branch`, and a `gh api` call that deletes a ref or a repository or force-updates a ref, REST
 or GraphQL.
 
-```text
-BLOCKED: 'gh repo delete x' deletes a GitHub repository.
-```
-
 ### rm and find
 
 `block-dangerous-commands.sh`, always on. It refuses `rm` aimed at `/`, `~`, `$HOME`, `..` and upward,
 the working directory by name (`$PWD`, `$(pwd)`, the repository root), or a `.git` with its objects,
 refs or logs, as any operand. `.`, `./*` and a bare `*` are refused too, unless a `cd` earlier in the
 command moved below the session's directory. `find -delete` and `shred` are refused.
-
-```text
-BLOCKED: 'rm -rf /' deletes from the root of the filesystem.
-```
 
 ### Env files
 
@@ -197,11 +180,6 @@ BLOCKED: 'rm -rf /' deletes from the root of the filesystem.
   `:edit`, `:fetch`, `:diff`, `encrypted:show`, `:edit`. No path names the secret. `diff --enroll`
   makes `git diff` decrypt after an `edit`.
 
-```text
-BLOCKED: 'cat .env' touches '.env' and git does not track it. guardrails.envFiles in
-.ai/agentic.config.json decides: …
-```
-
 ### Credentials
 
 `credential-leak-guard.sh`, always on. It refuses:
@@ -210,11 +188,6 @@ BLOCKED: 'cat .env' touches '.env' and git does not track it. guardrails.envFile
   `~/.pypirc`, `~/.pgpass`, the user's `~/.npmrc`;
 - an environment dump filtered for a credential-ish name, and printing such a variable's value;
 - a `curl` or `wget` carrying one of those or a dotenv file.
-
-```text
-BLOCKED: 'cat ~/.ssh/id_rsa' touches the credential store '~/.ssh/id_rsa'. SSH keys, cloud
-credentials and .netrc are the user's, not the agent's, and reading one puts it in a transcript.
-```
 
 ### Package manager
 
@@ -238,11 +211,6 @@ or a redirect before the verb does not hide it, and a `cd` moves the repository 
 - A read passes: `npm view`, `npm ls`, `npm audit`, and bun's `bun build`, `bun outdated`, `bun info`,
   `bun why`, `bun audit` and `bun pm ls`.
 
-```text
-BLOCKED: 'npm install' uses npm, npx, yarn or bun, and this repository's package manager is pnpm
-(packageManagers.node). Use 'pnpm install', 'pnpm add <pkg>', or 'pnpm dlx <cmd>' …
-```
-
 ### Filtered output
 
 `block-filtered-output.sh`. It refuses a check command piped into `head`, `tail`, `grep`, `egrep`,
@@ -256,10 +224,16 @@ BLOCKED: 'npm install' uses npm, npx, yarn or bun, and this repository's package
 - `| tee` and a redirect pass; a filter behind the `tee` is refused.
 - `guardrails.filteredOutput: "allow"` turns it off; the default is `"deny"`.
 
-```text
-BLOCKED: 'pnpm exec vitest' is piped into 'tail'. … Run 'pnpm exec vitest' unpiped, or redirect it
-with 'pnpm exec vitest > <file> 2>&1' and read the file.
-```
+### Never-ending commands
+
+`block-never-ending.sh`, on every call. It refuses a command that never exits on its own in the
+foreground, and names the command that returns: a dev server (`expo start`, `pnpm start`, `pnpm dev`) goes to the background, polled at `/status`; `expo
+run:ios|android` and `pnpm ios|android` take `--no-bundler`; a studio is the dev's; a watcher
+(`vitest --watch`, `tsc -w`, `jest --watch`) runs once; `git rebase -i`, `git
+add -p` and a `git commit` with no message take their non-interactive form. A call with
+`run_in_background: true` passes, as does `GIT_EDITOR=…` or `GIT_SEQUENCE_EDITOR=…`.
+`guardrails.neverEnding` adds rows, `{ "command": "pnpm storybook", "instead": "…" }`; the local file may
+add rows and never drop a committed one.
 
 ### Commit hygiene
 
@@ -635,6 +609,7 @@ to loosest.
 | `guardrails.commitOnProtected`        | `allow`                                     | the commit guard                                           |
 | `guardrails.envFiles`                 | `git`; examples allowed, Rails' keys denied | the env guard, the setup's deny rules                      |
 | `guardrails.filteredOutput`           | `deny`                                      | the filtered-output guard                                  |
+| `guardrails.neverEnding`              | none, the built-in rows alone               | the never-ending guard                                     |
 | `packageManagers.node`                | from the lockfile                           | the package-manager guard, the setup                       |
 | `commit.convention`, `commit.pattern` | none, the subject unchecked                 | the commit guard, the Commit hook, `/sdlc-pr-open`'s title |
 | `commit.trailer`                      | none                                        | the commit guard                                           |

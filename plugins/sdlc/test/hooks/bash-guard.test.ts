@@ -132,6 +132,19 @@ describe("block-filtered-output fires on a pipe (this repository: gate.command i
   allowed("a command that is no check command", "ls -la | head")
 })
 
+describe("block-never-ending fires on every foreground call", () => {
+  refused("a dev server", "pnpm dev")
+  refused("a watcher behind a compound command", "pnpm i && vitest --watch")
+  allowed("a test run", "vitest run")
+  it("a dev server in the background passes", () => {
+    const payload = {
+      ...bashPayload("pnpm dev", REPO_ROOT),
+      tool_input: { command: "pnpm dev", run_in_background: true }
+    }
+    expectExit(runHook("bash-guard", payload), 0)
+  })
+})
+
 describe("an ask waits for every guard, so a later refusal still wins", () => {
   const ask = initRepo(join(scratch("dispatch"), "ask"), { branch: "feat" })
   writeJson(join(ask, ".ai", "agentic.config.json"), { guardrails: { forcePush: "ask" } })

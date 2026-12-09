@@ -22,6 +22,8 @@ GUARD_CWD=""
 # Where the shell stands at the segment being judged: the payload's cwd, moved by a literal `cd`.
 GUARD_SHELL_DIR=""
 GUARD_COMMAND=""
+# `true` when the Bash call runs in the background, `false` otherwise.
+GUARD_BACKGROUND="false"
 GUARD_FILE_PATH=""
 GUARD_CONFIG=""
 GUARD_CONFIG_ROOT=""
@@ -37,6 +39,7 @@ GUARD_LAYER_JSON="null"
 guard_read_payload() {
   GUARD_FILE_PATH=""
   GUARD_GLOB=""
+  GUARD_BACKGROUND="false"
   if [[ "${1:-}" == "--bash-command" ]]; then
     GUARD_EVENT="PreToolUse"
     GUARD_TOOL="Bash"
@@ -49,12 +52,13 @@ guard_read_payload() {
   command -v jq >/dev/null 2>&1 || return 1
   GUARD_PAYLOAD=$(cat)
   [[ -n "$GUARD_PAYLOAD" ]] || return 1
-  # One jq call for the six fields, each closed by \001 so a multi-line command survives `read`.
+  # One jq call for the seven fields, each closed by \001 so a multi-line command survives `read`.
   local fields field count=0
   fields=$(jq -j '[.hook_event_name // "", .tool_name // "", .cwd // "",
     (.tool_input.file_path // .tool_input.notebook_path // .tool_input.path // ""),
     (.tool_input.glob // ""),
-    (.tool_input.command // "")] | map(tostring + "\u0001") | add' <<<"$GUARD_PAYLOAD" 2>/dev/null) || return $GUARD_UNREADABLE
+    (.tool_input.command // ""),
+    (.tool_input.run_in_background // false)] | map(tostring + "\u0001") | add' <<<"$GUARD_PAYLOAD" 2>/dev/null) || return $GUARD_UNREADABLE
   while IFS= read -r -d $'\001' field; do
     case $count in
       0) GUARD_EVENT="$field" ;;
@@ -63,10 +67,11 @@ guard_read_payload() {
       3) GUARD_FILE_PATH="$field" ;;
       4) GUARD_GLOB="$field" ;;
       5) GUARD_COMMAND="$field" ;;
+      6) GUARD_BACKGROUND="$field" ;;
     esac
     count=$((count + 1))
   done <<<"$fields"
-  [[ $count -eq 6 ]] || return $GUARD_UNREADABLE
+  [[ $count -eq 7 ]] || return $GUARD_UNREADABLE
   [[ -n "$GUARD_CWD" ]] || GUARD_CWD="$PWD"
   GUARD_SHELL_DIR="$GUARD_CWD"
   return 0
