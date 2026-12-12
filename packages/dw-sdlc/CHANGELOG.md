@@ -1,5 +1,11 @@
 # dw-sdlc
 
+## 0.32.0
+
+### Minor Changes
+
+- 1e94df5: A Worker starts at `medium` effort when the config names none: `worker.effort` defaults to `medium`.
+
 ## 0.31.1
 
 ### Patch Changes
