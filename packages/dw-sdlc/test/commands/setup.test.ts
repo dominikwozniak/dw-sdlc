@@ -581,7 +581,7 @@ describe("the worker command", () => {
     assert.deepEqual(json(join(root, LOCAL_FILE)).worker, { command: COMMAND })
     const resolved = resolveConfig(root)
     assert.deepEqual(resolved.problems, [])
-    assert.deepEqual(resolved.config.worker, { command: COMMAND, model: "sonnet", effort: "high" })
+    assert.deepEqual(resolved.config.worker, { command: COMMAND, model: "sonnet", effort: "medium" })
     const text = read(root, LOCAL_FILE)
     assert.equal(outcomes(run(root, home, { path }))[LOCAL_FILE], "unchanged")
     assert.equal(read(root, LOCAL_FILE), text)
@@ -608,7 +608,11 @@ describe("the worker command", () => {
     assert.equal(outcomes(run(root, home, { path }))[LOCAL_FILE], "unchanged")
     assert.equal(outcomes(run(root, home, { path, force: true }))[LOCAL_FILE], "unchanged")
     assert.equal(read(root, LOCAL_FILE), text)
-    assert.deepEqual(resolveConfig(root).config.worker, { command: "claude --verbose", model: "opus", effort: "high" })
+    assert.deepEqual(resolveConfig(root).config.worker, {
+      command: "claude --verbose",
+      model: "opus",
+      effort: "medium"
+    })
   })
 
   it("adds the command beside a worker block that holds none", () => {

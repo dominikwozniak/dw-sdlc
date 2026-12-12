@@ -11,7 +11,7 @@ import { CALLER, linkedWorktree, NAME, scenario, SPACE, start } from "../lead-ha
 const PROMPT = "/sdlc-delegate #326"
 const DEFAULTS = {
   footprint: "github",
-  worker: { command: "claude", model: "sonnet", effort: "high" },
+  worker: { command: "claude", model: "sonnet", effort: "medium" },
   gate: { command: null }
 }
 

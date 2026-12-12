@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded in part by ADR 0037
 ---
 
 # A Brief routes by its kind from one table, and the dev can name a model for one ticket

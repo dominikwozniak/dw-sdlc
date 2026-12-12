@@ -550,7 +550,7 @@
           "minLength": 1
         },
         "effort": {
-          "description": "The effort a Worker runs at, one of Claude Code's effort levels. Default `high`.",
+          "description": "The effort a Worker runs at, one of Claude Code's effort levels. Default `medium`.",
           "enum": ["low", "medium", "high", "xhigh", "max"]
         }
       },

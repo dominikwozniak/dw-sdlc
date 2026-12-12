@@ -361,7 +361,7 @@ describe("the sdlc-sessions plugin", () => {
       "May write:",
       "Must not:",
       "Proof:",
-      "Commit before `/code-review`: it reads `HEAD`.",
+      "Commit before `/code-review`: it reads `HEAD`. Run it at most twice, at no effort above `medium` when it takes one.",
       "/sdlc-pr-ship",
       "deliver it to the Lead the way Report says",
       "Report:",
@@ -401,7 +401,7 @@ describe("the sdlc-sessions plugin", () => {
     assert.doesNotMatch(section, /rev-parse|HC_TERMINAL_ID/, "the command decides, the section names no check")
   })
 
-  it("routes a Brief by its kind from the eight-row table, risk alone setting xhigh and haiku out of it", () => {
+  it("routes a Brief by its kind from the nine-row table, risk alone setting xhigh and haiku out of it", () => {
     const template = readFileSync(join(PLUGIN_ROOT, BRIEF_TEMPLATE), "utf8")
     const section = /^## Model and effort\n[\s\S]*?(?=\n## )/m.exec(template)?.[0] ?? ""
     const rows = [
@@ -409,17 +409,23 @@ describe("the sdlc-sessions plugin", () => {
       [/\| a clear spec with an existing pattern to copy +\| `sonnet` +\| `medium` +\|/, "a pattern to copy"],
       [/\| a clear spec: [^|]+\| `worker\.model` +\| `worker\.effort` +\|/, "a clear spec"],
       [/\| read-only, across many files or repositories, no decisions +\| `opus` +\| `medium` +\|/, "read-only"],
-      [/\| it needs decisions, design or reading unclear code +\| `opus` +\| `high` +\|/, "decisions"],
-      [/\| it needs a grilling: [^|]+\| `opus` +\| `high` +\|/, "a grilling"],
-      [/\| risk: security, payments, a data migration +\| `opus` +\| `xhigh` +\|/, "risk"],
+      [/\| unclear code, or a bug whose cause is unknown +\| `opus` +\| `high` +\|/, "unclear code"],
+      [/\| it needs decisions: its source leaves a question open +\| `opus` +\| `medium` +\|/, "decisions"],
+      [/\| it needs a grilling: [^|]+\| `opus` +\| `medium` +\|/, "a grilling"],
+      [
+        /\| risk: credentials or a write token, payments, user data no one can restore +\| `opus` +\| `xhigh` +\|/,
+        "risk"
+      ],
       [/\| the dev named a model or an effort +\| as they said +\| as they said +\|/, "the dev's word"]
     ] as const
     for (const [pattern, label] of rows) {
       assert.match(section, pattern, `the table has the ${label} row`)
     }
-    assert.equal(section.match(/^\| /gm)?.length, 10, "a header, its rule and eight rows")
+    assert.equal(section.match(/^\| /gm)?.length, 11, "a header, its rule and nine rows")
     assert.doesNotMatch(section, /\| `haiku`/, "haiku is not in the table")
     assert.match(section, /The one exception is the risk row, which sets `xhigh` itself/)
+    assert.match(section, /The reason of the decisions row quotes the open question/)
+    assert.match(section, /A preference the app can ask for\s+again, or data it rebuilds, is no risk/)
     assert.match(section, /The Lead itself is never routed/)
   })
 
@@ -456,7 +462,7 @@ describe("the sdlc-sessions plugin", () => {
 
   it("routes work with open questions for the dev to a Brief that grills the dev before any code", () => {
     const template = readFileSync(join(PLUGIN_ROOT, BRIEF_TEMPLATE), "utf8")
-    assert.match(template, /\| it needs a grilling: [^|]+\| `opus` +\| `high` +\|/, "the routing has a grilling row")
+    assert.match(template, /\| it needs a grilling: [^|]+\| `opus` +\| `medium` +\|/, "the routing has a grilling row")
     assert.ok(template.includes('"needs a grilling"'), "the reason names the row")
     assert.match(template, /- \*\*A grilling\.\*\* .*\[A grilling\]\(#a-grilling\)/, "the form points at the section")
     const section = /^## A grilling\n[\s\S]*?(?=\n## )/m.exec(template)?.[0] ?? ""
