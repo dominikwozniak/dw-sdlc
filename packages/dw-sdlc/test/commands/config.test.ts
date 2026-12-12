@@ -122,7 +122,7 @@ describe("the agentic:check command", () => {
 
   it("shows the resolved worker key: the defaults, then the layers' keys over them", () => {
     const bare = JSON.parse(runBin(["config", "--root", repo()], REPO_ROOT).stdout.split("\n").slice(2).join("\n"))
-    assert.deepEqual(bare.worker, { command: "claude", model: "sonnet", effort: "high" })
+    assert.deepEqual(bare.worker, { command: "claude", model: "sonnet", effort: "medium" })
 
     const root = repo({
       files: {
@@ -136,7 +136,7 @@ describe("the agentic:check command", () => {
     assert.deepEqual(shown.worker, {
       command: "cswap run -- --dangerously-skip-permissions",
       model: "opus",
-      effort: "high"
+      effort: "medium"
     })
   })
 

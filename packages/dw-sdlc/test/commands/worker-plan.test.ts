@@ -201,7 +201,7 @@ describe("dw-sdlc worker plan: the dev's word", () => {
     const { details } = delegation({ issues: issues(13) })
       .plan(["#13", "--json"])
       .json()
-    assert.deepEqual(details.worker, { model: "sonnet", effort: "high" })
+    assert.deepEqual(details.worker, { model: "sonnet", effort: "medium" })
     assert.equal(details.gate.command, null)
   })
 })

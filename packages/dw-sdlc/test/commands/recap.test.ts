@@ -236,7 +236,7 @@ describe("dw-sdlc recap", () => {
       sweep: {},
       details: {
         footprint: "github",
-        worker: { command: "claude", model: "sonnet", effort: "high" },
+        worker: { command: "claude", model: "sonnet", effort: "medium" },
         gate: { command: null }
       },
       next: [],
@@ -964,7 +964,7 @@ describe("dw-sdlc recap", () => {
         "workers: not in herdr",
         "candidates: none",
         "sweep: nothing to remove",
-        "details: footprint github, worker claude sonnet high, gate none",
+        "details: footprint github, worker claude sonnet medium, gate none",
         "Close the session: no, because 1 commit on a branch with no upstream; 1 commit on top of main in no pull request — dev: git push -u origin feat",
         ""
       ].join("\n")

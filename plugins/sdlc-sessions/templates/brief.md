@@ -16,7 +16,7 @@ You are the Worker: do it yourself, start no other session. A subagent a skill r
 May write: <the paths or areas>.
 Must not: <what the source or the dev rules out>, or change anything outside May write.
 Proof: <what shows it is done: the checks to run and their result>.
-Commit before `/code-review`: it reads `HEAD`.
+Commit before `/code-review`: it reads `HEAD`. Run it at most twice, at no effort above `medium` when it takes one.
 Ship: open the pull request with `/sdlc-pr-open` and carry it through `/sdlc-pr-ship`. `pr.merge` in the config decides whether you end at merged or parked for the dev.
 Questions: <the questions instruction>
 Report: <the report instruction>
@@ -37,7 +37,8 @@ Model and effort: `<model>`, `<effort>`: <the reason, one clause>.
   they exist, named as "every acceptance criterion of #<n>" and never copied. Otherwise the check that
   shows the goal is met.
 - **Commit line.** `code-review` reads the diff from its fixed point to `HEAD`, so the work is committed
-  before it runs. Drop this line for read-only work.
+  before it runs. A third round or a higher effort costs more than the findings it adds. Drop this line
+  for read-only work.
 - **Ship.** Drop this line for read-only work. The skill `/sdlc-pr-open` writes the pull request body, so the
   Brief states no rule of it.
 - **A grilling.** A Brief that needs one takes the lines of [A grilling](#a-grilling) too.
@@ -61,21 +62,29 @@ and Report lines take the form without a Lead, since a filed Brief outlives a Le
 The Brief's kind decides, never the size of the change. The dev's word comes before any row. Otherwise take
 the first row that fits, top to bottom, except the risk row, which wins over every row above it.
 
-| the Brief's kind                                                    | model          | effort          |
-| ------------------------------------------------------------------- | -------------- | --------------- |
-| mechanical, its proof a command: translation keys, a bump, a rename | `sonnet`       | `medium`        |
-| a clear spec with an existing pattern to copy                       | `sonnet`       | `medium`        |
-| a clear spec: the work is decided, its proof stated                 | `worker.model` | `worker.effort` |
-| read-only, across many files or repositories, no decisions          | `opus`         | `medium`        |
-| it needs decisions, design or reading unclear code                  | `opus`         | `high`          |
-| it needs a grilling: the dev decides open questions                 | `opus`         | `high`          |
-| risk: security, payments, a data migration                          | `opus`         | `xhigh`         |
-| the dev named a model or an effort                                  | as they said   | as they said    |
+| the Brief's kind                                                           | model          | effort          |
+| -------------------------------------------------------------------------- | -------------- | --------------- |
+| mechanical, its proof a command: translation keys, a bump, a rename        | `sonnet`       | `medium`        |
+| a clear spec with an existing pattern to copy                              | `sonnet`       | `medium`        |
+| a clear spec: the work is decided, its proof stated                        | `worker.model` | `worker.effort` |
+| read-only, across many files or repositories, no decisions                 | `opus`         | `medium`        |
+| unclear code, or a bug whose cause is unknown                              | `opus`         | `high`          |
+| it needs decisions: its source leaves a question open                      | `opus`         | `medium`        |
+| it needs a grilling: the dev decides open questions                        | `opus`         | `medium`        |
+| risk: credentials or a write token, payments, user data no one can restore | `opus`         | `xhigh`         |
+| the dev named a model or an effort                                         | as they said   | as they said    |
+
+**An open question.** A source leaves a question open when it says so: a section of open questions, a
+request for a proposal or for options, or an ADR to write. A `Decisions` section, a spec or a design that
+covers the point decides it, so the Brief is a clear spec, whatever its subject: drawing, a screen, a
+workflow, or a bug at a named `file:line`. The reason of the decisions row quotes the open question; a
+Brief whose source holds none takes a row above it.
 
 `xhigh`, `max` or `fable` only on the dev's word, which overrides any row, up or down, one value or
-both. The one exception is the risk row, which sets `xhigh` itself. The reason names the row in a few
-words and retells nothing: "mechanical", "a pattern to copy", "a clear spec", "read-only, no decisions",
-"needs a design decision", "unclear code", "needs a grilling", "risk" or "the word of the dev".
+both. The one exception is the risk row, which sets `xhigh` itself. A preference the app can ask for
+again, or data it rebuilds, is no risk. The reason names the row in a few words and retells nothing:
+"mechanical", "a pattern to copy", "a clear spec", "read-only, no decisions", "unclear code", "an unknown
+cause", "needs a decision: <the open question>", "needs a grilling", "risk" or "the word of the dev".
 
 The Lead itself is never routed: it starts on the dev's default model, and the dev changes it in the
 session.
