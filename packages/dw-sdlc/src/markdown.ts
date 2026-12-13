@@ -104,6 +104,13 @@ export function codeSpans(text: string): string[] {
   return Array.from(text.matchAll(/`([^`]+)`/g), ([, span = ""]) => span)
 }
 
+/** Every backticked span outside a fenced code block, without its backticks, with its 1-based line. */
+export function inlineCodeSpans(text: string): { span: string; line: number }[] {
+  return scan(text).flatMap(({ text: line, line: number, fenced }) =>
+    fenced ? [] : codeSpans(line).map((span) => ({ span, line: number }))
+  )
+}
+
 /** A code span: a run of backticks, then the text up to the next run of as many. */
 const CODE_SPAN = /(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)/g
 

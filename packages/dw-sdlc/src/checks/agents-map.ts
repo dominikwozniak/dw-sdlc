@@ -25,9 +25,9 @@ import { catalogueFile } from "./primitives.ts"
 export type AgentsMapOptions = { file: string; maxBytes: number; workspaceSkills: string[] }
 
 const ROUTER = "Task Router"
-const AGENTS_SKILLS = ".agents/skills"
-const CLAUDE_SKILLS = ".claude/skills"
-const LOCK = "skills-lock.json"
+export const AGENTS_SKILLS = ".agents/skills"
+export const CLAUDE_SKILLS = ".claude/skills"
+export const LOCK = "skills-lock.json"
 /** The file Claude Code reads at the repository root, in place of `AGENTS.md`. */
 const CLAUDE_MD = "CLAUDE.md"
 
@@ -140,7 +140,7 @@ function owned(root: string, dir: string): string[] {
  * The names of the directories in `dir`, sorted, empty when there is no `dir`: those the repository
  * owns, or with `ignored` also those git ignores, which a skills sync writes and the lock records.
  */
-function directories(root: string, dir: string, ignored = false): string[] {
+export function directories(root: string, dir: string, ignored = false): string[] {
   if (!existsSync(join(root, dir))) {
     return []
   }
@@ -149,7 +149,7 @@ function directories(root: string, dir: string, ignored = false): string[] {
 }
 
 /** The skills `skills-lock.json` pins, or why it cannot be read. */
-function lockedSkills(root: string): string[] | { problem: string } {
+export function lockedSkills(root: string): string[] | { problem: string } {
   let lock: unknown
   try {
     lock = JSON.parse(readFileSync(join(root, LOCK), "utf8"))

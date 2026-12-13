@@ -753,7 +753,8 @@ describe("adopting the Gate", () => {
     ["comment-budget", true],
     ["disable-directives", false],
     ["skill-sections", false],
-    ["pinned-actions", false]
+    ["pinned-actions", false],
+    ["named-skills", false]
   ]
   const PINNED = `wrote       package.json — pins dw-sdlc ${VERSION} as a devDependency; pnpm install brings it in`
   const GATE_KEY =

@@ -253,7 +253,7 @@ exit-2 case are in `dw-sdlc gate --help`. Why a Check is a named unit turned on 
 ### The Checks the package ships
 
 A Check is one named rule the Gate runs over the tree. Each is `true` under `gate.checks` for its
-defaults, an options object, or `false`. Its options and defaults are in its schema description.
+defaults, an options object, or `false`; its schema description names both.
 
 | Check                | holds                                                                                   | on after `/sdlc-setup`   |
 | -------------------- | --------------------------------------------------------------------------------------- | ------------------------ |
@@ -269,15 +269,16 @@ defaults, an options object, or `false`. Its options and defaults are in its sch
 | `disable-directives` | every lint or type-check disable directive to a reason                                  | off                      |
 | `skill-sections`     | each README section a skill copies to its source                                        | off: needs the catalogue |
 | `pinned-actions`     | every workflow `uses:` pinned to a full commit SHA with a `# vX.Y.Z` comment            | off                      |
+| `named-skills`       | every skill the agent docs name as `/name` installed by the lock or a skills directory  | off                      |
 
-The Checks that read many files judge only what git tracks or would track. So a link to an ignored
-file fails on a Mac as it fails in CI. A glob's `*` and `**` skip a name that starts with a dot, as a
-shell does. `agents-map` judges the skills the repository owns and skips the entries git ignores, so
-the links pnpm adds from an approved dependency, and the `.gitignore` beside them, stay out of it.
+The Checks that read many files judge only what git tracks or would track, so a Mac judges as CI
+does. A glob's `*` and `**` skip a name that starts with a dot, as a
+shell does. `agents-map` skips the skills entries git ignores, such as the links pnpm adds from an
+approved dependency.
 
 A Ratchet is a Check whose recorded baseline may only shrink. `dw-sdlc gate --update-baseline` lowers
-it and never lets a file join. No default Ratchet holds markdown, since a long doc should shrink, not be
-recorded as it stands.
+it and never lets a file join. No default Ratchet holds markdown: a long doc should shrink, not be
+recorded.
 
 ### The Primitives catalogue
 

@@ -58,12 +58,12 @@ line; a `gate.checks.run` entry takes a `hint` beside `name` and `command`.
 | 1    | a Step or a Check fails, or a Step drifts                                          |
 | 2    | the Gate cannot run: an invalid config layer, a command not found, a missing input |
 
-`dw-sdlc check <name>` runs one Check alone, with the same lines, exit codes and document.
+`dw-sdlc check <name>` runs one Check alone, with the same output and exit codes.
 
 ### Checks
 
-Under `gate.checks`, a Check is `true` for its defaults, an object of its options, or `false`. The
-schema's description of each one names its options and defaults.
+Under `gate.checks`, a Check is `true` for its defaults, an object of its options, or `false`; its
+schema description names both.
 
 | Check                | fails                                                                          | reads first               |
 | -------------------- | ------------------------------------------------------------------------------ | ------------------------- |
@@ -79,11 +79,12 @@ schema's description of each one names its options and defaults.
 | `file-size-ratchet`  | a code file over its line limit that the baseline does not allow               | its baseline              |
 | `skill-sections`     | a README section a skill copies that differs from its source                   | the catalogue             |
 | `pinned-actions`     | a workflow `uses:` not pinned to a full commit SHA with a `# vX.Y.Z` comment   | nothing                   |
+| `named-skills`       | a skill an agent doc names as `/name` that no lock entry or skills dir holds   | nothing                   |
 
 `agents-map` holds every `.claude/skills` entry to a skill in `.agents/skills` and `skills-lock.json`.
-A lock entry whose skill sits in `.agents/skills` counts as held when git ignores it, as it does the
-skills `skills sync` writes; a lock entry with no directory there still fails.
-A monorepo whose packages ship their own skills links them in through `workspaceSkills`:
+A lock entry counts as held by its directory in `.agents/skills`, one git ignores included, as
+`skills sync` writes it.
+A monorepo links its packages' own skills in through `workspaceSkills`:
 
 ```json
 { "gate": { "checks": { "agents-map": { "workspaceSkills": ["packages/*/skills/*"] } } } }
@@ -93,8 +94,8 @@ A monorepo whose packages ship their own skills links them in through `workspace
 ln -s ../../packages/ui/skills/ui-kit .claude/skills/ui-kit
 ```
 
-A link in `.claude/skills` that resolves to a directory a glob matches passes with no skill in
-`.agents/skills` and no lock entry. A link that dangles or resolves outside the repository still fails.
+A link in `.claude/skills` to a directory a glob matches needs no skill in `.agents/skills` and no
+lock entry. A link that dangles or resolves outside the repository still fails.
 
 ## The Ship script
 

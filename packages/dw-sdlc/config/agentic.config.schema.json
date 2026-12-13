@@ -501,6 +501,31 @@
                 }
               },
               "additionalProperties": false
+            },
+            "named-skills": {
+              "description": "Every skill the agent docs name is installed: a key of `skills-lock.json`, or a directory in `.agents/skills` or `.claude/skills`, one git ignores included. A reference is an inline code span that is a slash and a skill name alone, such as `/triage`, outside a fenced block; a plugin skill, `/plugin:skill`, is left out. Each name is reported once per file.",
+              "type": ["boolean", "object"],
+              "properties": {
+                "files": {
+                  "description": "Globs of the agent docs read, against the files git tracks or would track. Default `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md` and `docs/agents/domain.md`, the docs `setup-matt-pocock-skills` writes; a wider glob also reads URL routes and built-in commands written as `/name`.",
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "uniqueItems": true
+                },
+                "exempt": {
+                  "description": "Skill names a doc may name without the repository installing them, such as a user-global or plugin skill written as `/name`. Default none.",
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "uniqueItems": true
+                }
+              },
+              "additionalProperties": false
             }
           },
           "additionalProperties": false

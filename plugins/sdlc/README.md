@@ -416,8 +416,7 @@ The key names every Check the package ships; a Check is one named rule the Gate 
 | `routed-docs`                                          | off    | needs a Task Router row or Primitive for each doc             |
 | `skill-sections`                                       | off    | needs the catalogue each copied section is listed in          |
 | `file-size-ratchet`                                    | off    | needs its baseline                                            |
-| `disable-directives`                                   | off    | turn it on once every Disable directive carries a reason      |
-| `pinned-actions`                                       | off    | turn it on once every workflow `uses:` is pinned              |
+| `disable-directives`, `pinned-actions`, `named-skills` | off    | turn one on once the tree passes it                           |
 
 `file-size-ratchet` is a Ratchet: a Check whose recorded baseline of files over the size limit may only
 shrink. Turn it on once the Gate is green, then `dw-sdlc gate --update-baseline` records the baseline

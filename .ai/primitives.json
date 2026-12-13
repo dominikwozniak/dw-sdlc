@@ -881,6 +881,14 @@
       "docs": ["docs/overview.md#the-checks-the-package-ships", "packages/dw-sdlc/README.md#the-gate"]
     },
     {
+      "id": "gate.named-skills",
+      "name": "named-skills Check",
+      "group": "gate",
+      "summary": "Holds every skill the agent docs name as /name to an entry of skills-lock.json or a skills directory.",
+      "code": ["packages/dw-sdlc/src/checks/named-skills.ts"],
+      "docs": ["docs/overview.md#the-checks-the-package-ships", "packages/dw-sdlc/README.md#the-gate"]
+    },
+    {
       "id": "gate.pre-commit",
       "name": "Pre-commit hook",
       "group": "gate",
