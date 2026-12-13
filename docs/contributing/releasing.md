@@ -1,7 +1,8 @@
 # Releasing
 
-The two plugins and the `dw-sdlc` package each carry a version of their own: a release of one never
-bumps another. Where they meet, the doctor names a drift.
+The two plugins and the `dw-sdlc` package each carry a version of their own. A release of the package
+bumps the `sdlc` plugin, which carries it; no other release bumps another. Where they meet, the doctor
+names a drift.
 
 ## Releasing the plugin
 
@@ -10,6 +11,10 @@ one version, and `claude plugin update` refreshes an installed copy by that vers
 to any part of the plugin ships when both files are bumped in a `chore: release sdlc x.y.z` commit of
 the same pull request as the change, so the change and its version merge together. Installs from a clone
 see the change in the next session without a bump.
+
+A change to the package needs no such commit. `plugins/sdlc/dw-sdlc` links the package, so a package
+release is a plugin change too: the version pull request bumps the plugin with it, as
+[From a changeset to npm](#from-a-changeset-to-npm) says.
 
 `sdlc-sessions` releases the same way, on a version of its own, in a `chore: release sdlc-sessions x.y.z`
 commit. A pull request that changes both plugins bumps both in one commit, `chore: release sdlc x.y.z and
@@ -45,7 +50,8 @@ package's `package.json`, `.github/workflows/release.yaml` picks one of two mode
 
 - **version**, while a changeset is pending: it opens or updates the
   `chore(release): version packages` pull request. `pnpm release:version` bumps the version, writes
-  and formats `CHANGELOG.md` and deletes the changesets. GitHub opens it only when Settings → Actions →
+  and formats `CHANGELOG.md` and deletes the changesets. `plugins/release-version.ts` then bumps the
+  `sdlc` plugin, in both files, by the level the package moved: patch, minor or major. GitHub opens it only when Settings → Actions →
   General allows GitHub Actions to create pull requests.
 - **publish**, when npm lacks the version on `main`, which is what merging the version pull request
   makes true: one job runs `pnpm check` and packs the tarball with no secret in reach; the next
