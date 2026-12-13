@@ -40,7 +40,8 @@
       "comment-budget": true,
       "disable-directives": true,
       "skill-sections": true,
-      "pinned-actions": true
+      "pinned-actions": true,
+      "named-skills": true
     }
   },
   "pr": {
