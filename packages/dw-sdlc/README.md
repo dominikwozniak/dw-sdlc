@@ -82,8 +82,8 @@ schema description names both.
 | `named-skills`       | a skill an agent doc names as `/name` that no lock entry or skills dir holds   | nothing                   |
 
 `agents-map` holds every `.claude/skills` entry to a skill in `.agents/skills` and `skills-lock.json`.
-A lock entry counts as held by its directory in `.agents/skills`, one git ignores included, as
-`skills sync` writes it.
+A lock entry counts as held by its directory in `.agents/skills`, ignored by git or not; one with
+no directory fails.
 A monorepo links its packages' own skills in through `workspaceSkills`:
 
 ```json
