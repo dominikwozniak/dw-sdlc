@@ -34,7 +34,8 @@ the tickets' states, the starts and who holds the next move. The Lead calls it a
 and keeps no queue in its context: the same call on an unchanged Delegation gives the same answer.
 
 A ticket is an issue (#12 or 12), or the path of a spec file or a Brief file, which is one ticket and is read
-with no gh call. After a ticket the dev's word sets its model and effort: #13:opus/medium, #13:opus,
+with no gh call; a path ending in .md is a ticket before its file exists. A key of another tracker, such as
+VER-2681, is refused: hand it as the path of a spec or Brief file that names it. After a ticket the dev's word sets its model and effort: #13:opus/medium, #13:opus,
 #13:/medium. A word with no ticket (opus/medium, opus, /medium, or an effort alone such as high) applies to
 every ticket; the word after a ticket wins over it, half by half. A model or an effort the word leaves out is
 null in the answer: the Lead routes it by templates/brief.md#model-and-effort.
@@ -188,7 +189,7 @@ export function run(argv: string[]): number {
   const root = repositoryRoot(process.cwd())
   const caller = startingCaller("worker plan", "Worker", root)
   const items = merge(parseLabel(caller.labels[TICKETS_LABEL] ?? ""), cli.items)
-  if (items.length === 0) {
+  if (!items.some((item) => item.kind !== "word")) {
     throw new CannotRun(
       "no tickets: the Lead's terminal holds none and the call names none",
       "start with dw-sdlc worker plan <tickets>"
