@@ -59,6 +59,9 @@ Decide this before the first call:
   the plan as tickets before any file exists. The plan asks for each piece's Brief, with the config in
   `details`, when the piece starts: write it then, from the piece this conversation holds, as The Briefs
   under [The calls the plan cannot make](#the-calls-the-plan-cannot-make) says.
+- **A ticket of another tracker**, such as a Jira key, is no ticket to the plan, which reads GitHub issues
+  only. Hand it as one piece, `$TMPDIR/worker-<slug>.md`, as a split names one, and write its Brief from
+  that ticket when the plan asks.
 - **A Brief file** under `.git/dw-sdlc/briefs/`, which kickoff and a Recap write under footprint `local`, is
   a ticket as it stands. Its Worker starts from a copy at the path the plan names, its Questions and Report
   lines turned to the Lead form; the file itself stays as it is.

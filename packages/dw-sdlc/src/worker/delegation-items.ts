@@ -61,13 +61,24 @@ function wordItem(text: string): Item | { problem: string } {
   return "problem" in word ? word : { kind: "word", word }
 }
 
-/** The item a word of the command line names: a ticket, a spec or Brief file that exists, or the dev's word. */
+/** A key of another tracker, such as Jira's `VER-2681`, which the plan cannot read. */
+const FOREIGN_KEY = /^[A-Z][A-Z0-9]*-[1-9]\d*$/
+
+/**
+ * The item a word of the command line names: a ticket, the path of a spec or Brief file, or the dev's word. A
+ * path is a file that exists or a name ending in `.md`, so a Brief the plan asks for later is a ticket already.
+ */
 export function parseArgument(text: string): Item | { problem: string } {
   const issue = ISSUE.exec(text)
   if (issue !== null) {
     return issueItem(issue)
   }
-  if (isFile(text)) {
+  if (FOREIGN_KEY.test(text)) {
+    return {
+      problem: `${JSON.stringify(text)} is a key of another tracker, which the plan cannot read: hand it as the path of a spec or Brief file that names it`
+    }
+  }
+  if (isFile(text) || text.toLowerCase().endsWith(".md")) {
     const path = resolve(text)
     return path.includes(",")
       ? { problem: `${path} holds a comma, which a ticket's path cannot` }

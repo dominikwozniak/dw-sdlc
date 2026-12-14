@@ -72,6 +72,23 @@ describe("dw-sdlc worker plan: the tickets", () => {
     assert.equal(ticketOf(run, brief).name, "worker-split-a")
   })
 
+  it("takes the path of a Brief that does not exist yet as one ticket", () => {
+    const scene = delegation({})
+    const brief = join(scene.tmp, "worker-later.md")
+    const run = scene.plan([brief, "--json"])
+    assert.equal(run.status, 10, run.stderr)
+    assert.deepEqual(states(run), [`${brief} ready`])
+    assert.equal(ticketOf(run, brief).name, "worker-later")
+  })
+
+  it("refuses a key of another tracker and sets no label", () => {
+    const scene = delegation({})
+    const run = scene.plan(["VER-2681", "--json"])
+    assert.equal(run.status, 2)
+    assert.match(run.stdout, /VER-2681.*another tracker/)
+    assert.deepEqual(scene.labelCalls(), [])
+  })
+
   it("stops with a remedy when gh cannot read an issue", () => {
     const scene = delegation({ gh: { "issue view": { exit: 1, stderr: "gh: Could not resolve to an issue\n" } } })
     const run = scene.plan(["#12"])
