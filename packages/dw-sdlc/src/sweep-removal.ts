@@ -3,15 +3,17 @@
 
 import { SLOW_LIMIT_MS, TimedOut } from "./exec.ts"
 import { git, type GitAnswer } from "./git.ts"
+import { deleteBuild, deleteCommand } from "./sweep-derived-data.ts"
 import { byHand, lockAfterStop, takeDown } from "./sweep-terminals.ts"
 import { forcedDelete, forcedRemoval, tipOf, unlockCommand, whyUnclean, worktreesOf } from "./sweep-trees.ts"
 import type { StaleLock } from "./worktree-lock.ts"
 
-export type Item = { kind: "branch" | "worktree" | "lock" | "terminal"; name: string; reason: string }
+export type Item = { kind: "branch" | "worktree" | "lock" | "terminal" | "derived-data"; name: string; reason: string }
 export type Kept = Item & { command: string | null; dev: boolean }
 /**
  * An item to remove: `at` the commit it was judged at, a worktree's HEAD or a branch's tip; a worktree's
- * `holds` branch, `stale` lock, `workerLock` its Worker's program holds; a terminal's `stop`, `tree`.
+ * `holds` branch, `stale` lock, `workerLock` its Worker's program holds; a terminal's `stop`, `tree`; a
+ * DerivedData folder's `workspace`, and its `tree`, the worktree it goes after.
  */
 export type Planned = Item & {
   at?: string
@@ -20,6 +22,7 @@ export type Planned = Item & {
   stop?: boolean
   tree?: string
   workerLock?: { pid: number }
+  workspace?: string
 }
 export type Judged = { base: string; removed: Planned[]; kept: Kept[] }
 
@@ -144,16 +147,41 @@ function removal(
   }
 }
 
-/** Removes each item judged to go, in order; a worktree that stays keeps the branch it holds as well. */
-export function apply({ base, removed, kept }: Judged, root: string): Judged {
+/**
+ * Removes each item judged to go, in order; a worktree that stays keeps the branch it holds as well, and
+ * its DerivedData. A DerivedData folder that stays is named and does not fail the Sweep.
+ */
+export function apply({ base, removed, kept }: Judged, root: string, derivedData?: string): Judged {
   const gone: Planned[] = []
   const refused: Kept[] = []
   const heldBy = new Map<string, string>()
   const unstopped = new Map<string, string>()
+  const goneTrees = new Set<string>()
   for (const item of removed) {
+    if (item.kind === "derived-data") {
+      if (derivedData === undefined || (item.tree !== undefined && !goneTrees.has(item.tree))) {
+        continue
+      }
+      const failed = deleteBuild(derivedData, item)
+      if (failed === undefined) {
+        gone.push(item)
+      } else {
+        refused.push({
+          kind: item.kind,
+          name: item.name,
+          reason: failed,
+          command: deleteCommand(item.name),
+          dev: false
+        })
+      }
+      continue
+    }
     const why = removal(root, item, heldBy, unstopped)
     if (why === undefined) {
       gone.push(item)
+      if (item.kind === "worktree") {
+        goneTrees.add(item.name)
+      }
       continue
     }
     if (item.kind === "worktree" && item.holds !== undefined) {

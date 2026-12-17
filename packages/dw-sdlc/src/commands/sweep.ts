@@ -4,6 +4,7 @@
 import { findRepository, mainCheckout } from "../agentic-config.ts"
 import { CannotRun, readArgs, usageError } from "../cannot-run.ts"
 import { type NextStep, stepsEnding } from "../next-step.ts"
+import { derivedDataRoot } from "../sweep-derived-data.ts"
 import { judge } from "../sweep-plan.ts"
 import { apply, type Item, type Planned } from "../sweep-removal.ts"
 import { readTerminals, sweepingTerminal } from "../sweep-terminals.ts"
@@ -50,16 +51,24 @@ session's are never stopped: a worktree one is in stays, named with the terminal
 hc kill as the dev's command. Outside herdr no terminal is read, and the output says so. An hc that fails
 ends the Sweep with exit 2 before anything is removed.
 
+On macOS it deletes, for good, each folder of ~/Library/Developer/Xcode/DerivedData whose info.plist names
+a WorkspacePath inside a worktree it removed, right after that worktree goes, and each one whose
+WorkspacePath lies under .claude/worktrees/ of the main checkout, no longer exists and is inside no worktree
+still on disk. A folder with no readable WorkspacePath, as Xcode's shared caches, stays untouched. The reason
+names the workspace and the size. A delete that fails is kept with its error and rm -rf as the dev's command,
+and leaves the exit as it is. Off macOS, or with no DerivedData folder, it reads nothing there.
+
 --dry-run removes and stops nothing and answers the same items. One line an item, or one document with --json:
   { dryRun, terminalsRead, base, removed: [item], kept: [item], next }, an item { kind, name, reason,
-  command? }, kind branch, worktree, lock (a lifted one) or terminal, name its path or its address, command
-  the one the dev would run for a kept item.
+  command? }, kind branch, worktree, lock (a lifted one), terminal or derived-data, name its path or its
+  address, command the one the dev would run for a kept item.
 next holds one { by: "dev", run: <command> } for each kept item that has a command, in item order, and
 none for an item without one; the plain output ends with one line, "next" and each step as
 " — dev: <command>", and with no line when next is empty.
 
-Exit 0 nothing is kept but the default, the base or a protected branch, 1 something else is, 2 when it
-cannot run: in a linked worktree, with no base to read, when the fetch fails or when hc fails in herdr.
+Exit 0 nothing is kept but the default, the base or a protected branch or a DerivedData folder, 1 something
+else is, 2 when it cannot run: in a linked worktree, with no base to read, when the fetch fails or when hc
+fails in herdr.
 Under --json exit 2 prints { error, remedy, performed } on stdout, with no next; performed is empty, as exit 2
 comes before anything is removed. In a linked worktree the remedy is "run /sdlc-sweep from the main checkout".`
 
@@ -94,6 +103,9 @@ function shownOf(removed: Planned[]): Shown[] {
 function verbOf(kind: string, dryRun: boolean): string {
   if (kind === "lock") {
     return dryRun ? "would lift" : "lifted"
+  }
+  if (kind === "derived-data") {
+    return dryRun ? "would delete" : "deleted"
   }
   return dryRun ? "would remove" : "removed"
 }
@@ -140,8 +152,9 @@ function sweep(json: boolean, dryRun: boolean): number {
   }
   const own = sweepingTerminal()
   const terminals = own === undefined ? undefined : readTerminals(own)
-  const judged = judge(root, terminals)
-  const { base, removed, kept } = dryRun ? judged : apply(judged, root)
+  const derivedData = derivedDataRoot()
+  const judged = judge(root, terminals, derivedData)
+  const { base, removed, kept } = dryRun ? judged : apply(judged, root, derivedData)
   const keptShown: Shown[] = kept.map(({ kind, name, reason, command }) => ({ kind, name, reason, command }))
   const done: Sweep = {
     dryRun,
