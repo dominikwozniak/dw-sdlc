@@ -1,5 +1,5 @@
-// The Sweep's plan: fetches origin, then sorts each linked worktree, local branch and Worker's terminal into
-// what a Sweep removes and what it keeps. It removes nothing, so `dw-sdlc recap` reads it too.
+// The Sweep's plan: fetches origin, then sorts each linked worktree, local branch, Worker's terminal and
+// DerivedData folder into what a Sweep removes and what it keeps. It removes nothing, so `dw-sdlc recap` reads it too.
 
 import { existsSync } from "node:fs"
 
@@ -9,6 +9,7 @@ import { SLOW_LIMIT_MS } from "./exec.ts"
 import { asked, git } from "./git.ts"
 import { type Landing, landedOn, landingOf } from "./landed.ts"
 import { shellLine } from "./shell-line.ts"
+import { derivedDataPlan, derivedDataRoot } from "./sweep-derived-data.ts"
 import type { Judged, Kept, Planned } from "./sweep-removal.ts"
 import {
   type Holder,
@@ -141,8 +142,15 @@ function stays(
   return hold === undefined ? null : { reason: hold.reason, command: null, dev: true }
 }
 
-/** Fetches origin, then sorts each linked worktree, local branch and Worker's terminal into what goes and what stays. */
-export function judge(root: string, terminals: Terminals | undefined): Judged {
+/**
+ * Fetches origin, then sorts each linked worktree, local branch, Worker's terminal and DerivedData folder
+ * under `derivedData` into what goes and what stays.
+ */
+export function judge(
+  root: string,
+  terminals: Terminals | undefined,
+  derivedData: string | undefined = derivedDataRoot()
+): Judged {
   fetchOrigin(root)
   const head = originHead(root)
   const base = baseOf(root, head)
@@ -221,6 +229,13 @@ export function judge(root: string, terminals: Terminals | undefined): Judged {
   for (const { name, reason } of outside.keep) {
     kept.push({ kind: "terminal", name, reason, command: null, dev: true })
   }
+  const going = verdicts.filter(({ why }) => why === null).map(({ tree }) => tree.path)
+  const builds = derivedDataPlan(
+    derivedData,
+    checkout.path,
+    going,
+    linked.map(({ path }) => path)
+  )
   for (const { tree, lock, here, why, workerLock } of verdicts) {
     if (why !== null) {
       kept.push({ kind: "worktree", name: tree.path, ...why, dev: true })
@@ -238,10 +253,12 @@ export function judge(root: string, terminals: Terminals | undefined): Judged {
       ...(lock.state === "stale" ? { stale: lock } : {}),
       ...(workerLock === undefined ? {} : { workerLock })
     })
+    removed.push(...(builds.byTree.get(tree.path) ?? []))
     if (tree.branch !== undefined) {
       judgeBranch(tree.branch)
     }
   }
   branchesOf(root).forEach(judgeBranch)
+  removed.push(...builds.orphans)
   return { base: baseName, removed, kept }
 }

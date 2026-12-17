@@ -392,7 +392,8 @@ the [`sdlc-sessions` README](../plugins/sdlc-sessions/README.md#the-lead).
 
 The Sweep, `dw-sdlc sweep`, removes the worktrees and local branches finished work leaves behind. It
 runs on the dev's word, from the main checkout. It never forces and never writes to a remote
-([ADR 0015](adr/0015-a-sweep-deletes-only-what-the-guards-let-an-agent-delete.md)).
+([ADR 0015](adr/0015-a-sweep-deletes-only-what-the-guards-let-an-agent-delete.md)). On macOS it also
+deletes the Xcode DerivedData those worktrees leave, orphans included.
 
 | item           | removed when                                                   | kept when, with the dev's command                                              |
 | -------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------ |
@@ -405,8 +406,7 @@ It keeps the default branch, the base branch, a protected branch and a branch a 
 checked out or is rebasing. When the main checkout sits on a Landed branch, clean and unpaused, the Sweep names `git switch <base> && git pull --rebase` for it; the next Sweep then removes the branch.
 It fetches origin first, so a branch squash-merged since the last fetch counts. It reads each worktree
 again just before it removes it, and keeps one whose HEAD moved since it was judged. A branch goes only
-while it points at the commit judged Landed, checked one git call before `git branch -D`; a commit
-inside that call is lost to the branch. A removal git refuses, or that outlives its limit, is kept.
+while it still points at the commit judged Landed. A removal git refuses, or that outlives its limit, is kept.
 
 In herdr it also cleans up the session's own Workers, never stopping a terminal next to work that
 could still be committed.
