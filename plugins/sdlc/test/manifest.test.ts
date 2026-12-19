@@ -42,6 +42,7 @@ const DISPATCHED = [
 const GIT_HOOKS = ["commit-msg.sh"]
 const SKILLS = [
   "sdlc-doctor",
+  "sdlc-mac-cleanup",
   "sdlc-pr-open",
   "sdlc-pr-review",
   "sdlc-pr-ship",

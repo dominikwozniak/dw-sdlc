@@ -393,7 +393,7 @@ the [`sdlc-sessions` README](../plugins/sdlc-sessions/README.md#the-lead).
 The Sweep, `dw-sdlc sweep`, removes the worktrees and local branches finished work leaves behind. It
 runs on the dev's word, from the main checkout. It never forces and never writes to a remote
 ([ADR 0015](adr/0015-a-sweep-deletes-only-what-the-guards-let-an-agent-delete.md)). On macOS it also
-deletes the Xcode DerivedData those worktrees leave, orphans included.
+deletes DerivedData, orphans too, and listed iOS simulators those worktrees leave.
 
 | item           | removed when                                                   | kept when, with the dev's command                                              |
 | -------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------ |
