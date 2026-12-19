@@ -43,6 +43,7 @@ session skills.
 | `/sdlc-pr-review`, `/sdlc-pr-ship`            | skill                     | you type it, or a Worker on its Brief                         | [Shipping a pull request](#shipping-a-pull-request)        |
 | `/sdlc-sweep`                                 | skill                     | you type it, or say "go" on a Recap follow-up that names it   | [Sweeping](#sweeping)                                      |
 | `/sdlc-research`                              | skill                     | you type it, or ask the agent for subagents in so many words  | [Researching with subagents](#researching-with-subagents)  |
+| `/sdlc-mac-cleanup`                           | skill                     | you type it                                                   | [SKILL.md](skills/sdlc-mac-cleanup/)                       |
 
 A Worker is a Claude Code session on one Brief, the fixed-shape first message the
 [`sdlc-sessions`](../sdlc-sessions/README.md) plugin writes; its Recap reports where a session stands.
@@ -581,7 +582,7 @@ one table what the agent fixes, on another author's it only reports and posts; a
 
 ## Sweeping
 
-`/sdlc-sweep` runs a Sweep, `dw-sdlc sweep`, through the plugin's link. A Sweep removes the Landed
+`/sdlc-sweep` runs a Sweep, `dw-sdlc sweep`, via the plugin's link. A Sweep removes the Landed
 branches and the clean worktrees finished work leaves. It acts only on your word: the slash command, or
 "go" on a Recap follow-up that names a Sweep. It runs from the main checkout, reports what it removed
 and kept in one table, quotes each kept item's command as yours to run, and stops. What it removes and

@@ -626,6 +626,14 @@
       ]
     },
     {
+      "id": "skills.mac-cleanup",
+      "name": "sdlc-mac-cleanup",
+      "group": "skills",
+      "summary": "The user-invoked skill that plans Sweeps and leftover simulators and DerivedData across a folder, acts on the go.",
+      "code": ["plugins/sdlc/skills/sdlc-mac-cleanup/SKILL.md"],
+      "docs": ["plugins/sdlc/README.md"]
+    },
+    {
       "id": "skills.research",
       "name": "sdlc-research",
       "group": "skills",
