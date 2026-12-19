@@ -7,6 +7,7 @@ import { type NextStep, stepsEnding } from "../next-step.ts"
 import { derivedDataRoot } from "../sweep-derived-data.ts"
 import { judge } from "../sweep-plan.ts"
 import { apply, type Item, type Planned } from "../sweep-removal.ts"
+import { simulatorsOf } from "../sweep-simulators.ts"
 import { readTerminals, sweepingTerminal } from "../sweep-terminals.ts"
 
 export const summary = "removes Landed branches and clean worktrees whose work has landed, names what it keeps"
@@ -58,16 +59,24 @@ still on disk. A folder with no readable WorkspacePath, as Xcode's shared caches
 names the workspace and the size. A delete that fails is kept with its error and rm -rf as the dev's command,
 and leaves the exit as it is. Off macOS, or with no DerivedData folder, it reads nothing there.
 
+On macOS it also deletes, right after a worktree goes, each iOS simulator that worktree lists: a Worker that
+creates one appends its udid, a line each, to the file git rev-parse --git-path dw-sdlc-simulators names in
+its worktree, the worktree's own git directory, so the file never holds the worktree. It reads the file
+before the worktree goes and deletes only a udid xcrun simctl still lists, shutting it down first; never a
+simulator by its name. The reason names the simulator, its worktree and its size. A delete that fails is kept
+with its error and xcrun simctl delete as the dev's command, and leaves the exit as it is. Off macOS, or when
+xcrun simctl cannot answer, it reads no simulator.
+
 --dry-run removes and stops nothing and answers the same items. One line an item, or one document with --json:
   { dryRun, terminalsRead, base, removed: [item], kept: [item], next }, an item { kind, name, reason,
-  command? }, kind branch, worktree, lock (a lifted one), terminal or derived-data, name its path or its
-  address, command the one the dev would run for a kept item.
+  command? }, kind branch, worktree, lock (a lifted one), terminal, derived-data or simulator, name its
+  path, its address or its udid, command the one the dev would run for a kept item.
 next holds one { by: "dev", run: <command> } for each kept item that has a command, in item order, and
 none for an item without one; the plain output ends with one line, "next" and each step as
 " — dev: <command>", and with no line when next is empty.
 
-Exit 0 nothing is kept but the default, the base or a protected branch or a DerivedData folder, 1 something
-else is, 2 when it cannot run: in a linked worktree, with no base to read, when the fetch fails or when hc
+Exit 0 nothing is kept but the default, the base or a protected branch, a DerivedData folder or a simulator,
+1 something else is, 2 when it cannot run: in a linked worktree, with no base to read, when the fetch fails or when hc
 fails in herdr.
 Under --json exit 2 prints { error, remedy, performed } on stdout, with no next; performed is empty, as exit 2
 comes before anything is removed. In a linked worktree the remedy is "run /sdlc-sweep from the main checkout".`
@@ -104,7 +113,7 @@ function verbOf(kind: string, dryRun: boolean): string {
   if (kind === "lock") {
     return dryRun ? "would lift" : "lifted"
   }
-  if (kind === "derived-data") {
+  if (kind === "derived-data" || kind === "simulator") {
     return dryRun ? "would delete" : "deleted"
   }
   return dryRun ? "would remove" : "removed"
@@ -153,7 +162,7 @@ function sweep(json: boolean, dryRun: boolean): number {
   const own = sweepingTerminal()
   const terminals = own === undefined ? undefined : readTerminals(own)
   const derivedData = derivedDataRoot()
-  const judged = judge(root, terminals, derivedData)
+  const judged = judge(root, terminals, derivedData, simulatorsOf())
   const { base, removed, kept } = dryRun ? judged : apply(judged, root, derivedData)
   const keptShown: Shown[] = kept.map(({ kind, name, reason, command }) => ({ kind, name, reason, command }))
   const done: Sweep = {

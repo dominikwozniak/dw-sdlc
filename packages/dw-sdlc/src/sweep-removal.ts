@@ -4,16 +4,21 @@
 import { SLOW_LIMIT_MS, TimedOut } from "./exec.ts"
 import { git, type GitAnswer } from "./git.ts"
 import { deleteBuild, deleteCommand } from "./sweep-derived-data.ts"
+import { deleteSimulator, deleteSimulatorCommand } from "./sweep-simulators.ts"
 import { byHand, lockAfterStop, takeDown } from "./sweep-terminals.ts"
 import { forcedDelete, forcedRemoval, tipOf, unlockCommand, whyUnclean, worktreesOf } from "./sweep-trees.ts"
 import type { StaleLock } from "./worktree-lock.ts"
 
-export type Item = { kind: "branch" | "worktree" | "lock" | "terminal" | "derived-data"; name: string; reason: string }
+export type Item = {
+  kind: "branch" | "worktree" | "lock" | "terminal" | "derived-data" | "simulator"
+  name: string
+  reason: string
+}
 export type Kept = Item & { command: string | null; dev: boolean }
 /**
  * An item to remove: `at` the commit it was judged at, a worktree's HEAD or a branch's tip; a worktree's
  * `holds` branch, `stale` lock, `workerLock` its Worker's program holds; a terminal's `stop`, `tree`; a
- * DerivedData folder's `workspace`, and its `tree`, the worktree it goes after.
+ * DerivedData folder's `workspace`, and its `tree`, the worktree it goes after, as a simulator's `tree`.
  */
 export type Planned = Item & {
   at?: string
@@ -149,7 +154,8 @@ function removal(
 
 /**
  * Removes each item judged to go, in order; a worktree that stays keeps the branch it holds as well, and
- * its DerivedData. A DerivedData folder that stays is named and does not fail the Sweep.
+ * its DerivedData and its simulators. A DerivedData folder or a simulator that stays is named and does not
+ * fail the Sweep.
  */
 export function apply({ base, removed, kept }: Judged, root: string, derivedData?: string): Judged {
   const gone: Planned[] = []
@@ -158,21 +164,19 @@ export function apply({ base, removed, kept }: Judged, root: string, derivedData
   const unstopped = new Map<string, string>()
   const goneTrees = new Set<string>()
   for (const item of removed) {
-    if (item.kind === "derived-data") {
-      if (derivedData === undefined || (item.tree !== undefined && !goneTrees.has(item.tree))) {
+    if (item.kind === "derived-data" || item.kind === "simulator") {
+      if (item.tree !== undefined && !goneTrees.has(item.tree)) {
         continue
       }
-      const failed = deleteBuild(derivedData, item)
+      if (item.kind === "derived-data" && derivedData === undefined) {
+        continue
+      }
+      const failed = item.kind === "simulator" ? deleteSimulator(item) : deleteBuild(derivedData ?? "", item)
       if (failed === undefined) {
         gone.push(item)
       } else {
-        refused.push({
-          kind: item.kind,
-          name: item.name,
-          reason: failed,
-          command: deleteCommand(item.name),
-          dev: false
-        })
+        const command = item.kind === "simulator" ? deleteSimulatorCommand(item.name) : deleteCommand(item.name)
+        refused.push({ kind: item.kind, name: item.name, reason: failed, command, dev: false })
       }
       continue
     }

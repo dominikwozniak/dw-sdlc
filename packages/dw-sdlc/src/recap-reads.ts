@@ -8,7 +8,7 @@ import type { Bucket } from "./pr/state.ts"
 import { judge } from "./sweep-plan.ts"
 import { readTerminals, sweepingTerminal } from "./sweep-terminals.ts"
 
-/** The kinds a Sweep removes, counted: a lifted lock goes with its worktree and DerivedData is Xcode's cache, so neither counts. */
+/** The kinds a Sweep removes, counted: a lifted lock and a simulator go with their worktree and DerivedData is Xcode's cache, so none counts. */
 export type SweepKind = "branch" | "worktree" | "terminal"
 /** What a Sweep would remove, by kind, a kind with none left out; null in a linked worktree, where it refuses. */
 export type SweepCounts = Partial<Record<SweepKind, number>> | { unread: string } | null
@@ -23,7 +23,7 @@ export function sweepCounts(root: string): SweepCounts {
     const { removed } = judge(root, own === undefined ? undefined : readTerminals(own))
     const counts: Partial<Record<SweepKind, number>> = {}
     for (const { kind } of removed) {
-      if (kind !== "lock" && kind !== "derived-data") {
+      if (kind !== "lock" && kind !== "derived-data" && kind !== "simulator") {
         counts[kind] = (counts[kind] ?? 0) + 1
       }
     }

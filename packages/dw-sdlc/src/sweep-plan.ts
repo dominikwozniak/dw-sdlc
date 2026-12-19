@@ -1,5 +1,5 @@
-// The Sweep's plan: fetches origin, then sorts each linked worktree, local branch, Worker's terminal and
-// DerivedData folder into what a Sweep removes and what it keeps. It removes nothing, so `dw-sdlc recap` reads it too.
+// The Sweep's plan: fetches origin, then sorts each linked worktree, local branch, Worker's terminal,
+// DerivedData folder and Worker's simulator into what a Sweep removes and what it keeps. It removes nothing, so `dw-sdlc recap` reads it too.
 
 import { existsSync } from "node:fs"
 
@@ -11,6 +11,7 @@ import { type Landing, landedOn, landingOf } from "./landed.ts"
 import { shellLine } from "./shell-line.ts"
 import { derivedDataPlan, derivedDataRoot } from "./sweep-derived-data.ts"
 import type { Judged, Kept, Planned } from "./sweep-removal.ts"
+import { type Simulator, simulatorPlan } from "./sweep-simulators.ts"
 import {
   type Holder,
   holdersOf,
@@ -143,13 +144,14 @@ function stays(
 }
 
 /**
- * Fetches origin, then sorts each linked worktree, local branch, Worker's terminal and DerivedData folder
- * under `derivedData` into what goes and what stays.
+ * Fetches origin, then sorts each linked worktree, local branch, Worker's terminal, DerivedData folder
+ * under `derivedData` and listed simulator of `simulators` into what goes and what stays.
  */
 export function judge(
   root: string,
   terminals: Terminals | undefined,
-  derivedData: string | undefined = derivedDataRoot()
+  derivedData: string | undefined = derivedDataRoot(),
+  simulators?: Simulator[]
 ): Judged {
   fetchOrigin(root)
   const head = originHead(root)
@@ -236,6 +238,7 @@ export function judge(
     going,
     linked.map(({ path }) => path)
   )
+  const devices = simulatorPlan(simulators, going)
   for (const { tree, lock, here, why, workerLock } of verdicts) {
     if (why !== null) {
       kept.push({ kind: "worktree", name: tree.path, ...why, dev: true })
@@ -253,7 +256,7 @@ export function judge(
       ...(lock.state === "stale" ? { stale: lock } : {}),
       ...(workerLock === undefined ? {} : { workerLock })
     })
-    removed.push(...(builds.byTree.get(tree.path) ?? []))
+    removed.push(...(builds.byTree.get(tree.path) ?? []), ...(devices.get(tree.path) ?? []))
     if (tree.branch !== undefined) {
       judgeBranch(tree.branch)
     }
