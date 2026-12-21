@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded in part by ADR 0038
 ---
 
 # A Worker starts at medium effort, and a decision row needs an open question in its source
