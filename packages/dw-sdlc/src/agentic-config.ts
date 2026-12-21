@@ -177,7 +177,7 @@ const STRICTEST_PR = {
 const DEFAULT_PR: PrConfig = { ...STRICTEST_PR }
 
 /** What a Worker starts with when no layer says otherwise; no key has a strictness order. */
-const DEFAULT_WORKER: WorkerConfig = { command: "claude", model: "sonnet", effort: "medium" }
+const DEFAULT_WORKER: WorkerConfig = { command: "claude", model: "sonnet", effort: "high" }
 
 /** What a repository gets with nothing declared. */
 export const DEFAULT_GUARDRAILS: Guardrails = {

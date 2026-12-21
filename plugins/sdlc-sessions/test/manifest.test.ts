@@ -406,7 +406,10 @@ describe("the sdlc-sessions plugin", () => {
     const section = /^## Model and effort\n[\s\S]*?(?=\n## )/m.exec(template)?.[0] ?? ""
     const rows = [
       [/\| mechanical, its proof a command[^|]+\| `sonnet` +\| `medium` +\|/, "mechanical"],
-      [/\| a clear spec with an existing pattern to copy +\| `sonnet` +\| `medium` +\|/, "a pattern to copy"],
+      [
+        /\| a clear spec with an existing pattern to copy +\| `worker\.model` +\| `worker\.effort` +\|/,
+        "a pattern to copy"
+      ],
       [/\| a clear spec: [^|]+\| `worker\.model` +\| `worker\.effort` +\|/, "a clear spec"],
       [/\| read-only, across many files or repositories, no decisions +\| `opus` +\| `medium` +\|/, "read-only"],
       [/\| unclear code, or a bug whose cause is unknown +\| `opus` +\| `high` +\|/, "unclear code"],

@@ -233,11 +233,11 @@ describe("dw-sdlc recap, --pr", () => {
 })
 
 describe("dw-sdlc recap, details", () => {
-  it("falls back to sonnet, medium and github where no config is", () => {
+  it("falls back to sonnet, high and github where no config is", () => {
     const { doc } = recap(clone(), noPr)
     assert.deepEqual(doc.details, {
       footprint: "github",
-      worker: { command: "claude", model: "sonnet", effort: "medium" },
+      worker: { command: "claude", model: "sonnet", effort: "high" },
       gate: { command: null }
     })
   })

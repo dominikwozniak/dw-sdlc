@@ -122,7 +122,7 @@ describe("dw-sdlc worker line", () => {
     const defaults = answer(plain, ["--brief", bare]).answer
     assert.match(
       defaults.details.line,
-      / claude --worktree worker-bare --model sonnet --effort medium 'Goal: nothing\.'$/
+      / claude --worktree worker-bare --model sonnet --effort high 'Goal: nothing\.'$/
     )
   })
 
