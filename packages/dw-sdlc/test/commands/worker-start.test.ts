@@ -60,7 +60,7 @@ function runCall(
     brief?: string
   } = {}
 ) {
-  const { command = ["claude"], model = "sonnet", effort = "medium", space = true, ticket, brief = BRIEF } = over
+  const { command = ["claude"], model = "sonnet", effort = "high", space = true, ticket, brief = BRIEF } = over
   return [
     "run",
     "--bg",
@@ -110,7 +110,7 @@ describe("dw-sdlc worker start", () => {
     assert.equal(run.status, 0, run.stderr)
     assert.deepEqual(run.hc, [GOT, LISTED, runCall(run.root), ["get", "t7", "--json"]])
     assert.deepEqual(run.app, [["ls"], ["do", "tab.rename", "--id", "tb9", "--name", NAME]])
-    assert.equal(run.stdout, `started ${NAME} (t7) on sonnet at medium effort\n`)
+    assert.equal(run.stdout, `started ${NAME} (t7) on sonnet at high effort\n`)
     assert.equal(run.stderr, "")
   })
 
@@ -138,7 +138,7 @@ describe("dw-sdlc worker start", () => {
       address: "t7",
       command: "claude",
       model: "sonnet",
-      effort: "medium",
+      effort: "high",
       cwd: run.root,
       delivered: true,
       tab: "renamed"
@@ -360,7 +360,7 @@ describe("dw-sdlc worker start", () => {
       address: "t7",
       command: "claude",
       model: "sonnet",
-      effort: "medium",
+      effort: "high",
       cwd: json.root,
       delivered: false,
       reason: "the agent was not ready",

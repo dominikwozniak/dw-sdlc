@@ -65,7 +65,7 @@ the first row that fits, top to bottom, except the risk row, which wins over eve
 | the Brief's kind                                                           | model          | effort          |
 | -------------------------------------------------------------------------- | -------------- | --------------- |
 | mechanical, its proof a command: translation keys, a bump, a rename        | `sonnet`       | `medium`        |
-| a clear spec with an existing pattern to copy                              | `sonnet`       | `medium`        |
+| a clear spec with an existing pattern to copy                              | `worker.model` | `worker.effort` |
 | a clear spec: the work is decided, its proof stated                        | `worker.model` | `worker.effort` |
 | read-only, across many files or repositories, no decisions                 | `opus`         | `medium`        |
 | unclear code, or a bug whose cause is unknown                              | `opus`         | `high`          |

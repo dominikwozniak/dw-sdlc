@@ -61,7 +61,7 @@ def defaults($inferred): {
   gate: ({steps: [], drift: "fail", checks: {run: []}} + ($inferred.gate // {})),
   pr: {merge: "ask", ciUnavailable: "ci"},
   review: {},
-  worker: {command: "claude", model: "sonnet", effort: "medium"},
+  worker: {command: "claude", model: "sonnet", effort: "high"},
   worktree: {setup: []},
   footprint: "github"
 };

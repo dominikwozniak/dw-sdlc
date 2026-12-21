@@ -558,10 +558,10 @@ describe("the Review keys", () => {
 describe("worker", () => {
   const CSWAP = "cswap run -- --dangerously-skip-permissions"
 
-  it("is claude on sonnet at medium with nothing declared", () => {
+  it("is claude on sonnet at high with nothing declared", () => {
     const { config, problems } = resolveConfig(repo())
     assert.deepEqual(problems, [])
-    assert.deepEqual(config.worker, { command: "claude", model: "sonnet", effort: "medium" })
+    assert.deepEqual(config.worker, { command: "claude", model: "sonnet", effort: "high" })
   })
 
   it("takes each key from any layer, the local one over the committed one, key by key", () => {
@@ -582,7 +582,7 @@ describe("worker", () => {
     }
     const invalid = resolveConfig(repo({ files: { ...files, [LOCAL_FILE]: { ...files[LOCAL_FILE], extra: 1 } } }))
     assert.notDeepEqual(invalid.problems, [])
-    assert.deepEqual(invalid.config.worker, { command: "claude", model: "opus", effort: "medium" })
+    assert.deepEqual(invalid.config.worker, { command: "claude", model: "opus", effort: "high" })
   })
 
   it("refuses an empty command or model, a value off the effort levels, and a key it does not know", () => {
