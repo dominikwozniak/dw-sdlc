@@ -1,5 +1,11 @@
 # dw-sdlc
 
+## 0.36.0
+
+### Minor Changes
+
+- 14aa6c2: A Worker starts at `high` effort when the config names none: `worker.effort` defaults to `high`.
+
 ## 0.35.0
 
 ### Minor Changes
