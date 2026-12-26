@@ -1,6 +1,6 @@
 // `dw-sdlc pr open`: the one write a pull request needs. It renames the branch when asked, pushes it with `-u` to its
 // own name and creates the pull request or edits the open one, so `sdlc-pr-open` builds no push, no rename and no
-// `gh pr` call.
+// `gh pr` call. Its push runs where no guard sees it, so it refuses the base and a protected branch itself.
 
 import { statSync } from "node:fs"
 
@@ -24,16 +24,20 @@ Makes the one write a pull request needs, for the checked-out branch, in this or
   edit        with one open: gh pr edit <n> --title <title> --body-file <file>; --draft changes nothing there
 --title and --body-file are required: the title and the file holding the body, which must exist before anything runs.
 It reads first, the open pull request and the base, so a read that fails leaves the branch as it was.
+It refuses, before any write and with a pull request open too, when the checked-out branch or <new> is the base or
+one of guardrails.protectedBranches: nothing is pushed there and neither is renamed. Create a branch of your own
+with git switch -c <branch>, then call again.
 
 One line for the branch, one for the pull request, ending with the next steps, each marked agent or dev. With
 --json one document: { details, next }. details holds branch (name, and renamedFrom when it was renamed), pushed
 (origin/<branch>) and pullRequest (number, url, action created or edited, draft). next is, for the dev,
 /sdlc-pr-ship <n>.
 
-Exit 0 with the answer, 2 when it cannot run: on a detached HEAD, a missing title or body file, a rename, push or gh
-call that fails. Under --json exit 2 prints { error, remedy, performed } on stdout; performed lists, in order, what ran
-before the stop, as git branch -m <old> <new>, git push -u origin <branch>, gh pr create. A stop after the push leaves
-the pushed branch, and one at gh pr create may have created the pull request: gh pr list --head <branch> tells.`
+Exit 0 with the answer, 2 when it cannot run: on a detached HEAD, on the base or a protected branch, a missing title
+or body file, a rename, push or gh call that fails. Under --json exit 2 prints { error, remedy, performed } on stdout;
+performed lists, in order, what ran before the stop, as git branch -m <old> <new>, git push -u origin <branch>, gh pr
+create. A stop after the push leaves the pushed branch, and one at gh pr create may have created the pull request: gh pr
+list --head <branch> tells.`
 
 type Cli = { help: boolean; json: boolean; draft: boolean; title: string; bodyFile: string; branch: string | undefined }
 
@@ -84,6 +88,25 @@ function stopping<T>(performed: string[], step: () => T): T {
       throw new CannotRun(error.message, error.remedy, { ...error.detail, performed: [...performed] })
     }
     throw error
+  }
+}
+
+/**
+ * The checked-out branch, undefined on a detached HEAD. Read from the full ref: the short name of a branch that
+ * shares it with a tag is `heads/<name>`, which `git push` still takes to `<name>`.
+ */
+function checkedOut(root: string): string | undefined {
+  return asked(root, ["symbolic-ref", "--quiet", "HEAD"])?.replace(/^refs\/heads\//, "")
+}
+
+/** Stops when a name the command would push or rename is the base or a protected branch. */
+function refuseShared(names: string[], shared: string[]): void {
+  const hit = names.find((name) => shared.includes(name))
+  if (hit !== undefined) {
+    throw new CannotRun(
+      `${hit} is the base or a protected branch: pr open neither pushes nor renames it`,
+      "create a branch with git switch -c <branch>, then call again"
+    )
   }
 }
 
@@ -175,8 +198,8 @@ export function run(argv: string[]): number {
   if (root === undefined) {
     throw new CannotRun(`no git repository holds ${process.cwd()}`, "run it from a checkout")
   }
-  const current = asked(root, ["rev-parse", "--abbrev-ref", "HEAD"])
-  if (current === undefined || current === "HEAD") {
+  const current = checkedOut(root)
+  if (current === undefined) {
     throw new CannotRun(
       "HEAD is detached: no branch to open a pull request for",
       "switch to the branch with git switch"
@@ -189,7 +212,9 @@ export function run(argv: string[]): number {
   // Every read comes before the first write, so a read that fails leaves the branch as it was.
   const branch = cli.branch ?? current
   const open = openPullRequest(branch)
-  const base = open === null ? baseOf(resolveConfig(root).config.baseBranch) : ""
+  const { baseBranch, guardrails } = resolveConfig(root).config
+  const base = baseOf(baseBranch)
+  refuseShared([current, branch], [base, ...guardrails.protectedBranches])
 
   const performed: string[] = []
   stopping(performed, () => {
