@@ -249,7 +249,7 @@ describe("dw-sdlc pr open", () => {
 
     it("refuses a base that a tag of the same name makes git call heads/<name>", () => {
       const made = checkout({}, "main")
-      git(made.root, "tag", "--no-sign", "-m", "main", "main")
+      git(made.root, "tag", "main")
       refused(made, [])
     })
   })
