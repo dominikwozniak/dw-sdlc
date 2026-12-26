@@ -1,5 +1,11 @@
 # dw-sdlc
 
+## 0.36.1
+
+### Patch Changes
+
+- ab15aaf: `pr open` exits 2 before its first write on the base or a protected branch, so it never pushes local commits to one. It refuses to rename one with `--branch` too.
+
 ## 0.36.0
 
 ### Minor Changes
