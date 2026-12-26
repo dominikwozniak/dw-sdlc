@@ -1,6 +1,6 @@
 // `dw-sdlc pr open` spawned on a throwaway repository with a bare remote and the fake `gh` first on PATH: the rename,
-// the push to the branch's own name, the pull request created or edited, `--draft` and `--branch`, the `git` and
-// `gh` calls the command made, the exit codes, the JSON and the plain lines.
+// the push, the pull request created or edited, `--draft` and `--branch`, the refusal on the base or a protected
+// branch, the `git` and `gh` calls the command made, the exit codes, the JSON and the plain lines.
 
 import assert from "node:assert/strict"
 import { rmSync } from "node:fs"
@@ -19,6 +19,7 @@ const MAIN: Response = { stdout: JSON.stringify({ defaultBranchRef: { name: "mai
 const CREATED: Response = { stdout: "https://github.com/o/r/pull/12\n" }
 const LIST = "pr list --head"
 const TITLE = "feat(cli): add pr open"
+const PUSHED = "git push -u origin refs/heads/feat/example:refs/heads/feat/example"
 
 type Files = Record<string, string | object>
 
@@ -33,7 +34,9 @@ function checkout(files: Files = {}, branch = "feat/example"): { root: string; b
   git(root, "remote", "add", "origin", bare)
   git(root, "fetch", "-q", "origin")
   git(root, "branch", "-q", "--set-upstream-to=origin/main", "main")
-  git(root, "switch", "-q", "-c", branch, "--track", "origin/main")
+  if (branch !== "main") {
+    git(root, "switch", "-q", "-c", branch, "--track", "origin/main")
+  }
   write(join(root, "change.txt"), "change\n")
   git(root, "add", "change.txt")
   commit(root, "-m", "change")
@@ -80,8 +83,33 @@ function stopped(run: Called): Record<string, any> {
   return run.json
 }
 
+/** `pr open` stops at exit 2 with nothing performed, and no branch of the remote or the checkout moves. */
+function refused({ root, bare, body }: ReturnType<typeof checkout>, args: string[], scenario: Scenario = {}): Called {
+  const before = { remote: refsOf(bare), local: refsOf(root), on: branchOf(root) }
+  const run = open(root, body, [...args, "--json"], scenario)
+  const stop = stopped(run)
+  assert.match(stop.remedy, /git switch -c <branch>/)
+  assert.deepEqual(stop.performed, [])
+  assert.deepEqual({ remote: refsOf(bare), local: refsOf(root), on: branchOf(root) }, before)
+  assert.ok(run.calls.every((call) => !/^pr (create|edit)/.test(call)))
+  return run
+}
+
+/** A run on `feat/example`, tracking `origin/main` as it does, leaves the remote's main where it was. */
+function mainStays(config: [string, string] | null, args: string[] = []): { bare: string; root: string } {
+  const { root, bare, body } = checkout()
+  if (config !== null) {
+    git(root, "config", ...config)
+  }
+  const before = git(bare, "rev-parse", "main")
+  ok(open(root, body, [...args, "--json"]))
+  assert.equal(git(bare, "rev-parse", "main"), before)
+  return { bare, root }
+}
+
 const heads = (bare: string): string[] =>
   git(bare, "for-each-ref", "--format=%(refname:short)", "refs/heads").split("\n").filter(Boolean)
+const refsOf = (dir: string): string => git(dir, "for-each-ref", "--format=%(refname) %(objectname)", "refs/heads")
 const branchOf = (root: string): string => git(root, "rev-parse", "--abbrev-ref", "HEAD").trim()
 const upstreamOf = (root: string): string => git(root, "rev-parse", "--abbrev-ref", "@{u}").trim()
 
@@ -138,13 +166,14 @@ describe("dw-sdlc pr open", () => {
   })
 
   describe("a pull request to edit", () => {
-    it("edits the open one with the title and the body, creating none and asking for no base", () => {
+    it("edits the open one with the title and the body, creating none", () => {
       const { root, bare, body } = checkout()
       const run = open(root, body, ["--json"], { list: OPEN })
       const { details, next } = ok(run)
       assert.equal(git(bare, "rev-parse", "feat/example").trim(), git(root, "rev-parse", "HEAD").trim())
       assert.deepEqual(run.calls, [
         `${LIST} feat/example --state open --json number,url,title,isDraft`,
+        "repo view --json defaultBranchRef",
         `pr edit 7 --title ${TITLE} --body-file ${body}`
       ])
       assert.deepEqual(details.pullRequest, {
@@ -185,6 +214,65 @@ describe("dw-sdlc pr open", () => {
     })
   })
 
+  describe("the base and a protected branch", () => {
+    const CONFIG = { [COMMITTED_FILE]: { baseBranch: "develop", guardrails: { protectedBranches: ["release"] } } }
+
+    const CASES: [string, string, string[], string][] = [
+      ["on the base", "develop", [], "develop"],
+      ["on another protected branch", "release", [], "release"],
+      ["on a feature branch with --branch naming the base", "feat/example", ["--branch", "develop"], "develop"],
+      ["on a feature branch with --branch naming a protected one", "feat/example", ["--branch", "release"], "release"],
+      [
+        "on the base with --branch naming a feature, which would rename it away",
+        "develop",
+        ["--branch", "x"],
+        "develop"
+      ],
+      ["on a protected branch with --branch naming a feature", "release", ["--branch", "x"], "release"]
+    ]
+
+    for (const [name, branch, args, named] of CASES) {
+      it(`refuses ${name}`, () => {
+        const run = refused(checkout(CONFIG, branch), args)
+        assert.ok(run.json?.error.startsWith(`${named} is the base or a protected branch`), run.json?.error)
+      })
+    }
+
+    it("refuses when a pull request is already open for the branch", () => {
+      refused(checkout(CONFIG, "release"), [], { list: OPEN })
+    })
+
+    it("refuses the base gh names, where the config protects nothing", () => {
+      const run = refused(checkout({ [COMMITTED_FILE]: { guardrails: { protectedBranches: [] } } }, "main"), [])
+      assert.ok(run.calls.includes("repo view --json defaultBranchRef"))
+    })
+
+    it("refuses a base that a tag of the same name makes git call heads/<name>", () => {
+      const made = checkout({}, "main")
+      git(made.root, "tag", "main")
+      refused(made, [])
+    })
+  })
+
+  describe("a push git would map to another ref", () => {
+    const MAPPINGS: [string, [string, string]][] = [
+      ["push.default=upstream", ["push.default", "upstream"]],
+      ["a remote.origin.push refspec", ["remote.origin.push", "refs/heads/feat/example:refs/heads/main"]]
+    ]
+
+    for (const [name, config] of MAPPINGS) {
+      it(`goes to the branch's own name under ${name}`, () => {
+        const { bare, root } = mainStays(config)
+        assert.equal(git(bare, "rev-parse", "feat/example"), git(root, "rev-parse", "HEAD"))
+      })
+    }
+
+    it("reads a name opening with + as a name, never as a force push of the rest", () => {
+      const { bare } = mainStays(null, ["--branch", "+main"])
+      assert.deepEqual(heads(bare), ["+main", "main"])
+    })
+  })
+
   describe("the answer", () => {
     it("ends the plain lines with the dev's step", () => {
       const { root, body } = checkout()
@@ -201,7 +289,8 @@ describe("dw-sdlc pr open", () => {
     it("--help states the flags, the answer and the exit codes", () => {
       const run = runBin(["pr", "open", "--help"], repo())
       assert.equal(run.status, 0, run.stderr)
-      for (const word of ["--title", "--body-file", "--draft", "--branch", "--json", "next", "Exit 0", "2"]) {
+      const words = ["--title", "--body-file", "--draft", "--branch", "--json", "next", "Exit 0", "2"]
+      for (const word of [...words, "protectedBranches", "git switch -c <branch>"]) {
         assert.ok(run.stdout.includes(word), `--help lacks ${word}`)
       }
     })
@@ -282,14 +371,14 @@ describe("dw-sdlc pr open", () => {
       const { root, body } = checkout()
       const stop = stopped(open(root, body, ["--json"], { create: { exit: 1, stderr: "GraphQL: not allowed\n" } }))
       assert.match(stop.error, /gh pr create failed: GraphQL: not allowed/)
-      assert.deepEqual(stop.performed, ["git push -u origin feat/example"])
+      assert.deepEqual(stop.performed, [PUSHED])
     })
 
     it("stops when gh pr edit fails, listing the push", () => {
       const { root, body } = checkout()
       const stop = stopped(open(root, body, ["--json"], { list: OPEN, edit: { exit: 1, stderr: "not found\n" } }))
       assert.match(stop.error, /gh pr edit 7 failed: not found/)
-      assert.deepEqual(stop.performed, ["git push -u origin feat/example"])
+      assert.deepEqual(stop.performed, [PUSHED])
     })
 
     it("stops before any write when gh pr list fails or prints no list", () => {
@@ -314,7 +403,7 @@ describe("dw-sdlc pr open", () => {
       const { root, body } = checkout()
       const stop = stopped(open(root, body, ["--json"], { create: { stdout: "done\n" } }))
       assert.match(stop.error, /no pull request URL/)
-      assert.deepEqual(stop.performed, ["git push -u origin feat/example", "gh pr create"])
+      assert.deepEqual(stop.performed, [PUSHED, "gh pr create"])
     })
   })
 })

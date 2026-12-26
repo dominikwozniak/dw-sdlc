@@ -612,7 +612,7 @@ to loosest.
 
 | key                             | default                                     | read by                                            |
 | ------------------------------- | ------------------------------------------- | -------------------------------------------------- |
-| `guardrails.protectedBranches`  | `master`, `main`, `production`              | the push and commit guards, `dw-sdlc recap`        |
+| `guardrails.protectedBranches`  | `master`, `main`, `production`              | the push and commit guards, `recap`, `pr open`     |
 | `guardrails.forcePush`          | `lease`                                     | the push guard, `fix-conflicts`                    |
 | `guardrails.commitOnProtected`  | `allow`                                     | the commit guard                                   |
 | `guardrails.envFiles`           | `git`; examples allowed, Rails' keys denied | the env guard, the setup's deny rules              |
