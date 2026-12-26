@@ -18,7 +18,8 @@ const USAGE = `Usage: dw-sdlc pr open --title <title> --body-file <file> [--draf
 
 Makes the one write a pull request needs, for the checked-out branch, in this order:
   --branch    renames the branch to <new> first, when it differs; git refuses a name it cannot use or one taken
-  push        git push -u origin <branch>: to the branch's own name, never the base's, whatever its upstream was
+  push        git push -u origin refs/heads/<branch>:refs/heads/<branch>: the full ref on both sides, so it goes to
+              the branch's own name whatever its upstream, push.default or remote.origin.push say
   create      with no open pull request: gh pr create --base <base> --head <branch> --title <title> --body-file
               <file>, with --draft when given; <base> is baseBranch of the config, else the default branch gh names
   edit        with one open: gh pr edit <n> --title <title> --body-file <file>; --draft changes nothing there
@@ -35,9 +36,9 @@ One line for the branch, one for the pull request, ending with the next steps, e
 
 Exit 0 with the answer, 2 when it cannot run: on a detached HEAD, on the base or a protected branch, a missing title
 or body file, a rename, push or gh call that fails. Under --json exit 2 prints { error, remedy, performed } on stdout;
-performed lists, in order, what ran before the stop, as git branch -m <old> <new>, git push -u origin <branch>, gh pr
-create. A stop after the push leaves the pushed branch, and one at gh pr create may have created the pull request: gh pr
-list --head <branch> tells.`
+performed lists, in order, what ran before the stop, as git branch -m <old> <new>, the git push above, gh pr create.
+A stop after the push leaves the pushed branch, and one at gh pr create may have created the pull request:
+gh pr list --head <branch> tells.`
 
 type Cli = { help: boolean; json: boolean; draft: boolean; title: string; bodyFile: string; branch: string | undefined }
 
@@ -100,8 +101,8 @@ function checkedOut(root: string): string | undefined {
 }
 
 /** Stops when a name the command would push or rename is the base or a protected branch. */
-function refuseShared(names: string[], shared: string[]): void {
-  const hit = names.find((name) => shared.includes(name))
+function refuseBaseOrProtected(names: string[], refused: string[]): void {
+  const hit = names.find((name) => refused.includes(name))
   if (hit !== undefined) {
     throw new CannotRun(
       `${hit} is the base or a protected branch: pr open neither pushes nor renames it`,
@@ -118,11 +119,16 @@ function rename(root: string, from: string, to: string): void {
   must(root, ["branch", "-m", from, to])
 }
 
-function push(root: string, branch: string): void {
-  const pushed = git(root, ["push", "-u", "origin", branch], { limitMs: SLOW_LIMIT_MS, whole: true })
+/** Pushes `branch` to its own name and returns the command as `performed` lists it. */
+function push(root: string, branch: string): string {
+  // Both sides in full: git maps a bare name through push.default and remote.origin.push, and reads a leading + as force.
+  const args = ["push", "-u", "origin", `refs/heads/${branch}:refs/heads/${branch}`]
+  const command = `git ${args.join(" ")}`
+  const pushed = git(root, args, { limitMs: SLOW_LIMIT_MS, whole: true })
   if ("error" in pushed) {
-    throw new CannotRun(`git push -u origin ${branch} failed: ${pushed.said}`, "fix what git said, then call again")
+    throw new CannotRun(`${command} failed: ${pushed.said}`, "fix what git said, then call again")
   }
+  return command
 }
 
 /** The number of the pull request `gh pr create` printed the URL of. */
@@ -214,7 +220,7 @@ export function run(argv: string[]): number {
   const open = openPullRequest(branch)
   const { baseBranch, guardrails } = resolveConfig(root).config
   const base = baseOf(baseBranch)
-  refuseShared([current, branch], [base, ...guardrails.protectedBranches])
+  refuseBaseOrProtected([current, branch], [base, ...guardrails.protectedBranches])
 
   const performed: string[] = []
   stopping(performed, () => {
@@ -222,8 +228,7 @@ export function run(argv: string[]): number {
       rename(root, current, branch)
       performed.push(`git branch -m ${current} ${branch}`)
     }
-    push(root, branch)
-    performed.push(`git push -u origin ${branch}`)
+    performed.push(push(root, branch))
   })
 
   const pullRequest = stopping(performed, (): Opened => {
