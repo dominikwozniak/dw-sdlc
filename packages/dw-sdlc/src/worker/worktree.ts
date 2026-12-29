@@ -2,22 +2,25 @@
 // Claude Code's `--worktree <name>` would use, which opens a worktree that stands, so the setup runs before
 // the first message. docs/adr/0039 says why the command makes it.
 
-import { cpSync, writeFileSync } from "node:fs"
+import { cpSync, lstatSync, realpathSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 
 import { CannotRun } from "../cannot-run.ts"
-import { asked, git, must } from "../git.ts"
+import { SLOW_LIMIT_MS, TimedOut } from "../exec.ts"
+import { asked, git, type GitAnswer, must } from "../git.ts"
 import { holdingSignals, type Ran, runCommand } from "../run-command.ts"
 import { shellLine } from "../shell-line.ts"
-import { worktreesOf } from "../sweep-trees.ts"
+import { forcedRemoval, type Tree, worktreesOf } from "../sweep-trees.ts"
+import { lockVerdict } from "../worktree-lock.ts"
 import { defaultBranch } from "./origin.ts"
 
 /** The folder Claude Code keeps its worktrees in. */
 const TREES = ".claude/worktrees/"
-/** The file in a worktree's git directory that holds the setup that passed there; session-start.sh reads it. */
+/** The file in a worktree's git directory that holds the setup that passed there, as JSON; session-start.sh compares it. */
 const SETUP_FILE = "dw-sdlc-setup"
 
-type Performed = { action: string; command: string; ok: boolean; output?: string[] }
+/** What a start ran before it went on or stopped, as `--json` lists it. */
+export type Performed = { action: string; command: string; ok: boolean; output?: string[] }
 
 /** The commit-ish Claude Code branches a worktree from: origin's default branch, else the checkout's HEAD. */
 function baseOf(root: string, baseBranch: string): string {
@@ -39,16 +42,33 @@ function copyIncluded(root: string, tree: string): void {
   const ignored = asked(root, ["check-ignore", "-z", "--stdin"], { input: named, raw: true }) ?? ""
   for (const file of ignored.split("\0")) {
     // git lists a repository nested in this one as its folder, with a slash at the end.
-    if (file !== "" && !file.endsWith("/") && !file.startsWith(TREES)) {
-      cpSync(join(root, file), join(tree, file), { force: false, verbatimSymlinks: true })
+    const copy = join(tree, file)
+    if (
+      file !== "" &&
+      !file.endsWith("/") &&
+      !file.startsWith(TREES) &&
+      lstatSync(copy, { throwIfNoEntry: false }) === undefined
+    ) {
+      cpSync(join(root, file), copy, { verbatimSymlinks: true })
     }
   }
 }
 
 /** Makes the worktree at `tree` on its branch; a branch of that name stops the command, for it may hold work. */
-function add(root: string, tree: string, name: string, baseBranch: string): Performed {
-  const args = ["worktree", "add", "--quiet", "--no-track", "-b", `worktree-${name}`, tree, baseOf(root, baseBranch)]
-  const added = git(root, args)
+function add(root: string, tree: string, name: string, base: string): Performed {
+  const args = ["worktree", "add", "--quiet", "--no-track", "-b", `worktree-${name}`, tree, base]
+  let added: GitAnswer
+  try {
+    added = git(root, args, { limitMs: SLOW_LIMIT_MS })
+  } catch (error) {
+    if (error instanceof TimedOut) {
+      throw new CannotRun(
+        `the Worker's worktree could not be made: ${error.message}`,
+        `what it left is no whole checkout: the dev removes it with ${forcedRemoval(tree, true)}`
+      )
+    }
+    throw error
+  }
   if ("error" in added) {
     throw new CannotRun(
       `the Worker's worktree could not be made: ${added.said}`,
@@ -56,6 +76,31 @@ function add(root: string, tree: string, name: string, baseBranch: string): Perf
     )
   }
   return { action: "git worktree add", command: shellLine(["git", ...args]), ok: true }
+}
+
+/**
+ * Takes the worktree an earlier start left, moved forward to `base` where nothing in it stands in the way. A
+ * lock stops the command: a live session works there, or git was cut off while it made the checkout.
+ */
+function reuse(root: string, { path, lock }: Tree, name: string, base: string): void {
+  const verdict = lockVerdict(path, lock)
+  if (verdict.state === "stays") {
+    throw new CannotRun(
+      `the worktree of ${name} is ${verdict.reason}`,
+      "start the Worker under another --name; /sdlc-sweep says what holds the worktree"
+    )
+  }
+  // One with commits or changes of its own stays as it is: git refuses, and the work goes on from there.
+  git(path, ["merge", "--ff-only", "--quiet", must(root, ["rev-parse", base])], { limitMs: SLOW_LIMIT_MS })
+}
+
+/** The folder `path` without the links on its way, or `path` itself while there is none. */
+function realPath(path: string): string {
+  try {
+    return realpathSync(path)
+  } catch {
+    return path
+  }
 }
 
 /** What stops the start when `command` did not pass in `tree`: how it ended, and its last lines. */
@@ -73,13 +118,22 @@ function failed(tree: string, command: string, { detail, tail }: Ran, performed:
 
 /**
  * Makes the worktree of the Worker `name`, unless an earlier start left it, and runs the `setup` commands in
- * it, in order. Throws `CannotRun` at the first that fails, with its output.
+ * it, in order; what it ran. Throws `CannotRun` at the first that fails, with its output.
  */
-export async function prepareWorktree(root: string, name: string, setup: string[], baseBranch: string): Promise<void> {
+export async function prepareWorktree(
+  root: string,
+  name: string,
+  setup: string[],
+  baseBranch: string
+): Promise<Performed[]> {
   const tree = join(root, TREES, name)
   const performed: Performed[] = []
-  if (!worktreesOf(root).some(({ path, prunable }) => path === tree && !prunable)) {
-    performed.push(add(root, tree, name, baseBranch))
+  const base = baseOf(root, baseBranch)
+  const left = worktreesOf(root).find(({ path, prunable }) => path === realPath(tree) && !prunable)
+  if (left === undefined) {
+    performed.push(add(root, tree, name, base))
+  } else {
+    reuse(root, left, name, base)
   }
   copyIncluded(root, tree)
   await holdingSignals(async () => {
@@ -95,4 +149,5 @@ export async function prepareWorktree(root: string, name: string, setup: string[
     must(tree, ["rev-parse", "--path-format=absolute", "--git-path", SETUP_FILE]),
     `${JSON.stringify(setup)}\n`
   )
+  return performed
 }

@@ -19,8 +19,11 @@ Claude Code would take.
 - The command repeats what Claude Code does for a worktree it makes: the path, the branch, the base and the
   `.worktreeinclude` copy. A change there has to be followed here. It does not read Claude Code's
   `worktree.baseRef`: a Worker starts from origin's default branch.
-- A failed setup starts no Worker. Its worktree stays, and the next start of that name runs the setup again.
-- A branch of the Worker's name with no worktree stops the start, where Claude Code would overwrite it.
+- A failed setup starts no Worker. Its worktree stays, and the next start of that name moves it
+  forward to origin's tip, unless it holds work of its own, and runs the setup again.
+- A branch of the Worker's name with no worktree stops the start, where Claude Code would overwrite it. A
+  locked worktree stops it too: a live session works there, or its checkout was cut off.
+- The setup is the one the main checkout's config names, as `worker.command` is, not the one on origin.
 - The setup that passed is noted in the worktree's git directory, so the session start does not ask for it again.
 - The start takes as long as the setup, with no time limit, as a Step of the Gate.
 

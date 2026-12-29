@@ -29,9 +29,9 @@ function failure({ firstMessage, state, status }: Reading, who: string): string 
   return status === "error" ? `the ${who} reports its status as error` : undefined
 }
 
-/** The slash command `message` opens with, undefined for one that opens with none. */
+/** The slash command `message` opens with, blank lines before it aside, undefined for one that opens with none. */
 function commandOf(message: string): string | undefined {
-  return /^\/\S+/.exec(message)?.[0]
+  return /^\/\S+/.exec(message.trimStart())?.[0]
 }
 
 /** Whether `screen` shows Claude Code's refusal of `command`, a line of its own that names it. */
@@ -52,8 +52,8 @@ function readBack(address: string, command: string | undefined): (Reading & { re
     if ("gone" in reading) {
       return { unread: reading.gone }
     }
-    const open = reading.status === "idle" || reading.status === "working"
-    const refused = command !== undefined && open && refuses(readScreen(address), command)
+    const unsettled = reading.status === "idle" || reading.status === "working"
+    const refused = command !== undefined && unsettled && refuses(readScreen(address), command)
     return { ...reading, refused }
   } catch (error) {
     if (error instanceof CannotRun) {

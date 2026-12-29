@@ -61,7 +61,7 @@ Without the engineering skills every part of dw-sdlc still runs but two: a Brief
 | `/sdlc-delegate`                      | a Worker per ticket, each in its own worktree   | yes         | a spec cut into tickets: the usual way            |
 | `implement-spec`                      | one pull request on an integration branch       | no          | rarely: a spec that must land as one pull request |
 
-A Worker's worktree comes from the `--worktree <name>` flag of its start line. The Sweep
+A Worker's worktree is `.claude/worktrees/<name>`, on a branch of its own. The Sweep
 removes it once the Worker's work has landed.
 
 Work that still needs a grilling goes through `/sdlc-kickoff`, a Recap or `/sdlc-delegate` like any other:

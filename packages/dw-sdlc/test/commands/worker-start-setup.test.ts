@@ -2,7 +2,7 @@
 // names `worktree.setup`, and the first message Claude Code refused as an unknown command.
 
 import assert from "node:assert/strict"
-import { existsSync, readFileSync, realpathSync } from "node:fs"
+import { existsSync, mkdirSync, readFileSync, realpathSync, symlinkSync } from "node:fs"
 import { join } from "node:path"
 import { describe, it } from "node:test"
 
@@ -49,11 +49,17 @@ function configured(setup: string[]): string {
   return root
 }
 
-function start(root: string, scene: Scenario = scenario(), args: string[] = [], brief = "/implement #9\n\nGoal.\n") {
+function start(
+  root: string,
+  scene: Scenario = scenario(),
+  args: string[] = [],
+  brief = "/implement #9\n\nGoal.\n",
+  env: NodeJS.ProcessEnv = {}
+) {
   const herdr = fakeHerdr(scene, LEAD)
   const file = join(scratch("brief"), "brief.md")
   write(file, brief)
-  const run = runBin(["worker", "start", "--brief", file, "--name", NAME, ...args], root, herdr.env)
+  const run = runBin(["worker", "start", "--brief", file, "--name", NAME, ...args], root, { ...herdr.env, ...env })
   const calls = herdr.hcCalls()
   return { ...run, calls, started: calls.some(([verb]) => verb === "run"), tree: join(root, TREE) }
 }
@@ -133,6 +139,71 @@ describe("dw-sdlc worker start, the setup of the worktree", () => {
     assert.match(run.stderr, /another --name/)
   })
 
+  it("brings a worktree an earlier start left to origin's tip, and keeps the files already copied", () => {
+    const root = configured(["test -e README.md && git log -1 --format=%s > local/head"])
+    const first = start(root)
+    assert.equal(first.status, 0, first.stderr)
+    write(join(first.tree, ".localcfg"), "changed\n")
+    write(join(root, "README.md"), "two\n")
+    commit(root, "-am", "two")
+    const again = start(root)
+    assert.equal(again.status, 0, again.stderr)
+    assert.equal(readFileSync(join(again.tree, "local", "head"), "utf8"), "two\n")
+    assert.equal(readFileSync(join(again.tree, ".localcfg"), "utf8"), "changed\n")
+  })
+
+  it("runs no setup in the worktree of a live session", () => {
+    const root = configured(["echo ran >> node_modules-made"])
+    const first = start(root)
+    assert.equal(first.status, 0, first.stderr)
+    git(root, "worktree", "lock", "--reason", "held by hand", first.tree)
+    const run = start(root)
+    assert.equal(run.status, 2)
+    assert.equal(run.started, false)
+    assert.match(run.stderr, /worker-9-demo is locked: held by hand/)
+    assert.match(run.stderr, /another --name/)
+    assert.equal(readFileSync(join(run.tree, "node_modules-made"), "utf8"), "ran\n")
+  })
+
+  it("never takes a worktree whose checkout was cut off for a good one", () => {
+    const root = configured(["true"])
+    write(join(root, ".gitattributes"), "README.md filter=slow\n")
+    git(root, "add", ".gitattributes")
+    commit(root, "-m", "slow")
+    git(root, "config", "filter.slow.smudge", "sleep 20; cat")
+    const cut = start(root, scenario(), [], undefined, { DW_SDLC_LIMIT_MS: "3000" })
+    assert.equal(cut.status, 2)
+    assert.match(cut.stderr, /worktree could not be made: .*did not answer/)
+    git(root, "config", "filter.slow.smudge", "cat")
+    const again = start(root)
+    assert.equal(again.status, 2, again.stderr)
+    assert.equal(again.started, false)
+  })
+
+  it("finds the worktree again behind a linked .claude/worktrees", () => {
+    const root = configured(["true"])
+    mkdirSync(join(root, ".claude"))
+    symlinkSync(scratch("trees"), join(root, ".claude", "worktrees"))
+    assert.equal(start(root).status, 0)
+    const again = start(root)
+    assert.equal(again.status, 0, again.stderr)
+  })
+
+  it("lists the worktree and the setup it ran when hc run then fails", () => {
+    const scene = scenario()
+    const run = start(
+      configured(["true"]),
+      { ...scene, hc: { ...scene.hc, run: { exit: 1, stderr: "hc: name taken\n" } } },
+      ["--json"]
+    )
+    assert.equal(run.status, 2)
+    const { performed } = JSON.parse(run.stdout)
+    assert.deepEqual(
+      performed.map(({ action }: { action: string }) => action),
+      ["git worktree add", "worktree.setup"]
+    )
+  })
+
   it("leaves the worktree to Claude Code when the config names no setup", () => {
     const run = start(configured([]))
     assert.equal(run.status, 0, run.stderr)
@@ -152,6 +223,12 @@ describe("dw-sdlc worker start, a first message Claude Code refused", () => {
     const answer = JSON.parse(run.stdout)
     assert.equal(answer.delivered, false)
     assert.equal(answer.next[0].run, "hc read t7 --lines 60")
+  })
+
+  it("is not delivered for a Brief with an empty line before its command", () => {
+    const run = start(repo(), scenario(["working", "idle"], "", screen("/implement")), [], "\n/implement #9\n")
+    assert.equal(run.status, 1)
+    assert.match(run.stderr, /Unknown command: \/implement/)
   })
 
   it("is told at once from an idle terminal, without waiting for the time to run out", () => {
