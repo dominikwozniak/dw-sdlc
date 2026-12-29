@@ -2,7 +2,7 @@
 // names `worktree.setup`, and the first message Claude Code refused as an unknown command.
 
 import assert from "node:assert/strict"
-import { existsSync, mkdirSync, readFileSync, realpathSync, symlinkSync } from "node:fs"
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync } from "node:fs"
 import { join } from "node:path"
 import { describe, it } from "node:test"
 
@@ -163,6 +163,37 @@ describe("dw-sdlc worker start, the setup of the worktree", () => {
     assert.match(run.stderr, /worker-9-demo is locked: held by hand/)
     assert.match(run.stderr, /another --name/)
     assert.equal(readFileSync(join(run.tree, "node_modules-made"), "utf8"), "ran\n")
+  })
+
+  it("runs no setup where the folder of a crashed Worker's worktree is gone", () => {
+    const root = configured(["echo ran >> node_modules-made"])
+    const first = start(root)
+    assert.equal(first.status, 0, first.stderr)
+    const gone = "claude session x (pid 2147483646 start Tue Dec 29 09:21:31 2026)"
+    git(root, "worktree", "lock", "--reason", gone, first.tree)
+    rmSync(first.tree, { recursive: true })
+    const run = start(root)
+    assert.equal(run.status, 2)
+    assert.equal(run.started, false)
+    assert.match(run.stderr, /is no checkout/)
+    assert.equal(existsSync(run.tree), false)
+  })
+
+  it("says so when it cannot move a kept worktree to origin's tip, and drops the note of a setup that then fails", () => {
+    const root = configured(["test ! -e ../../../broken"])
+    const first = start(root)
+    assert.equal(first.status, 0, first.stderr)
+    const note = git(first.tree, "rev-parse", "--path-format=absolute", "--git-path", "dw-sdlc-setup").trim()
+    assert.equal(existsSync(note), true)
+    write(join(first.tree, "README.md"), "edited by the setup\n")
+    write(join(root, "README.md"), "two\n")
+    commit(root, "-am", "two")
+    write(join(root, "broken"), "")
+    const again = start(root)
+    assert.equal(again.status, 2)
+    assert.match(again.stderr, /warning: .*stays on its own commit/)
+    assert.equal(readFileSync(join(first.tree, "README.md"), "utf8"), "edited by the setup\n")
+    assert.equal(existsSync(note), false)
   })
 
   it("never takes a worktree whose checkout was cut off for a good one", () => {

@@ -57,9 +57,10 @@ fetch fails the command starts no Worker and exits 2.
 When the config names worktree.setup, it then makes that worktree itself, .claude/worktrees/<name> on the
 branch worktree-<name>, copies in what .worktreeinclude names, and runs each command there, as long as it
 takes, so the skills and tools an install brings exist at the first message. A command that fails starts no
-Worker and exits 2 with its last lines; the worktree stays, and the next start of that name moves it forward to
-origin's tip and runs the setup in it again. A worktree a live session holds, and a branch of that name with no
-worktree, are exit 2 too, for they may hold work. With no worktree.setup Claude Code makes the worktree.
+Worker and exits 2 with its last lines; the worktree stays, and the next start of that name moves it forward
+to origin's tip, or warns that work of its own keeps it back, and runs the setup in it again. A worktree a
+live session holds, and a branch of that name with no worktree, are exit 2 too, for they may hold work. With
+no worktree.setup Claude Code makes the worktree.
 
 It refuses outside herdr ($HC_TERMINAL_ID unset), in a Worker (the caller's terminal carries the label
 role=worker), in a linked worktree, and when the Lead already has three Workers in flight. A Worker is in

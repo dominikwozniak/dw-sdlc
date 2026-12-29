@@ -2,15 +2,15 @@
 // Claude Code's `--worktree <name>` would use, which opens a worktree that stands, so the setup runs before
 // the first message. docs/adr/0039 says why the command makes it.
 
-import { cpSync, lstatSync, realpathSync, writeFileSync } from "node:fs"
+import { cpSync, lstatSync, realpathSync, rmSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 
 import { CannotRun } from "../cannot-run.ts"
 import { SLOW_LIMIT_MS, TimedOut } from "../exec.ts"
-import { asked, git, type GitAnswer, must } from "../git.ts"
+import { asked, findRepository, git, type GitAnswer, must } from "../git.ts"
 import { holdingSignals, type Ran, runCommand } from "../run-command.ts"
 import { shellLine } from "../shell-line.ts"
-import { forcedRemoval, type Tree, worktreesOf } from "../sweep-trees.ts"
+import { forcedDelete, forcedRemoval, type Tree, unlockCommand, worktreesOf } from "../sweep-trees.ts"
 import { lockVerdict } from "../worktree-lock.ts"
 import { defaultBranch } from "./origin.ts"
 
@@ -64,7 +64,7 @@ function add(root: string, tree: string, name: string, base: string): Performed 
     if (error instanceof TimedOut) {
       throw new CannotRun(
         `the Worker's worktree could not be made: ${error.message}`,
-        `what it left is no whole checkout: the dev removes it with ${forcedRemoval(tree, true)}`
+        `what it left is no whole checkout: the dev removes it with ${forcedRemoval(tree, true)} && ${forcedDelete(`worktree-${name}`)}`
       )
     }
     throw error
@@ -90,8 +90,29 @@ function reuse(root: string, { path, lock }: Tree, name: string, base: string): 
       "start the Worker under another --name; /sdlc-sweep says what holds the worktree"
     )
   }
-  // One with commits or changes of its own stays as it is: git refuses, and the work goes on from there.
-  git(path, ["merge", "--ff-only", "--quiet", must(root, ["rev-parse", base])], { limitMs: SLOW_LIMIT_MS })
+  // git keeps the entry of a locked worktree whose folder is gone, and would answer there for the main checkout.
+  if (realPath(findRepository(path) ?? "") !== realPath(path)) {
+    throw new CannotRun(
+      `git lists the worktree of ${name} at ${path}, which is no checkout`,
+      `start the Worker under another --name; the dev drops the entry with ${unlockCommand(path)} && git worktree prune`
+    )
+  }
+  let moved: GitAnswer
+  try {
+    moved = git(path, ["merge", "--ff-only", "--quiet", must(root, ["rev-parse", base])], { limitMs: SLOW_LIMIT_MS })
+  } catch (error) {
+    if (error instanceof TimedOut) {
+      throw new CannotRun(
+        `the worktree of ${name} could not be moved to origin's tip: ${error.message}`,
+        `check it with git -C ${path} status, or start the Worker under another --name`
+      )
+    }
+    throw error
+  }
+  // One with commits or changes of its own may hold work, so it stays as it is.
+  if ("error" in moved) {
+    process.stderr.write(`dw-sdlc worker start: warning: ${path} stays on its own commit: ${moved.said}\n`)
+  }
 }
 
 /** The folder `path` without the links on its way, or `path` itself while there is none. */
@@ -135,6 +156,8 @@ export async function prepareWorktree(
   } else {
     reuse(root, left, name, base)
   }
+  const note = must(tree, ["rev-parse", "--path-format=absolute", "--git-path", SETUP_FILE])
+  rmSync(note, { force: true })
   copyIncluded(root, tree)
   await holdingSignals(async () => {
     for (const command of setup) {
@@ -145,9 +168,6 @@ export async function prepareWorktree(
       performed.push({ action: "worktree.setup", command, ok: true })
     }
   })
-  writeFileSync(
-    must(tree, ["rev-parse", "--path-format=absolute", "--git-path", SETUP_FILE]),
-    `${JSON.stringify(setup)}\n`
-  )
+  writeFileSync(note, `${JSON.stringify(setup)}\n`)
   return performed
 }

@@ -1,6 +1,7 @@
 // How the Gate runs one command, a Step or a `gate.checks.run` script, and `worker start` one of
-// `worktree.setup`: `sh -c` from the checkout's root in a process group of its own, stdin closed, output captured or passed through; and how SIGINT
-// and SIGTERM stop it, every process it started and every command after it.
+// `worktree.setup`: `sh -c` from the checkout's root in a process group of its own, stdin closed, output
+// captured or passed through; and how SIGINT and SIGTERM stop it, every process it started and every
+// command after it.
 
 import { spawn, type StdioOptions } from "node:child_process"
 import { closeSync, fstatSync, mkdtempSync, openSync, readSync, rmSync } from "node:fs"
