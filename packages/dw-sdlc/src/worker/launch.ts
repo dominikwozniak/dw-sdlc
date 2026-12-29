@@ -6,15 +6,15 @@ import { setTimeout as sleep } from "node:timers/promises"
 import { mainCheckout } from "../agentic-config.ts"
 import { CannotRun } from "../cannot-run.ts"
 import { type NextStep, stepsEnding } from "../next-step.ts"
-import { lead, type Reading, readTerminal, startTerminal } from "./herdr.ts"
+import { lead, type Reading, readScreen, readTerminal, startTerminal } from "./herdr.ts"
 import { type Named, nameTab } from "./tabs.ts"
 
 /** hc names a terminal with 1-32 of a-z, 0-9, - and _. */
 export const NAME = /^[a-z0-9][a-z0-9_-]{0,31}$/
 /** The most seconds a start looks for the new tab in the window, beside the read-back. */
 export const TAB_WAIT = 10
-/** What a session reports once it has taken its first message. */
-const WORKING = new Set(["working", "blocked", "done"])
+/** What a session reports once it has taken its first message, beside working. */
+const TAKEN = new Set(["blocked", "done"])
 /** How long the read-back waits between two reads of the terminal. */
 const POLL_MS = 1000
 
@@ -29,11 +29,32 @@ function failure({ firstMessage, state, status }: Reading, who: string): string 
   return status === "error" ? `the ${who} reports its status as error` : undefined
 }
 
-/** The terminal at `address` as `hc get` reports it, or why it could not be read. */
-function readBack(address: string): Reading | { unread: string } {
+/** The slash command `message` opens with, undefined for one that opens with none. */
+function commandOf(message: string): string | undefined {
+  return /^\/\S+/.exec(message)?.[0]
+}
+
+/** Whether `screen` shows Claude Code's refusal of `command`, a line of its own that names it. */
+function refuses(screen: string, command: string): boolean {
+  return screen.split("\n").some((line) => {
+    const named = /^\W*Unknown command: (\S+)/.exec(line)?.[1]
+    return named === command || named === `${command}.`
+  })
+}
+
+/**
+ * The terminal at `address` as `hc get` reports it, `refused` when its screen shows the refusal of the
+ * slash `command` its first message opened with, or why it could not be read.
+ */
+function readBack(address: string, command: string | undefined): (Reading & { refused: boolean }) | { unread: string } {
   try {
     const reading = readTerminal(address)
-    return "gone" in reading ? { unread: reading.gone } : reading
+    if ("gone" in reading) {
+      return { unread: reading.gone }
+    }
+    const open = reading.status === "idle" || reading.status === "working"
+    const refused = command !== undefined && open && refuses(readScreen(address), command)
+    return { ...reading, refused }
   } catch (error) {
     if (error instanceof CannotRun) {
       return { unread: error.message }
@@ -42,11 +63,17 @@ function readBack(address: string): Reading | { unread: string } {
   }
 }
 
-/** Reads the terminal until the session shows work, for up to `wait` seconds; why it did not, or undefined once it did. */
-async function delivery(address: string, wait: number, who: string): Promise<string | undefined> {
+/**
+ * Reads the terminal until the session shows work, for up to `wait` seconds; why it did not, or undefined once
+ * it did. A slash command Claude Code does not know reads working for a moment, then idle just before the
+ * refusal is on the screen, so for a `message` that opens with one, working counts once two reads in a row say it.
+ */
+async function delivery(address: string, message: string, wait: number, who: string): Promise<string | undefined> {
   const deadline = Date.now() + wait * 1000
+  const command = commandOf(message)
+  let worked = false
   for (;;) {
-    const reading = readBack(address)
+    const reading = readBack(address, command)
     // The session is running by now, so a failed read is a message not confirmed, never a start that did not happen.
     if ("unread" in reading) {
       return `the terminal could not be read back: ${reading.unread}`
@@ -55,10 +82,15 @@ async function delivery(address: string, wait: number, who: string): Promise<str
     if (failed !== undefined) {
       return failed
     }
-    if (WORKING.has(reading.status ?? "")) {
+    if (reading.refused) {
+      return `Claude Code answered Unknown command: ${command}, so the ${who} does nothing`
+    }
+    const working = reading.status === "working"
+    if (TAKEN.has(reading.status ?? "") || (working && (worked || command === undefined))) {
       return undefined
     }
-    if (Date.now() >= deadline) {
+    worked = working
+    if (!working && Date.now() >= deadline) {
       return `the ${who} showed no sign of work within ${wait} s`
     }
     await sleep(POLL_MS)
@@ -130,7 +162,10 @@ export async function launch(
   // Side by side, so the wait for the tab overlaps the wait for the session to start.
   const naming: Promise<"none" | Named> =
     space === undefined ? Promise.resolve("none") : nameTab(address, name, Math.min(TAB_WAIT, wait))
-  const [named, reason] = await Promise.all([naming, delivery(address, wait, role === "lead" ? "Lead" : "Worker")])
+  const [named, reason] = await Promise.all([
+    naming,
+    delivery(address, argv.at(-1) ?? "", wait, role === "lead" ? "Lead" : "Worker")
+  ])
   if (typeof named === "object") {
     process.stderr.write(`dw-sdlc ${command}: warning: ${named.kept}\n`)
   }

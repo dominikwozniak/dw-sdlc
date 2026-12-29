@@ -585,7 +585,7 @@
       "type": "object",
       "properties": {
         "setup": {
-          "description": "Commands a fresh linked worktree needs before work starts. Reported at session start, not run.",
+          "description": "Commands a fresh linked worktree needs before work starts, such as `pnpm install`. `dw-sdlc worker start` runs them in a Worker's worktree before its first message; any other session is told of them at its start and runs them itself.",
           "type": "array",
           "items": {
             "type": "string",

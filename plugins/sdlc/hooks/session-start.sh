@@ -58,9 +58,12 @@ if main=$(guard_worktree_main "$cwd"); then
     [[ -n "$missing" ]] && say "worktree: .worktreeinclude files not present here: $missing. Copy them from $main."
   fi
 
-  # 2. The setup a fresh checkout needs, from the config. Reported, not run.
+  # 2. The setup a fresh checkout needs, from the config. Reported, not run; `dw-sdlc worker start` notes
+  #    the one it ran in the worktree's git directory, and that one is not asked for again.
   setup=$(jq -r '.worktree.setup | join("; ")' <<<"$GUARD_CONFIG")
-  [[ -n "$setup" ]] && say "worktree: a fresh checkout still needs: $setup"
+  ran=$(cat "$(git -C "$worktree" rev-parse --path-format=absolute --git-path dw-sdlc-setup)" 2>/dev/null)
+  [[ -n "$setup" && "$ran" != "$(jq -c '.worktree.setup' <<<"$GUARD_CONFIG")" ]] &&
+    say "worktree: a fresh checkout still needs: $setup"
 fi
 
 [[ -n "$REPORT" ]] || exit 0

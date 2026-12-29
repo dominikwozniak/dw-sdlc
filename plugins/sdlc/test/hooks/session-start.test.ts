@@ -139,6 +139,13 @@ describe("copied files drop off the list", () => {
     it("one line left", () => {
       assert.equal(lineCount(R2), 1)
     })
+    it("nothing once worker start noted the setup it ran, and the setup again once the config names another", () => {
+      const noted = git(WT, "rev-parse", "--path-format=absolute", "--git-path", "dw-sdlc-setup").trim()
+      write(noted, `${JSON.stringify(["pnpm install --frozen-lockfile", "pnpm build"])}\n`)
+      assert.equal(report(WT), "")
+      write(noted, `${JSON.stringify(["pnpm install"])}\n`)
+      has(report(WT), "a fresh checkout still needs: pnpm install --frozen-lockfile; pnpm build")
+    })
   })
 })
 

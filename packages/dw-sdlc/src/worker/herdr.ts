@@ -180,6 +180,15 @@ export function readTerminal(address: string): Reading | { gone: string } {
   return readingOf(objectOf(answered))
 }
 
+/** The text on the screen of the terminal at `address`. */
+export function readScreen(address: string): string {
+  const called = hc(["read", address])
+  if (called.status !== 0) {
+    throw new CannotRun(`hc read ${address} failed: ${whyFailed(called)}`)
+  }
+  return called.stdout
+}
+
 export type Start = {
   name: string
   /** Its labels, each passed as `--label key=value` in order. */

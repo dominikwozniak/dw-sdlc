@@ -18,6 +18,7 @@ import {
 } from "../worker/herdr.ts"
 import { launch, NAME, startingCaller, TAB_WAIT, undelivered } from "../worker/launch.ts"
 import { freshenOrigin } from "../worker/origin.ts"
+import { prepareWorktree } from "../worker/worktree.ts"
 
 export const summary = "start a Worker on a Brief in a herdr terminal"
 
@@ -43,13 +44,21 @@ run on what its Brief does not say.
 
 It reads the terminal back for up to --wait seconds (default 30), until the Worker shows work: its status
 turns working, blocked or done. It fails when herdr reports the first message as unsent, the terminal has
-ended, the Worker reports an error, or the Worker is still idle or silent when the time is up. It never sends
-the Brief again: read the terminal with hc read first.
+ended, the Worker reports an error, Claude Code refuses the slash command the Brief opens with as an unknown
+command, or the Worker is still idle or silent when the time is up. It never sends the Brief again: read the
+terminal with hc read first.
 
 Before it starts the Worker it fetches origin's default branch into the clone (the branch origin/HEAD names,
 else baseBranch of the config, else every branch of origin), so the Worker's worktree, which Claude Code
 branches from origin/<default>, begins from origin's tip. A clone with no origin skips the fetch. When the
 fetch fails the command starts no Worker and exits 2.
+
+When the config names worktree.setup, it then makes that worktree itself, .claude/worktrees/<name> on the
+branch worktree-<name>, copies in what .worktreeinclude names, and runs each command there, as long as it
+takes, so the skills and tools an install brings exist at the first message. A command that fails starts no
+Worker and exits 2 with its last lines; the worktree stays, and the next start of that name runs the setup in
+it again. A branch of that name with no worktree is exit 2 too, for it may hold work. With no worktree.setup
+Claude Code makes the worktree.
 
 It refuses outside herdr ($HC_TERMINAL_ID unset), in a Worker (the caller's terminal carries the label
 role=worker), in a linked worktree, and when the Lead already has three Workers in flight. A Worker is in
@@ -64,9 +73,10 @@ One line, or one JSON document with --json.
 Exit 0 started and delivered. Exit 1 started but not delivered: its next is { by: "agent", run: "hc read
 <address> --lines 60" }, then { by: "agent", do: "tell the dev; never send the Brief again or start the
 Worker twice" }; the plain line ends in those steps and --json carries them as next. Exit 2 when it cannot
-run, a failed fetch included. Under --json exit 2 prints { error, remedy, performed } on stdout; performed
-is empty, except when hc run answered no address: it lists that hc run, for a terminal may stand, so check
-hc ls before a retry.`
+run, a failed fetch or setup included. Under --json exit 2 prints { error, remedy, performed } on stdout;
+performed is empty, except when a setup command failed: it lists the worktree made and each command run, the
+failed one with its output; or when hc run answered no address: it lists that hc run, for a terminal may
+stand, so check hc ls before a retry.`
 
 const DEFAULT_WAIT = 30
 
@@ -156,7 +166,7 @@ async function start(cli: Cli): Promise<number> {
   const brief = readBrief(cli.brief)
   const checkout = repositoryRoot(process.cwd())
   const { id: leadId, space } = startingCaller("worker start", "Worker", checkout)
-  const { baseBranch, worker } = resolveConfig(checkout).config
+  const { baseBranch, worker, worktree } = resolveConfig(checkout).config
   const command = worker.command.split(/\s+/).filter(Boolean)
   if (command.length === 0) {
     throw new CannotRun("worker.command holds no command", "set it in .ai/agentic.config.local.json, or remove the key")
@@ -175,8 +185,11 @@ async function start(cli: Cli): Promise<number> {
     )
   }
 
-  // Before hc run, so a failed fetch starts no terminal.
+  // Before hc run, so a failed fetch or setup starts no terminal.
   freshenOrigin(checkout, baseBranch)
+  if (worktree.setup.length > 0) {
+    await prepareWorktree(checkout, cli.name, worktree.setup, baseBranch)
+  }
 
   const { address, tab, reason } = await launch("worker start", {
     name: cli.name,

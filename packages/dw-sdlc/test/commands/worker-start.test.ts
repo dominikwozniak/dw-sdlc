@@ -30,7 +30,8 @@ function scenario(
       ls: listing(...live),
       [`get ${LEAD}`]: terminal(LEAD, { labels: { "herdr.space": SPACE, "herdr.tab": "tb1" } }),
       run: terminal("t7", { name: NAME, parent: LEAD }),
-      "get t7": terminal("t7", { name: NAME, parent: LEAD, ...got })
+      "get t7": terminal("t7", { name: NAME, parent: LEAD, status: "done", ...got }),
+      read: { stdout: "" }
     },
     "herdr-app": { ls: layout(tabs), "do tab.rename": { stdout: "{}" } }
   }
@@ -387,7 +388,7 @@ describe("dw-sdlc worker start", () => {
       const run = start(["--wait", "0"], scenario({ got: { status } }))
       assert.equal(run.status, 1, String(status))
       assert.match(run.stderr, /not delivered: the Worker showed no sign of work within 0 s/)
-      assert.equal(run.hc.at(-1)?.[0], "get")
+      assert.deepEqual(run.hc.at(-1), status === "idle" ? ["read", "t7"] : ["get", "t7", "--json"])
     }
   })
 
@@ -407,7 +408,7 @@ describe("dw-sdlc worker start", () => {
     const scene = scenario()
     scene.hc["get t7"] = [
       terminal("t7", { name: NAME, parent: LEAD, status: "idle" }),
-      terminal("t7", { name: NAME, parent: LEAD, status: "working" })
+      terminal("t7", { name: NAME, parent: LEAD, status: "done" })
     ]
     const run = start(["--wait", "5"], scene)
     assert.equal(run.status, 0, run.stderr)

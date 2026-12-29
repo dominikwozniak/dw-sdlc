@@ -36,8 +36,8 @@ window lists the tab a moment after hc run, so the command looks for it for up t
 
 It reads the terminal back for up to --wait seconds (default 30), until the Lead shows work: its status
 turns working, blocked or done. It fails when herdr reports the first message as unsent, the terminal has
-ended, the Lead reports an error, or the Lead is still idle or silent when the time is up. It never sends
-the first message again: read the terminal with hc read first.
+ended, the Lead reports an error, Claude Code refuses /sdlc-delegate as an unknown command, or the Lead is
+still idle or silent when the time is up. It never sends the first message again: read the terminal with hc read first.
 
 It refuses outside herdr ($HC_TERMINAL_ID unset), in a Worker (the caller's terminal carries the label
 role=worker) and in a linked worktree, where a Lead cannot start its Workers. Each refusal is exit 2 with a
