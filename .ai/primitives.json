@@ -273,9 +273,12 @@
       "id": "config.worktree",
       "name": "worktree key",
       "group": "config",
-      "summary": "The commands a fresh worktree still needs; the session hook names them in a linked worktree.",
+      "summary": "The setup of a fresh worktree: worker start runs it for a Worker, the session hook names it elsewhere.",
       "code": ["packages/dw-sdlc/config/agentic.config.schema.json"],
-      "docs": ["plugins/sdlc/README.md#session-start"]
+      "docs": [
+        "plugins/sdlc/README.md#session-start",
+        "docs/adr/0039-worker-start-makes-the-worktree-when-the-config-names-a-setup.md"
+      ]
     },
     {
       "id": "config.references",
@@ -477,6 +480,7 @@
       "docs": [
         "docs/overview.md#how-a-lead-runs-workers",
         "docs/adr/0034-a-lead-reads-its-delegation-from-github-and-herdr-on-every-wake.md",
+        "docs/adr/0039-worker-start-makes-the-worktree-when-the-config-names-a-setup.md",
         "GLOSSARY.md",
         "AGENTS.md#commands"
       ]

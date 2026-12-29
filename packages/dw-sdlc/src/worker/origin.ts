@@ -9,8 +9,8 @@ import { asked, git, type GitAnswer } from "../git.ts"
 const REMOTE_HEAD = "refs/remotes/origin/HEAD"
 const PREFIX = "refs/remotes/origin/"
 
-/** The branch to fetch: the one origin/HEAD names, else `baseBranch` of the config; undefined when neither names one. */
-function defaultBranch(root: string, baseBranch: string): string | undefined {
+/** The default branch of origin: the one origin/HEAD names, else `baseBranch` of the config; undefined when neither names one. */
+export function defaultBranch(root: string, baseBranch: string): string | undefined {
   const ref = asked(root, ["symbolic-ref", "-q", REMOTE_HEAD])
   if (ref !== undefined && ref.startsWith(PREFIX) && ref.length > PREFIX.length) {
     return ref.slice(PREFIX.length)

@@ -282,7 +282,7 @@ Open work on the plugin is tracked in GitHub Issues.
   fleet enforcement become a requirement.
 - Codex sessions and `~/.codex/worktrees/`: hooks are a Claude Code mechanism.
 - hookify rules: advisory only; guards stay shell.
-- Running `worktree.setup` automatically: reporting first, installing once the timings are known.
+- Running `worktree.setup` in a session hook: the session start reports it, and `worker start` runs it for a Worker.
 - Resolving the config once in the dispatcher instead of in each guard: about 0.2 s saved on a
   `git commit`, at the price of every guard's standalone interface.
 - Quoting the typed command instead of the heredoc-stripped scan in a refusal: the model reads either.

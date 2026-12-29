@@ -457,7 +457,7 @@ installs, and a main checkout in order, with a commit rule set, gets nothing. It
   fixed, with the commit rules off where no valid layer sets one
   ([Where the rules come from](../../docs/overview.md#where-the-rules-come-from));
 - in a repository with a config layer and no commit rule, that the commit rules are off and a subject goes unchecked;
-- in a linked worktree, the `.worktreeinclude` files not yet copied in and the `worktree.setup` commands.
+- in a linked worktree, `.worktreeinclude` files not yet copied in and a `worktree.setup` not yet run.
 
 A layer is invalid, too, when the hooks cannot validate it against the schema beside them. A
 marketplace added without `packages` in its `--sparse` set lacks that file, and the report says so.
@@ -626,6 +626,6 @@ to loosest.
 | `gate.*`                        | `gate.command` from the `check` script      | the Gate, the filtered-output guard, the setup     |
 | `pr.merge`                      | `ask`                                       | the Ship script                                    |
 | `review.skill`                  | none, the built-in Lenses alone             | `dw-sdlc pr review`, for `/sdlc-pr-review`         |
-| `worktree.setup`                | none                                        | the session-start report                           |
+| `worktree.setup`                | none                                        | `worker start`, the session-start report           |
 | `footprint`                     | `github`                                    | the Ship script, `/sdlc-pr-open`, `sdlc-sessions`  |
 | `worker.command`                | `claude`                                    | the setup, and `sdlc-sessions`                     |

@@ -61,7 +61,7 @@ Without the engineering skills every part of dw-sdlc still runs but two: a Brief
 | `/sdlc-delegate`                      | a Worker per ticket, each in its own worktree   | yes         | a spec cut into tickets: the usual way            |
 | `implement-spec`                      | one pull request on an integration branch       | no          | rarely: a spec that must land as one pull request |
 
-Claude Code creates a Worker's worktree from the `--worktree <name>` flag of its start line. The Sweep
+A Worker's worktree is `.claude/worktrees/<name>`, on a branch of its own. The Sweep
 removes it once the Worker's work has landed.
 
 Work that still needs a grilling goes through `/sdlc-kickoff`, a Recap or `/sdlc-delegate` like any other:
@@ -144,7 +144,7 @@ The rules live in the repository, not in the plugin. Three layers set them, the 
 | `gate.*`          | the Steps and Checks of the Gate                                         |
 | `pr.*`            | who merges, and what stands in for CI unavailable                        |
 | `worker.*`        | how a Worker's Claude Code session starts                                |
-| `worktree.setup`  | the commands a new worktree's session is told to run                     |
+| `worktree.setup`  | a new worktree's setup, which `worker start` runs                        |
 | `footprint`       | `github`, or `local`: nothing outside `.git/` and the local layer        |
 
 Each key, its default and its strictness order are in the
@@ -376,8 +376,8 @@ on every call, and the skill follows its Next steps
   `dw-sdlc.max-workers`, each Worker's `dw-sdlc.ticket` and `dw-sdlc.verdict`. A Worker is in flight until
   its verdict reads `done` or `park`, and a message to it clears that verdict.
 - **A Worker at a CI wait wakes itself.** It runs `pr ship --wait` in the background, so the Lead keeps no timer.
-- **A Worker starts from origin's tip.** `worker start` fetches origin's default branch first, since
-  Claude Code branches the worktree from a cached `origin/<default>` it refetches only once a day.
+- **A Worker starts from origin's tip, set up.** `worker start` fetches origin's default branch, then runs
+  `worktree.setup` ([ADR 0039](adr/0039-worker-start-makes-the-worktree-when-the-config-names-a-setup.md)).
 - **herdr's `done` means a turn ended, not the task.** The Worker's Recap says whether the task is done.
 - **A new Lead comes from a Recap or a kickoff.** `dw-sdlc recap --json` lists the open `ready-for-agent`
   issues with no assignee and no open blocker as `candidates`. On the dev's "go", `lead start` starts a

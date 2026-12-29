@@ -18,7 +18,8 @@ export function scenario(got: Parameters<typeof terminal>[1] = {}): { hc: Table;
     hc: {
       [`get ${CALLER}`]: terminal(CALLER, { labels: { "herdr.space": SPACE, "herdr.tab": "tb1" } }),
       run: terminal("t7", { name: NAME, parent: CALLER }),
-      "get t7": terminal("t7", { name: NAME, parent: CALLER, ...got })
+      "get t7": terminal("t7", { name: NAME, parent: CALLER, status: "done", ...got }),
+      read: { stdout: "" }
     },
     "herdr-app": { ls: layout({ tb9: ["t7"] }), "do tab.rename": { stdout: "{}" } }
   }
